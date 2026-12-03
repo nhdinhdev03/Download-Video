@@ -12,9 +12,7 @@ import java.util.Optional;
 public enum Platform {
     FACEBOOK("facebook", "Facebook", List.of("facebook.com", "fb.watch", "fb.com")),
     INSTAGRAM("instagram", "Instagram", List.of("instagram.com", "instagr.am")),
-    TIKTOK("tiktok", "TikTok", List.of("tiktok.com")),
-    YOUTUBE("youtube", "YouTube", List.of("youtube.com", "youtu.be", "youtube-nocookie.com")),
-    TWITTER("twitter", "X (Twitter)", List.of("twitter.com", "x.com"));
+    TIKTOK("tiktok", "TikTok", List.of("tiktok.com"));
 
     public static final int MAX_URL_LENGTH = 2048;
 
@@ -54,9 +52,6 @@ public enum Platform {
             return Optional.empty();
         }
         String key = id.trim().toLowerCase(Locale.ROOT);
-        if (key.equals("x")) {
-            return Optional.of(TWITTER);
-        }
         return Arrays.stream(values()).filter(p -> p.id.equals(key)).findFirst();
     }
 

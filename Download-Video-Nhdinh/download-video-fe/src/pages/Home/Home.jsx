@@ -1,7 +1,6 @@
 import { useState } from "react";
 import {
   FaArrowRight,
-  FaAt,
   FaBolt,
   FaCheckCircle,
   FaDownload,
@@ -12,10 +11,9 @@ import {
   FaPaste,
   FaShieldAlt,
   FaTiktok,
-  FaTwitter,
-  FaYoutube,
 } from "react-icons/fa";
 import { Link, useNavigate } from "react-router-dom";
+import { detectPlatform, extractUrl } from "../../utils/validateUrl";
 import "./Home.scss";
 
 const SHOWCASE_TABS = [
@@ -56,32 +54,16 @@ const SHOWCASE_TABS = [
     label: "Instagram",
     icon: FaInstagram,
     badge: "Sẵn sàng",
-    title: "Tải Instagram Reels gọn nhẹ chỉ trong một chạm",
-    desc: "Dán đường dẫn Reel từ instagram.com, hệ thống tự làm sạch tham số theo dõi và chuẩn bị tệp video sẵn sàng để lưu về thiết bị.",
+    title: "Tải Instagram Reels & bài đăng video gọn nhẹ",
+    desc: "Hỗ trợ liên kết /reel/, /reels/, /p/ và instagr.am — chọn độ phân giải HD hoặc tách âm thanh MP3 mượt mà.",
     sample: "https://www.instagram.com/reel/Cx92Kf8pLqR/",
     route: "/download/instagram",
     cta: "Mở trình tải Instagram",
     accent: "#c13584",
-    highlights: ["Instagram Reels", "Tự làm sạch URL", "Tốc độ cao"],
+    highlights: ["Reels & Video", "HD & MP3", "Tốc độ cao"],
     previewTitle: "Cinematic travel reel · 60fps",
     previewMeta: "Instagram Reel · MP4 · 9.8 MB",
     previewProgress: 92,
-  },
-  {
-    id: "upcoming",
-    label: "Sắp ra mắt",
-    icon: FaYoutube,
-    badge: "Đang phát triển",
-    title: "Mở rộng sang YouTube, X (Twitter) và Threads",
-    desc: "Cùng một giao diện tối giản, không quảng cáo làm phiền — chuẩn bị hỗ trợ thêm nhiều nền tảng video phổ biến trong các bản cập nhật tới.",
-    sample: "youtube.com · x.com · threads.net",
-    route: "/download/youtube",
-    cta: "Xem lộ trình nền tảng",
-    accent: "#c2410c",
-    highlights: ["YouTube Shorts & HD", "X / Twitter Video", "Threads Media"],
-    previewTitle: "Đa nền tảng hợp nhất · v2.5",
-    previewMeta: "YouTube · X · Threads",
-    previewProgress: 65,
   },
 ];
 
@@ -90,29 +72,23 @@ const PLATFORMS = [
     name: "TikTok",
     slug: "tiktok",
     Icon: FaTiktok,
-    desc: "Video ngắn, xem trước nhúng và tải tệp MP4 trực tiếp.",
+    desc: "Video ngắn từ tiktok.com, vt.tiktok.com, vm.tiktok.com với tùy chọn HD và MP3.",
     tag: "Sẵn sàng",
   },
   {
     name: "Facebook",
     slug: "facebook",
     Icon: FaFacebook,
-    desc: "Video Watch, bài đăng công khai và Facebook Reels.",
+    desc: "Video Watch, Reels, bài đăng công khai và link rút gọn fb.watch / share/r.",
     tag: "Sẵn sàng",
   },
   {
     name: "Instagram",
     slug: "instagram",
     Icon: FaInstagram,
-    desc: "Reels chất lượng cao, tự làm sạch đường dẫn nhanh.",
+    desc: "Reels, bài đăng video (/p/, /reel/) và instagr.am chất lượng cao.",
     tag: "Sẵn sàng",
   },
-];
-
-const UPCOMING = [
-  { name: "YouTube", slug: "youtube", Icon: FaYoutube },
-  { name: "X (Twitter)", slug: "twitter", Icon: FaTwitter },
-  { name: "Threads", slug: "threads", Icon: FaAt },
 ];
 
 const FEATURES = [
@@ -159,24 +135,11 @@ const FAQS = [
 ];
 
 function detectPlatformRoute(raw) {
-  try {
-    const parsed = new URL(raw.trim());
-    if (!["http:", "https:"].includes(parsed.protocol)) return null;
-    const host = parsed.hostname.toLowerCase();
-    const encoded = encodeURIComponent(parsed.href);
-    if (host.includes("tiktok.com")) {
-      return `/download/tiktok?url=${encoded}`;
-    }
-    if (host.includes("facebook.com") || host.includes("fb.watch") || host.includes("fb.com")) {
-      return `/download/facebook?url=${encoded}&action=preview`;
-    }
-    if (host.includes("instagram.com")) {
-      return `/download/instagram?url=${encoded}`;
-    }
-    return null;
-  } catch {
-    return null;
-  }
+  const href = extractUrl(raw);
+  if (!href) return null;
+  const platform = detectPlatform(href);
+  if (!platform) return null;
+  return `/download/${platform}?url=${encodeURIComponent(href)}`;
 }
 
 export default function Home() {
@@ -456,22 +419,6 @@ export default function Home() {
                 </span>
               </Link>
             ))}
-          </div>
-
-          <div className="ts-upcoming-strip">
-            <span className="ts-upcoming-label">Sắp hỗ trợ</span>
-            <div className="ts-upcoming-links">
-              {UPCOMING.map(({ name, slug, Icon }) => (
-                <Link
-                  key={slug}
-                  to={`/download/${slug}`}
-                  className={`ts-upcoming-pill ts-up-${slug}`}
-                >
-                  <Icon size={13} aria-hidden="true" />
-                  <span>{name}</span>
-                </Link>
-              ))}
-            </div>
           </div>
         </div>
       </section>

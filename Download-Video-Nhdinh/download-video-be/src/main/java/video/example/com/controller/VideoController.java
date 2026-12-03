@@ -207,7 +207,7 @@ public class VideoController {
     static Platform resolve(String platformId, String url) {
         if ("auto".equalsIgnoreCase(platformId)) {
             return Platform.detect(url).orElseThrow(() -> new ApiException(400,
-                    "Chưa hỗ trợ trang này. Hãy dùng link Facebook, Instagram, TikTok, YouTube hoặc X."));
+                    "Chưa hỗ trợ trang này. Hãy dùng link TikTok, Facebook hoặc Instagram."));
         }
         Platform p = Platform.fromId(platformId)
                 .orElseThrow(() -> new ApiException(404, "Nền tảng \"" + platformId + "\" chưa được hỗ trợ."));
