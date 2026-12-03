@@ -14,6 +14,7 @@ public record VideoInfo(
         Double duration,
         Integer width,
         Integer height,
+        Integer fps,
         Long filesize,
         List<Integer> qualities,
         boolean audioAvailable,

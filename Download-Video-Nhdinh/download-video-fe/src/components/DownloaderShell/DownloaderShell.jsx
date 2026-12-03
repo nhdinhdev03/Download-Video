@@ -77,11 +77,20 @@ export default function DownloaderShell({
       ? Math.max(0, Math.min(100, Math.round(progress)))
       : null;
 
-  const qualityOptions = [{ id: "best", label: "Tốt nhất" }];
+  const highFps = preview?.fps && preview.fps >= 50 ? preview.fps : null;
+  const qualityOptions = [
+    {
+      id: "best",
+      label: highFps ? `Tốt nhất · ${highFps}fps` : "Tốt nhất",
+    },
+  ];
   if (preview?.qualities?.length) {
     for (const h of preview.qualities) {
       if ([2160, 1440, 1080, 720, 480, 360].includes(h)) {
-        qualityOptions.push({ id: `${h}p`, label: `${h}p` });
+        qualityOptions.push({
+          id: `${h}p`,
+          label: highFps && h >= 720 ? `${h}p${highFps}` : `${h}p`,
+        });
       }
     }
   }
@@ -365,6 +374,15 @@ export default function DownloaderShell({
                 {preview.height && (
                   <span className="ts-chip ts-chip-accent">
                     {preview.height}p
+                  </span>
+                )}
+                {preview.fps && (
+                  <span
+                    className={
+                      "ts-chip" + (preview.fps >= 50 ? " ts-chip-accent" : "")
+                    }
+                  >
+                    {preview.fps}fps
                   </span>
                 )}
                 {durationStr && (

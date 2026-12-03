@@ -50,20 +50,29 @@ class ApplicationTests {
     }
 
     @Test
-    void parsesVideoCodecFromFfmpegOutput() {
+    void parsesVideoAndAudioCodecsFromFfmpegOutput() {
         assertEquals("h264", YtDlpService.parseVideoCodec(
                 "  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p, 1280x720"));
         assertEquals("av1", YtDlpService.parseVideoCodec(
                 "  Stream #0:0[0x1](und): Video: av1 (Main) (av01 / 0x31307661), yuv420p, 1920x1080"));
         assertEquals("hevc", YtDlpService.parseVideoCodec(
                 "  Stream #0:0(und): Video: hevc (Main), yuv420p, 1080x1920"));
+        assertEquals("aac", YtDlpService.parseAudioCodec(
+                "  Stream #0:1[0x2](und): Audio: aac (HE-AAC) (mp4a / 0x6134706D), 44100 Hz, stereo"));
+        assertEquals("opus", YtDlpService.parseAudioCodec(
+                "  Stream #0:1(eng): Audio: opus, 48000 Hz, stereo"));
     }
 
     @Test
-    void facebookBestFormatPrefersH264AndProgressiveHd() {
-        List<String> args = ytDlpService.formatArgs(Platform.FACEBOOK, Quality.BEST);
-        String joined = String.join(" ", args);
-        assertTrue(joined.contains("avc1"), "Expected H.264 (avc1) preference: " + joined);
-        assertTrue(joined.contains("hd/sd"), "Expected Facebook hd/sd progressive fallback: " + joined);
+    void formatArgsPrioritizeMaxResolutionAndFpsAcrossAllPlatforms() {
+        for (Platform p : Platform.values()) {
+            String best = String.join(" ", ytDlpService.formatArgs(p, Quality.BEST));
+            assertTrue(best.contains("bv*+ba/b"), "Expected full DASH selector for " + p + ": " + best);
+            assertTrue(best.contains("res,fps,tbr,vcodec:h264"), "Expected res,fps,tbr priority for " + p + ": " + best);
+        }
+
+        String fb1080 = String.join(" ", ytDlpService.formatArgs(Platform.FACEBOOK, Quality.P1080));
+        assertTrue(fb1080.contains("res:1080,fps,tbr"), "Expected 1080p max FPS sorting: " + fb1080);
+        assertTrue(ytDlpService.h264Encoder() != null && !ytDlpService.h264Encoder().isBlank());
     }
 }
