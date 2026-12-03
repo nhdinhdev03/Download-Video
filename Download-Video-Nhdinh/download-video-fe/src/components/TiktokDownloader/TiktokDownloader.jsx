@@ -1,368 +1,342 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  FaArrowLeft,
-  FaCheckCircle,
-  FaDownload,
-  FaRegCopy,
-  FaSpinner,
-  FaTiktok,
-  FaTimesCircle,
-} from "react-icons/fa";
+import { FaDownload, FaPaste, FaRegCopy, FaTiktok } from "react-icons/fa";
 import { useLocation } from "react-router-dom";
 import "./TiktokDownloader.scss";
 
-const API_BASE =
-  window.location.hostname === "localhost" ||
-  window.location.hostname.startsWith("192.168.") ||
-  window.location.hostname.startsWith("10.") ||
-  window.location.hostname.startsWith("172.")
-    ? `http://${window.location.hostname}:8081/api/tiktok`
-    : `${
-        process.env.REACT_APP_API_BASE ||
-        "https://your-production-domain.com/api/tiktok"
-      }`;
+const { hostname, protocol } = window.location;
+const local =
+  /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(
+    hostname,
+  );
+const base = (
+  process.env.REACT_APP_API_BASE ||
+  (local ? protocol + "//" + hostname + ":8081/api/tiktok" : "/api/tiktok")
+).replace(/\/$/, "");
 
-const TiktokDownloader = () => {
+function webUrl(value, tiktokOnly = false) {
+  try {
+    const parsed = new URL(value);
+    if (
+      !["http:", "https:"].includes(parsed.protocol) ||
+      parsed.username ||
+      parsed.password
+    )
+      return "";
+    if (tiktokOnly && !/(^|\.)tiktok\.com$/i.test(parsed.hostname)) return "";
+    return parsed.href;
+  } catch {
+    return "";
+  }
+}
+
+function getEmbed(html) {
+  if (!html) return "";
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  return webUrl(doc.querySelector("iframe")?.getAttribute("src"), true);
+}
+
+export default function TiktokDownloader() {
+  const { search } = useLocation();
   const [url, setUrl] = useState("");
-  const [loading, setLoading] = useState({ preview: false, download: false });
-  const [progress, setProgress] = useState(0);
+  const [preview, setPreview] = useState(null);
+  const [phase, setPhase] = useState("idle");
+  const [progress, setProgress] = useState(null);
+  const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [thumbnail, setThumbnail] = useState("");
-  const [videoTitle, setVideoTitle] = useState("");
-  const [embedHtml, setEmbedHtml] = useState("");
-  const [videoUrl, setVideoUrl] = useState("");
+  const [result, setResult] = useState(null);
+  const request = useRef(null);
+  const stream = useRef(null);
+  const input = useRef(null);
+  const busy = phase !== "idle";
 
-  const sseRef = useRef(null);
-  const location = useLocation();
-  const isMobile = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent);
-
-  const isValidTiktokUrl = useCallback((input) => {
-    try {
-      const cleaned = decodeURIComponent(input.trim());
-      const urlObj = new URL(cleaned);
-      return (
-        urlObj.hostname.includes("tiktok.com") ||
-        urlObj.hostname.includes("vm.tiktok.com") ||
-        urlObj.hostname.includes("vt.tiktok.com")
-      );
-    } catch {
-      return false;
-    }
+  const cancel = useCallback(() => {
+    request.current?.abort();
+    request.current = null;
+    stream.current?.close();
+    stream.current = null;
   }, []);
 
-  const handlePreview = useCallback(
-    async (inputUrl = url) => {
-      if (!inputUrl || !isValidTiktokUrl(inputUrl)) {
-        setError("Vui lòng nhập đúng link video TikTok!");
-        setLoading((prev) => ({ ...prev, preview: false }));
+  const reset = useCallback(
+    (value) => {
+      cancel();
+      setUrl(value);
+      setPreview(null);
+      setResult(null);
+      setError("");
+      setNotice("");
+      setProgress(null);
+      setPhase("idle");
+    },
+    [cancel],
+  );
+
+  const loadPreview = useCallback(
+    async (value) => {
+      const link = webUrl(value.trim(), true);
+      reset(value.trim());
+      if (!link) {
+        setError("Hãy nhập liên kết video từ tiktok.com.");
         return;
       }
-      setLoading((prev) => ({ ...prev, preview: true }));
-      setError("");
-      setSuccess("");
-      setThumbnail("");
-      setVideoTitle("");
-      setEmbedHtml("");
-      setVideoUrl("");
-      let data = null;
-      const abortController = new AbortController(); // Optimized: Use AbortController for better cancel on network change
+      const controller = new AbortController();
+      request.current = controller;
+      setPhase("preview");
       try {
-        const res = await fetch(`${API_BASE}/preview`, {
+        const response = await fetch(base + "/preview", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: inputUrl }),
-          signal: abortController.signal, // Replace timeout with signal for mobile flaky networks
+          body: JSON.stringify({ url: link }),
+          signal: controller.signal,
         });
-        data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || "Không thể lấy thông tin video.");
-        }
-        setVideoTitle(data.title || "Chưa có tiêu đề");
-        setThumbnail(data.thumbnail || "");
-        setEmbedHtml(data.embedHtml || "");
-        setVideoUrl(data.videoUrl || "");
+        const data = await response.json();
+        if (!response.ok)
+          throw new Error(data.error || "Máy chủ chưa lấy được video.");
+        if (!controller.signal.aborted)
+          setPreview({
+            title: data.title || "Video TikTok",
+            embed: getEmbed(data.embedHtml),
+            video: webUrl(data.videoUrl),
+            image: webUrl(data.thumbnail),
+          });
       } catch (err) {
-        if (err.name !== "AbortError") {
-          setError(`Lỗi: ${err.message || "Không thể lấy thông tin video."}`);
-        }
-        if (data && data.thumbnail) setThumbnail(data.thumbnail);
+        if (!controller.signal.aborted)
+          setError(err.message || "Không lấy được bản xem trước.");
       } finally {
-        setLoading((prev) => ({ ...prev, preview: false }));
+        if (request.current === controller) {
+          request.current = null;
+          setPhase("idle");
+        }
       }
-      return () => abortController.abort(); // Cleanup
     },
-    [url, isValidTiktokUrl]
+    [reset],
   );
-
-  const handleDownload = useCallback(() => {
-    if (!isValidTiktokUrl(url)) {
-      setError("Vui lòng nhập đúng link video TikTok!");
-      return;
-    }
-    setLoading((prev) => ({ ...prev, download: true }));
-    setProgress(0);
-    setError("");
-    setSuccess("");
-
-    const eventSource = new EventSource(
-      `${API_BASE}/download/stream?url=${encodeURIComponent(url)}`
-    );
-    sseRef.current = eventSource;
-
-    eventSource.onmessage = (e) => {
-      const msg = e.data;
-      if (msg.startsWith("PROGRESS_")) {
-        setProgress(Number(msg.replace("PROGRESS_", "")));
-      } else if (msg.startsWith("DONE_")) {
-        const fileName = msg.replace("DONE_", "");
-        setProgress(100);
-        setSuccess("Video đã sẵn sàng để tải xuống...");
-        const tempLink = document.createElement("a");
-        tempLink.href = `${API_BASE}/download?filename=${encodeURIComponent(
-          fileName
-        )}`;
-        tempLink.download = fileName;
-        tempLink.click();
-        setSuccess("Tải video thành công!");
-        setLoading((prev) => ({ ...prev, download: false }));
-        eventSource.close();
-      } else if (msg.startsWith("ERROR_")) {
-        setError(msg.replace("ERROR_", ""));
-        setLoading((prev) => ({ ...prev, download: false }));
-        eventSource.close();
-      } else if (msg.startsWith("FALLBACK_")) {
-        const fallbackUrl = msg.replace("FALLBACK_", "");
-        window.open(fallbackUrl, "_blank");
-        setSuccess(
-          "Máy chủ không tải được; đã mở link TikTok để tải thủ công."
-        );
-        setLoading((prev) => ({ ...prev, download: false }));
-        eventSource.close();
-      }
-    };
-
-    eventSource.onerror = () => {
-      if (progress < 100) {
-        setError("Mất kết nối, đang thử lại...");
-        eventSource.close();
-        setTimeout(handleDownload, 2000);
-      }
-    };
-  }, [url, isValidTiktokUrl, progress]);
-
-  const handleCopy = useCallback(() => {
-    if (navigator.clipboard && url) {
-      navigator.clipboard.writeText(url);
-      setSuccess("Link đã được sao chép!");
-      setTimeout(() => setSuccess(""), 1500);
-    } else {
-      setError("Không thể sao chép link!");
-    }
-  }, [url]);
-
-  const handleBack = () => {
-    setUrl("");
-    setThumbnail("");
-    setVideoTitle("");
-    setError("");
-    setSuccess("");
-    setProgress(0);
-    setEmbedHtml("");
-    setVideoUrl("");
-  };
 
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const urlFromQuery = params.get("url");
-    if (urlFromQuery) {
-      const decodedUrl = decodeURIComponent(urlFromQuery);
-      setUrl(decodedUrl);
-      handlePreview(decodedUrl);
+    const shared = new URLSearchParams(search).get("url");
+    if (shared) loadPreview(shared);
+    else reset("");
+    return cancel;
+  }, [search, loadPreview, reset, cancel]);
+
+  function download() {
+    const link = webUrl(url.trim(), true);
+    if (!link) {
+      setError("Hãy nhập liên kết video từ tiktok.com.");
+      input.current?.focus();
+      return;
     }
-  }, [location, handlePreview]);
+    if (stream.current) return;
+    setError("");
+    setNotice("");
+    setResult(null);
+    setProgress(null);
+    setPhase("download");
+    let source;
+    function finish() {
+      source?.close();
+      stream.current = null;
+      setPhase("idle");
+    }
+    try {
+      source = new EventSource(
+        base + "/download/stream?url=" + encodeURIComponent(link),
+      );
+      stream.current = source;
+      source.onmessage = ({ data }) => {
+        if (stream.current !== source) return;
+        const [kind, ...parts] = data.split("_");
+        const value = parts.join("_");
+        if (kind === "PROGRESS") {
+          const percent = parseFloat(value);
+          if (Number.isFinite(percent))
+            setProgress(Math.max(0, Math.min(100, percent)));
+        } else if (kind === "DONE") {
+          finish();
+          const href = base + "/download?filename=" + encodeURIComponent(value);
+          setResult({ href, file: value });
+          const anchor = document.createElement("a");
+          anchor.href = href;
+          anchor.download = value;
+          anchor.target = "_blank";
+          anchor.rel = "noopener";
+          document.body.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+          setNotice(
+            "Video đã sẵn sàng. Nếu trình duyệt chưa tải, hãy chọn Lưu tệp.",
+          );
+        } else if (kind === "ERROR") {
+          finish();
+          setError(value || "Máy chủ chưa xử lý được video.");
+        } else if (kind === "FALLBACK") {
+          finish();
+          setResult({ href: webUrl(value, true) || link });
+          setNotice("Máy chủ chưa tải được video. Bạn có thể mở video gốc.");
+        }
+      };
+      source.onerror = () => {
+        if (stream.current !== source) return;
+        finish();
+        setError("Mất kết nối với máy chủ. Bấm Tải video để thử lại.");
+      };
+    } catch {
+      finish();
+      setError("Không mở được kết nối tải video.");
+    }
+  }
+
+  async function paste() {
+    try {
+      const value = (await navigator.clipboard.readText()).trim();
+      if (value) reset(value);
+      else setError("Bộ nhớ tạm đang trống.");
+    } catch {
+      setError("Hãy dán trực tiếp vào ô liên kết.");
+    }
+    input.current?.focus();
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setError("");
+      setNotice("Đã sao chép liên kết.");
+    } catch {
+      setNotice("");
+      setError("Trình duyệt chưa cho phép sao chép.");
+    }
+  }
 
   return (
-    <div className="main-center">
-      <div className="tiktok-downloader-root">
-        <div className="header-row">
-          <div className="tiktok-header">
-            <FaTiktok className="tiktok-logo" />
-            <span className="tiktok-title">TikTok Video Downloader</span>
-          </div>
-        </div>
-
-        {!thumbnail && (
-          <div className="tiktok-input-group">
-            <label htmlFor="tiktok-url-input" className="sr-only">
-              Nhập link video TikTok
-            </label>
+    <div className="vd-wrap vd-work">
+      <header className="vd-work-title">
+        <span className="vd-app-icon">
+          <FaTiktok />
+        </span>
+        <h1>Tải video TikTok</h1>
+        <p>Dán liên kết để xem trước hoặc tải video trực tiếp về máy.</p>
+      </header>
+      <section className="vd-panel" aria-label="Tải video TikTok">
+        <form
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!busy) loadPreview(url);
+          }}
+        >
+          <label htmlFor="vd-url">Liên kết video</label>
+          <div className="vd-input">
             <input
-              id="tiktok-url-input"
+              id="vd-url"
+              ref={input}
               type="url"
-              className={`tiktok-input ${
-                url && !isValidTiktokUrl(url) ? "tiktok-input-error" : ""
-              }`}
-              placeholder="Dán link video TikTok..."
               value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handlePreview()}
-              spellCheck={false}
-              autoFocus
+              readOnly={phase === "download"}
+              onChange={(event) => reset(event.target.value)}
               autoComplete="off"
+              spellCheck={false}
+              placeholder="https://www.tiktok.com/@.../video/..."
             />
-            <button
-              className="tiktok-btn tiktok-btn-preview"
-              onClick={async () => {
-                if (isMobile) {
-                  if (!url || !isValidTiktokUrl(url)) {
-                    setError("Vui lòng nhập đúng link video TikTok!");
-                    return;
-                  }
-                  handleDownload(); // Thực hiện tải về trực tiếp trên mobile/iPad
-                } else {
-                  try {
-                    const clipboardText = await navigator.clipboard.readText();
-                    const cleanedUrl = clipboardText.trim();
-                    setUrl(cleanedUrl);
-                    handlePreview(cleanedUrl);
-                  } catch {
-                    setError("Không thể đọc clipboard!");
-                  }
-                }
-              }}
-              disabled={loading.preview || (isMobile && loading.download)}
-            >
-              {isMobile ? (
-                loading.download ? (
-                  <FaSpinner className="tiktok-spin" />
-                ) : (
-                  <FaDownload />
-                )
-              ) : loading.preview ? (
-                <FaSpinner className="tiktok-spin" />
-              ) : (
-                <FaRegCopy />
-              )}
-              {isMobile
-                ? loading.download
-                  ? "Đang tải..."
-                  : "Tải về"
-                : loading.preview
-                ? "Đang xử lý..."
-                : "Dán & Xem trước"}
+            <button type="button" onClick={paste} disabled={busy}>
+              <FaPaste /> Dán
             </button>
           </div>
-        )}
-
-        {thumbnail && !loading.preview && (
-          <div className="tiktok-preview-row">
-            <div className="tiktok-preview-col tiktok-preview-video">
-              {videoTitle && (
-                <div className="tiktok-video-title">{videoTitle}</div>
-              )}
-              {embedHtml ? (
-                <div
-                  dangerouslySetInnerHTML={{ __html: embedHtml }}
-                  style={{ width: "100%", height: "auto" }}
-                /> // Ưu tiên embed video official
-              ) : videoUrl ? (
-                <video
-                  src={videoUrl}
-                  controls
-                  muted
-                  loop
-                  style={{ width: "100%", height: "auto" }}
-                  onError={() =>
-                    setError(
-                      "Không thể tải video preview. Hãy thử tải trực tiếp."
-                    )
-                  }
-                >
-                  Trình duyệt không hỗ trợ video.
-                </video> // Fallback video direct nếu oEmbed fail
-              ) : (
-                <img
-                  src={thumbnail}
-                  alt="Hình thu nhỏ video"
-                  className="tiktok-video-preview"
-                  onError={() =>
-                    setError("Không thể tải hình thu nhỏ. Hãy thử tải video.")
-                  }
-                /> // Chỉ thumbnail nếu all fail
-              )}
-            </div>
-            <div className="tiktok-preview-col tiktok-preview-actions">
+          <div className="vd-work-actions">
+            <button
+              type="button"
+              className="vd-button vd-bright"
+              disabled={busy}
+              onClick={download}
+            >
+              <FaDownload />
+              {phase === "download" ? "Đang xử lý…" : "Tải video"}
+            </button>
+            <button className="vd-button" disabled={busy}>
+              {phase === "preview" ? "Đang xem trước…" : "Xem trước"}
+            </button>
+            {(preview || result) && (
               <button
-                className="tiktok-btn tiktok-btn-download"
-                onClick={handleDownload}
-                disabled={loading.download}
+                className="vd-button"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  reset("");
+                  input.current.focus();
+                }}
               >
-                {loading.download ? (
-                  <FaSpinner className="tiktok-spin" />
-                ) : (
-                  <FaDownload />
-                )}
-                {loading.download ? "Đang tải..." : "Lưu về máy"}
+                Video khác
               </button>
-              <button
-                className="tiktok-btn tiktok-btn-copy"
-                onClick={handleCopy}
-                disabled={!url}
-              >
-                <FaRegCopy />
-                Sao chép link
-              </button>
-              <button
-                className="tiktok-btn tiktok-btn-back"
-                onClick={handleBack}
-              >
-                <FaArrowLeft /> Video khác
-              </button>
-            </div>
+            )}
+          </div>
+        </form>
+        {phase === "download" && (
+          <div className="vd-progress">
+            <label htmlFor="vd-progress">
+              Đang chuẩn bị video{" "}
+              {progress !== null && Math.round(progress) + "%"}
+            </label>
+            <progress
+              id="vd-progress"
+              max="100"
+              value={progress ?? undefined}
+            />
           </div>
         )}
-
-        {loading.download && (
-          <div className="tiktok-progress-wrap">
-            <div className="tiktok-progress-bar-bg">
-              <div
-                className="tiktok-progress-bar"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-            <div className="tiktok-progress-label">{progress}%</div>
-          </div>
+        {error && (
+          <p className="vd-feedback vd-error" role="alert">
+            {error}
+          </p>
         )}
-
-        {(error || success) && (
-          <div
-            className={`tiktok-alert ${
-              success ? "tiktok-alert-success" : "tiktok-alert-error"
-            }`}
-          >
-            {success ? <FaCheckCircle /> : <FaTimesCircle />}
-            {success || error}
-          </div>
-        )}
-
-        <br />
-        {!thumbnail && (
-          <div className="tiktok-guide">
-            <b>Hướng dẫn:</b>{" "}
-            {isMobile
-              ? "Nhập link video TikTok vào ô trên, sau đó bấm Tải về."
-              : "Dán link video TikTok vào ô trên, sau đó bấm Dán & Xem trước → khi video hiện, bấm Lưu về máy."}
-          </div>
-        )}
-
-        <div className="tiktok-powered">
-          © {new Date().getFullYear()} Nhdinh TikTok Video Downloader. All
-          rights reserved.
+        <div role="status">
+          {notice && <p className="vd-feedback">{notice}</p>}
         </div>
-      </div>
+        {result && (
+          <a
+            className="vd-button"
+            href={result.href}
+            download={result.file}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {result.file ? "Lưu tệp" : "Mở video gốc"} ↗
+          </a>
+        )}
+      </section>
+      {preview && (
+        <section className="vd-panel vd-preview" aria-label="Bản xem trước">
+          <div className="vd-preview-head">
+            <h2>{preview.title}</h2>
+            <button className="vd-button" onClick={copy}>
+              <FaRegCopy /> Sao chép link
+            </button>
+          </div>
+          {preview.embed ? (
+            <iframe title="Video TikTok" src={preview.embed} allowFullScreen />
+          ) : preview.video ? (
+            <video
+              src={preview.video}
+              controls
+              playsInline
+              preload="metadata"
+              onError={() =>
+                setError(
+                  "Không phát được bản xem trước. Bạn vẫn có thể thử tải video.",
+                )
+              }
+            />
+          ) : preview.image ? (
+            <img
+              src={preview.image}
+              alt="Hình thu nhỏ của video TikTok"
+              onError={(e) => {
+                e.currentTarget.hidden = true;
+              }}
+            />
+          ) : (
+            <p>Video này chưa có hình xem trước.</p>
+          )}
+        </section>
+      )}
     </div>
   );
-};
-
-export default TiktokDownloader;
+}
