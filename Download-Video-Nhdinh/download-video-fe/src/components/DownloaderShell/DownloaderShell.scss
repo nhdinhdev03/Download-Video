@@ -1,0 +1,413 @@
+.ts-dl-page {
+  padding-top: clamp(96px, 11vw, 120px);
+  padding-bottom: 16px;
+}
+
+.ts-dl-switcher {
+  margin-bottom: 28px;
+}
+
+.ts-dl-head {
+  margin-bottom: 26px;
+
+  h1 {
+    margin: 14px 0 10px;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.06;
+    color: var(--ts-text);
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0;
+    font-size: 16.5px;
+    line-height: 1.55;
+    color: var(--ts-text-2);
+    max-width: 56ch;
+  }
+}
+
+.ts-dl-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ts-dl-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  color: #ffffff;
+  background: #1a0e08;
+}
+
+.ts-dl-badge-facebook {
+  background: #1877f2;
+}
+
+.ts-dl-badge-instagram {
+  background: linear-gradient(135deg, #f58529 0%, #dd2a7b 55%, #8134af 100%);
+}
+
+.ts-dl-badge-youtube {
+  background: #dc2626;
+}
+
+.ts-dl-badge-twitter {
+  background: #1a0e08;
+}
+
+.ts-dl-badge-threads {
+  background: #2a1309;
+}
+
+// Main Downloader Surface Card
+.ts-dl-card {
+  padding: clamp(20px, 3.6vw, 34px);
+}
+
+.ts-dl-label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ts-text);
+  letter-spacing: -0.01em;
+}
+
+.ts-dl-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 5px 5px 14px;
+  border-radius: 13px;
+  background: var(--ts-sunk);
+  border: 1px solid var(--ts-hair);
+  transition: border-color 0.16s var(--ts-ease),
+    box-shadow 0.16s var(--ts-ease),
+    background-color 0.16s var(--ts-ease);
+
+  &:focus-within {
+    background: var(--ts-surface);
+    border-color: var(--ts-orange);
+    box-shadow: 0 0 0 3px rgba(255, 91, 20, 0.16);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    border: 0;
+    background: transparent;
+    color: var(--ts-text);
+    font-family: var(--ts-mono);
+    font-size: 14.5px;
+    outline: none;
+
+    &::placeholder {
+      color: var(--ts-text-3);
+      font-family: var(--ts-sans);
+    }
+  }
+}
+
+.ts-dl-clear {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ts-text-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s var(--ts-ease),
+    color 0.14s var(--ts-ease);
+
+  &:hover {
+    background: var(--ts-hair);
+    color: var(--ts-text);
+  }
+}
+
+.ts-dl-paste {
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--ts-hair);
+  border-radius: 9px;
+  background: var(--ts-surface);
+  color: var(--ts-text);
+  font-family: var(--ts-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s var(--ts-ease),
+    border-color 0.14s var(--ts-ease),
+    transform 0.12s var(--ts-ease);
+
+  &:hover:not(:disabled) {
+    background: var(--ts-surface-hover);
+    border-color: var(--ts-border-strong);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.ts-dl-actions {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  @media (max-width: 500px) {
+    .ts-btn {
+      flex: 1 1 auto;
+    }
+  }
+}
+
+// Realtime Progress Meter
+.ts-dl-progress {
+  margin-top: 22px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--ts-sunk);
+  border: 1px solid var(--ts-hair);
+}
+
+.ts-dl-progress-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-size: 13.5px;
+  color: var(--ts-text-2);
+
+  strong {
+    color: var(--ts-text);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.ts-dl-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ts-hair);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ff5b14 0%, #ff7a2e 100%);
+    transition: width 0.35s var(--ts-ease);
+
+    &.is-indeterminate {
+      width: 38%;
+      animation: tsIndeterminate 1.3s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes tsIndeterminate {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(280%);
+  }
+}
+
+// Alerts
+.ts-dl-alert {
+  margin-top: 18px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+
+  svg {
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+}
+
+.ts-dl-alert-error {
+  background: var(--ts-error-bg);
+  color: var(--ts-error);
+}
+
+.ts-dl-alert-success {
+  background: var(--ts-success-bg);
+  color: var(--ts-success);
+}
+
+.ts-dl-result {
+  margin-top: 18px;
+}
+
+// Preview Surface Card
+.ts-dl-preview {
+  margin-top: 20px;
+  padding: clamp(20px, 3.6vw, 32px);
+}
+
+.ts-dl-preview-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 18px;
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    color: var(--ts-text);
+    overflow-wrap: anywhere;
+  }
+}
+
+.ts-dl-media-frame {
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--ts-sunk);
+  border: 1px solid var(--ts-hair);
+
+  video,
+  img,
+  iframe {
+    display: block;
+    margin-inline: auto;
+    max-width: 100%;
+    border: 0;
+    border-radius: 12px;
+    max-height: 68vh;
+  }
+
+  iframe {
+    width: min(100%, 380px);
+    height: 580px;
+    background: var(--ts-surface);
+  }
+
+  [hidden] {
+    display: none;
+  }
+}
+
+.ts-dl-no-media {
+  margin: 0;
+  padding: 20px;
+  text-align: center;
+  color: var(--ts-text-2);
+  font-size: 14.5px;
+}
+
+// Tip Strip
+.ts-dl-tip {
+  margin-top: 18px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: var(--ts-sunk);
+  border: 1px solid var(--ts-hair);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  font-size: 14px;
+  color: var(--ts-text-2);
+
+  p {
+    margin: 0;
+    line-height: 1.5;
+
+    strong {
+      color: var(--ts-text);
+    }
+  }
+}
+
+.ts-dl-tip-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--ts-label);
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+// Coming Soon Card
+.ts-soon-card {
+  padding: clamp(28px, 4.5vw, 44px);
+  text-align: center;
+
+  h1 {
+    margin: 18px 0 12px;
+    font-size: clamp(30px, 4.6vw, 46px);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1.08;
+    color: var(--ts-text);
+  }
+
+  p {
+    margin: 0 auto;
+    max-width: 48ch;
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--ts-text-2);
+  }
+}
+
+.ts-soon-icon {
+  margin-inline: auto;
+}
+
+.ts-soon-actions {
+  margin-top: 26px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-dl-bar span.is-indeterminate {
+    animation: none;
+    width: 100%;
+    opacity: 0.6;
+  }
+}

@@ -1,321 +1,263 @@
-import { useCallback, useRef, useState } from "react";
-import {
-  FaArrowLeft,
-  FaCheckCircle,
-  FaDownload,
-  FaInstagram,
-  FaRegCopy,
-  FaSpinner,
-  FaTimesCircle,
-} from "react-icons/fa";
-import "./InstagramDownloader.scss";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { FaInstagram } from "react-icons/fa";
+import { useLocation } from "react-router-dom";
+import DownloaderShell from "../DownloaderShell/DownloaderShell";
 
-const API_BASE =
-  window.location.hostname === "localhost" ||
-  window.location.hostname.startsWith("192.168.")
-    ? `http://${window.location.hostname}:8081/api/instagram`
-    : "https://your-production-domain.com/api/instagram";
+const { hostname, protocol } = window.location;
+const local =
+  /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(
+    hostname
+  );
+const API_BASE = (
+  process.env.REACT_APP_API_BASE ||
+  (local ? `${protocol}//${hostname}:8081/api/instagram` : "/api/instagram")
+).replace(/\/$/, "");
 
-const InstagramDownloader = () => {
+function cleanInstagramUrl(raw) {
+  return raw.trim().split("?")[0];
+}
+
+function isValidInstagramUrl(input) {
+  try {
+    const cleaned = decodeURIComponent(cleanInstagramUrl(input));
+    const urlObj = new URL(cleaned);
+    if (!["http:", "https:"].includes(urlObj.protocol)) return false;
+    const host = urlObj.hostname.toLowerCase();
+    const path = urlObj.pathname;
+    return (
+      (host === "www.instagram.com" || host === "instagram.com") &&
+      (path.startsWith("/reel/") || path.startsWith("/reels/"))
+    );
+  } catch {
+    return false;
+  }
+}
+
+export default function InstagramDownloader() {
+  const { search } = useLocation();
   const [url, setUrl] = useState("");
-  const [loadingPreview, setLoadingPreview] = useState(false);
-  const [loadingDownload, setLoadingDownload] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [phase, setPhase] = useState("idle");
+  const [progress, setProgress] = useState(null);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [previewUrl, setPreviewUrl] = useState("");
+  const [notice, setNotice] = useState("");
+  const [preview, setPreview] = useState(null);
+  const [result, setResult] = useState(null);
   const [copied, setCopied] = useState(false);
-  const [videoTitle, setVideoTitle] = useState("");
 
+  const requestRef = useRef(null);
   const sseRef = useRef(null);
-  const isMobile = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent);
+  const inputRef = useRef(null);
+  const busy = phase !== "idle";
 
-  const isValidInstagramUrl = useCallback((input) => {
-    try {
-      const cleaned = decodeURIComponent(input.trim());
-      const urlObj = new URL(cleaned);
-      const host = urlObj.hostname;
-      const path = urlObj.pathname;
-      return host === "www.instagram.com" && path.startsWith("/reel/");
-    } catch {
-      return false;
-    }
+  const cancel = useCallback(() => {
+    requestRef.current?.abort();
+    requestRef.current = null;
+    sseRef.current?.close();
+    sseRef.current = null;
   }, []);
 
-  const cleanInstagramUrl = (url) => {
-    const cleanedUrl = url.split("?")[0];
-    return cleanedUrl;
-  };
+  const reset = useCallback(
+    (value) => {
+      cancel();
+      setUrl(value);
+      setPreview(null);
+      setResult(null);
+      setError("");
+      setNotice("");
+      setProgress(null);
+      setCopied(false);
+      setPhase("idle");
+    },
+    [cancel]
+  );
 
   const handlePreview = useCallback(
-    async (inputUrl = url) => {
-      if (!inputUrl) return;
-
-      const cleanedUrl = cleanInstagramUrl(inputUrl);
-
-      if (!isValidInstagramUrl(cleanedUrl)) {
-        setError("Chỉ hỗ trợ video dạng Reel trên Instagram!");
+    async (inputUrl) => {
+      const raw = (inputUrl ?? "").trim();
+      const cleanedUrl = cleanInstagramUrl(raw);
+      reset(raw);
+      if (!cleanedUrl || !isValidInstagramUrl(cleanedUrl)) {
+        setError("Chỉ hỗ trợ liên kết dạng Reel trên Instagram (instagram.com/reel/...).");
         return;
       }
 
-      setLoadingPreview(true);
-      setError("");
-      setSuccess("");
-      setPreviewUrl("");
-      setCopied(false);
-      setVideoTitle("");
+      const controller = new AbortController();
+      requestRef.current = controller;
+      setPhase("preview");
 
       try {
         const res = await fetch(`${API_BASE}/preview`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ url: cleanedUrl }),
+          signal: controller.signal,
         });
         const data = await res.json();
-        if (!res.ok || !data.videoUrl)
-          throw new Error(data.error || "Không lấy được video");
-        setPreviewUrl(data.videoUrl);
-        setVideoTitle(data.title || "");
+        if (!res.ok || !data.videoUrl) {
+          throw new Error(data.error || "Không lấy được bản xem trước video.");
+        }
+        if (!controller.signal.aborted) {
+          setPreview({
+            title: data.title || "Instagram Reel",
+            video: data.videoUrl,
+          });
+        }
       } catch (err) {
-        setError("Lỗi: " + (err?.message || "Không lấy được video"));
+        if (!controller.signal.aborted) {
+          setError("Lỗi: " + (err?.message || "Không lấy được video."));
+        }
       } finally {
-        setLoadingPreview(false);
+        if (requestRef.current === controller) {
+          requestRef.current = null;
+          setPhase("idle");
+        }
       }
     },
-    [url, isValidInstagramUrl]
+    [reset]
   );
 
   const handleDownload = useCallback(() => {
-    if (!isValidInstagramUrl(url)) {
-      setError("Chỉ hỗ trợ video dạng Reel trên Instagram!");
+    const cleanedUrl = cleanInstagramUrl(url);
+    if (!isValidInstagramUrl(cleanedUrl)) {
+      setError("Chỉ hỗ trợ liên kết dạng Reel trên Instagram (instagram.com/reel/...).");
+      inputRef.current?.focus();
       return;
     }
-    setLoadingDownload(true);
-    setProgress(0);
+    if (sseRef.current) return;
+
     setError("");
-    setSuccess("");
+    setNotice("");
+    setResult(null);
+    setProgress(0);
+    setPhase("download");
 
-    const eventSource = new EventSource(
-      `${API_BASE}/download/stream?url=${encodeURIComponent(url)}`
-    );
-    sseRef.current = eventSource;
-
-    eventSource.onmessage = (e) => {
-      const msg = e.data;
-      if (msg.startsWith("PROGRESS_")) {
-        setProgress(Number(msg.replace("PROGRESS_", "")));
-      } else if (msg.startsWith("DONE_")) {
-        const fileName = msg.replace("DONE_", "");
-        setProgress(100);
-        setSuccess("Video đã sẵn sàng để tải xuống...");
-        const tempLink = document.createElement("a");
-        tempLink.href = `${API_BASE}/download?filename=${encodeURIComponent(
-          fileName
-        )}`;
-        tempLink.download = fileName;
-        tempLink.click();
-        setSuccess("Tải video thành công!");
-        setLoadingDownload(false);
-        eventSource.close();
-      } else if (msg.startsWith("ERROR_")) {
-        setError(msg.replace("ERROR_", ""));
-        setLoadingDownload(false);
-        eventSource.close();
-      }
-    };
-    eventSource.onerror = () => {
-      if (progress < 100) {
-        setError("Mất kết nối máy chủ, đang thử lại...");
-        eventSource.close();
-        setTimeout(() => handleDownload(), 2000);
-      }
-    };
-  }, [url, isValidInstagramUrl, progress]);
-
-  const handleCopy = useCallback(() => {
-    if (navigator.clipboard && previewUrl) {
-      navigator.clipboard.writeText(previewUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } else {
-      setError("Không thể sao chép link!");
+    let source;
+    function finish() {
+      source?.close();
+      sseRef.current = null;
+      setPhase("idle");
     }
-  }, [previewUrl]);
 
-  const handleBack = () => {
-    setUrl("");
-    setPreviewUrl("");
-    setSuccess("");
-    setError("");
-    setCopied(false);
-    setProgress(0);
-    setVideoTitle("");
-  };
+    try {
+      source = new EventSource(
+        `${API_BASE}/download/stream?url=${encodeURIComponent(cleanedUrl)}`
+      );
+      sseRef.current = source;
+
+      source.onmessage = (e) => {
+        if (sseRef.current !== source) return;
+        const msg = e.data;
+        if (msg.startsWith("PROGRESS_")) {
+          const percent = parseFloat(msg.replace("PROGRESS_", ""));
+          if (Number.isFinite(percent)) {
+            setProgress(Math.max(0, Math.min(100, percent)));
+          }
+        } else if (msg.startsWith("DONE_")) {
+          const fileName = msg.replace("DONE_", "");
+          setProgress(100);
+          finish();
+          const href = `${API_BASE}/download?filename=${encodeURIComponent(
+            fileName
+          )}`;
+          setResult({ href, file: fileName });
+          const tempLink = document.createElement("a");
+          tempLink.href = href;
+          tempLink.download = fileName;
+          tempLink.target = "_blank";
+          tempLink.rel = "noopener";
+          document.body.appendChild(tempLink);
+          tempLink.click();
+          tempLink.remove();
+          setNotice(
+            "Tải video thành công! Nếu trình duyệt chưa tự lưu, hãy bấm Lưu tệp về máy."
+          );
+        } else if (msg.startsWith("ERROR_")) {
+          finish();
+          setError(msg.replace("ERROR_", "") || "Máy chủ chưa xử lý được video.");
+        }
+      };
+
+      source.onerror = () => {
+        if (sseRef.current !== source) return;
+        finish();
+        setError("Mất kết nối với máy chủ. Bấm Tải video để thử lại.");
+      };
+    } catch {
+      finish();
+      setError("Không mở được kết nối tải video.");
+    }
+  }, [url]);
+
+  useEffect(() => {
+    const shared = new URLSearchParams(search).get("url");
+    if (shared) {
+      handlePreview(shared);
+    } else {
+      reset("");
+    }
+    return cancel;
+  }, [search, handlePreview, reset, cancel]);
+
+  async function paste() {
+    try {
+      const text = (await navigator.clipboard.readText()).trim();
+      if (text) reset(text);
+      else setError("Bộ nhớ tạm đang trống.");
+    } catch {
+      setError("Hãy dán trực tiếp liên kết vào ô nhập.");
+    }
+    inputRef.current?.focus();
+  }
+
+  async function copy() {
+    const toCopy = preview?.video || url;
+    if (!toCopy) return;
+    try {
+      await navigator.clipboard.writeText(toCopy);
+      setError("");
+      setCopied(true);
+      setNotice("Đã sao chép liên kết video.");
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setError("Trình duyệt chưa cho phép sao chép.");
+    }
+  }
 
   return (
-    <div className="main-center">
-      <div className="insta-downloader-root">
-        <div className="header-row">
-          <div className="insta-header">
-            <FaInstagram className="insta-logo" />
-            <span className="insta-title">
-              Instagram Video{" "}
-              <span className="hide-on-pc">
-                <br />
-              </span>{" "}
-              Downloader
-            </span>
-          </div>
-        </div>
-
-        {!previewUrl && (
-          <div className="insta-input-group">
-            <label htmlFor="insta-url-input" className="sr-only">
-              Nhập link video Instagram
-            </label>
-            <input
-              id="insta-url-input"
-              type="url"
-              className={`insta-input ${
-                url && !isValidInstagramUrl(url) ? "insta-input-error" : ""
-              }`}
-              placeholder="Dán link video Instagram..."
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handlePreview(url);
-              }}
-              spellCheck={false}
-              autoFocus
-              autoComplete="off"
-            />
-            <button
-              className="insta-btn insta-btn-preview"
-              onClick={async () => {
-                if (isMobile) {
-                  if (!url || !isValidInstagramUrl(url)) {
-                    setError("Chỉ hỗ trợ video dạng Reel trên Instagram!");
-                    return;
-                  }
-                  handleDownload(); // Thực hiện tải về trực tiếp trên mobile/iPad
-                } else {
-                  try {
-                    if (!navigator.clipboard)
-                      throw new Error("Clipboard API không khả dụng.");
-                    const clipboardText = await navigator.clipboard.readText();
-                    const cleanedUrl = clipboardText.trim();
-                    setUrl(cleanedUrl);
-                    handlePreview(cleanedUrl);
-                  } catch (err) {
-                    setError(
-                      "Không thể đọc clipboard. Hãy thử lại hoặc tự dán link!"
-                    );
-                  }
-                }
-              }}
-              disabled={loadingPreview || (isMobile && loadingDownload)}
-            >
-              {isMobile ? (
-                loadingDownload ? (
-                  <FaSpinner className="insta-spin" />
-                ) : (
-                  <FaDownload />
-                )
-              ) : loadingPreview ? (
-                <FaSpinner className="insta-spin" />
-              ) : (
-                <FaRegCopy />
-              )}
-              {isMobile
-                ? loadingDownload
-                  ? "Đang tải..."
-                  : "Tải về"
-                : loadingPreview
-                ? "Đang xử lý..."
-                : "Dán & Xem trước"}
-            </button>
-          </div>
-        )}
-
-        {previewUrl && (
-          <div className="insta-preview-row">
-            <div className="insta-preview-col insta-preview-video">
-              {videoTitle && (
-                <div className="insta-video-title">{videoTitle}</div>
-              )}
-              <video
-                src={previewUrl}
-                controls
-                className="insta-video-preview"
-              />
-            </div>
-            <div className="insta-preview-col insta-preview-actions">
-              <button
-                className="insta-btn insta-btn-download"
-                onClick={handleDownload}
-                disabled={loadingDownload}
-              >
-                {loadingDownload ? (
-                  <FaSpinner className="insta-spin" />
-                ) : (
-                  <FaDownload />
-                )}
-                {loadingDownload ? "Đang tải..." : "Lưu về máy"}
-              </button>
-              <button
-                className="insta-btn insta-btn-copy"
-                onClick={handleCopy}
-                disabled={copied}
-              >
-                {copied ? <FaCheckCircle /> : <FaRegCopy />}
-                {copied ? "Đã copy link" : "Copy link"}
-              </button>
-              <button className="insta-btn insta-btn-back" onClick={handleBack}>
-                <FaArrowLeft /> Video khác
-              </button>
-            </div>
-          </div>
-        )}
-
-        {loadingDownload && (
-          <div className="insta-progress-wrap">
-            <div className="insta-progress-bar-bg">
-              <div
-                className="insta-progress-bar"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-            <div className="insta-progress-label">{progress}%</div>
-          </div>
-        )}
-
-        {(error || success) && (
-          <div
-            className={`insta-alert ${
-              success ? "insta-alert-success" : "insta-alert-error"
-            }`}
-          >
-            {success ? <FaCheckCircle /> : <FaTimesCircle />}
-            {success || error}
-          </div>
-        )}
-
-        <br />
-        {!previewUrl && (
-          <div className="insta-guide">
-            <b>Hướng dẫn:</b>{" "}
-            {isMobile
-              ? "Nhập link video instagram vào ô trên, sau đó bấm Tải về."
-              : "Dán link video instagram vào ô trên, sau đó bấm Dán & Xem trước → khi video hiện, bấm Lưu về máy."}
-          </div>
-        )}
-
-        <div className="insta-powered">
-          © {new Date().getFullYear()} Instagram Video Downloader. All rights
-          reserved.
-        </div>
-      </div>
-    </div>
+    <DownloaderShell
+      platformId="instagram"
+      platformName="Instagram"
+      icon={FaInstagram}
+      title="Tải Instagram Reels"
+      subtitle="Dán liên kết Reel công khai từ instagram.com — tự động làm sạch đường dẫn và tải tệp MP4 chất lượng cao."
+      placeholder="https://www.instagram.com/reel/..."
+      tip="Hiện hỗ trợ video dạng Reels công khai (có /reel/ trong đường dẫn)."
+      url={url}
+      inputRef={inputRef}
+      busy={busy}
+      phase={phase}
+      progress={progress}
+      error={error}
+      notice={notice}
+      result={result}
+      preview={preview}
+      copied={copied}
+      onUrlChange={reset}
+      onPaste={paste}
+      onClear={() => {
+        reset("");
+        inputRef.current?.focus();
+      }}
+      onDownload={handleDownload}
+      onPreview={() => handlePreview(url)}
+      onReset={() => {
+        reset("");
+        inputRef.current?.focus();
+      }}
+      onCopy={copy}
+      onVideoError={() =>
+        setError("Không phát được bản xem trước. Bạn vẫn có thể bấm Tải video.")
+      }
+    />
   );
-};
-export default InstagramDownloader;
+}

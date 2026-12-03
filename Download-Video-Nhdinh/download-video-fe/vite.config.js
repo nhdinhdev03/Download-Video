@@ -19,8 +19,8 @@ export default defineConfig({
         short_name: "Downloader Pro",
         description:
           "Tải video nhanh, miễn phí từ Facebook, Instagram, TikTok và nhiều nền tảng khác.",
-        theme_color: "#ffffff",
-        background_color: "#0b1220",
+        theme_color: "#140a05",
+        background_color: "#f8f4ee",
         display: "standalone",
         icons: [
           {
@@ -69,26 +69,14 @@ export default defineConfig({
         manualChunks: {
           vendor: ["react", "react-dom"],
           router: ["react-router-dom"],
-          ui: ["antd", "@mui/material", "@emotion/react", "@emotion/styled"],
           icons: ["react-icons"],
-          animation: ["framer-motion"],
         },
       },
     },
     chunkSizeWarningLimit: 1000,
   },
   optimizeDeps: {
-    include: [
-      "react",
-      "react-dom",
-      "react-router-dom",
-      "antd",
-      "@mui/material",
-      "@emotion/react",
-      "@emotion/styled",
-      "react-icons",
-      "framer-motion",
-    ],
+    include: ["react", "react-dom", "react-router-dom", "react-icons"],
   },
   test: {
     globals: true,

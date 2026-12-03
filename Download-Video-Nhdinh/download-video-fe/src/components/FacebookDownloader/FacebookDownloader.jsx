@@ -1,391 +1,268 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  FaArrowLeft,
-  FaCheckCircle,
-  FaDownload,
-  FaFacebook,
-  FaRegCopy,
-  FaSpinner,
-  FaTimesCircle,
-} from "react-icons/fa";
+import { FaFacebook } from "react-icons/fa";
 import { useLocation } from "react-router-dom";
-import "./FacebookDownloader.scss";
+import DownloaderShell from "../DownloaderShell/DownloaderShell";
 
-const API_BASE =
-  window.location.hostname === "localhost" ||
-  window.location.hostname.startsWith("192.168.")
-    ? `http://${window.location.hostname}:8081/api`
-    : "https://your-production-domain.com/api";
+const { hostname, protocol } = window.location;
+const local =
+  /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(
+    hostname
+  );
+const API_BASE = (
+  process.env.REACT_APP_API_BASE ||
+  (local ? `${protocol}//${hostname}:8081/api` : "/api")
+).replace(/\/$/, "");
 
-const FacebookDownloader = () => {
+function isValidFacebookUrl(input) {
+  try {
+    const cleaned = decodeURIComponent(input.trim());
+    const urlObj = new URL(cleaned);
+    if (!["http:", "https:"].includes(urlObj.protocol)) return false;
+    return (
+      urlObj.hostname.includes("facebook.com") ||
+      urlObj.hostname.includes("fb.watch") ||
+      urlObj.hostname.includes("fb.com")
+    );
+  } catch {
+    return false;
+  }
+}
+
+export default function FacebookDownloader() {
+  const { search } = useLocation();
   const [url, setUrl] = useState("");
-  const [loading, setLoading] = useState({ preview: false, download: false });
-  const [progress, setProgress] = useState(0);
+  const [phase, setPhase] = useState("idle");
+  const [progress, setProgress] = useState(null);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [previewUrl, setPreviewUrl] = useState("");
-  const [videoTitle, setVideoTitle] = useState("");
-  const sseRef = useRef(null);
-  const location = useLocation();
-  const inputRef = useRef(null);
-  const isMobile = /iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent);
-  const [showAlert, setShowAlert] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [preview, setPreview] = useState(null);
+  const [result, setResult] = useState(null);
+  const [copied, setCopied] = useState(false);
 
-  const isValidFacebookUrl = useCallback((input) => {
-    try {
-      const cleaned = decodeURIComponent(input.trim());
-      const urlObj = new URL(cleaned);
-      return (
-        urlObj.hostname.includes("facebook.com") ||
-        urlObj.hostname.includes("fb.watch")
-      );
-    } catch {
-      return false;
-    }
+  const requestRef = useRef(null);
+  const sseRef = useRef(null);
+  const inputRef = useRef(null);
+  const busy = phase !== "idle";
+
+  const cancel = useCallback(() => {
+    requestRef.current?.abort();
+    requestRef.current = null;
+    sseRef.current?.close();
+    sseRef.current = null;
   }, []);
 
+  const reset = useCallback(
+    (value) => {
+      cancel();
+      setUrl(value);
+      setPreview(null);
+      setResult(null);
+      setError("");
+      setNotice("");
+      setProgress(null);
+      setCopied(false);
+      setPhase("idle");
+    },
+    [cancel]
+  );
+
   const handlePreview = useCallback(
-    async (inputUrl = url) => {
-      if (!inputUrl || !isValidFacebookUrl(inputUrl)) {
-        setError("Vui lòng nhập đúng link video Facebook!");
-        setShowAlert(true);
+    async (inputUrl) => {
+      const target = (inputUrl ?? "").trim();
+      reset(target);
+      if (!target || !isValidFacebookUrl(target)) {
+        setError("Vui lòng nhập đúng liên kết video từ facebook.com hoặc fb.watch.");
         return;
       }
-      setLoading((prev) => ({ ...prev, preview: true }));
-      setError("");
-      setSuccess("");
-      setShowAlert(false);
-      setPreviewUrl("");
-      setVideoTitle("");
+
+      const controller = new AbortController();
+      requestRef.current = controller;
+      setPhase("preview");
+
       try {
         const res = await fetch(`${API_BASE}/preview`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: inputUrl }),
+          body: JSON.stringify({ url: target }),
+          signal: controller.signal,
         });
         const data = await res.json();
-        if (!res.ok || !data.videoUrl)
-          throw new Error(data.error || "Không lấy được video");
-        const videoTest = new XMLHttpRequest();
-        videoTest.open("HEAD", data.videoUrl, false);
-        videoTest.send();
-        if (videoTest.status === 200) {
-          setPreviewUrl(data.videoUrl);
-          setVideoTitle(data.title || "Untitled");
-        } else {
-          throw new Error("Video URL không khả dụng");
+        if (!res.ok || !data.videoUrl) {
+          throw new Error(data.error || "Không lấy được bản xem trước video.");
+        }
+        if (!controller.signal.aborted) {
+          setPreview({
+            title: data.title || "Video Facebook",
+            video: data.videoUrl,
+          });
         }
       } catch (err) {
-        setError("Lỗi: " + (err.message || "Không lấy được video"));
-        setShowAlert(true);
+        if (!controller.signal.aborted) {
+          setError("Lỗi: " + (err.message || "Không lấy được video."));
+        }
       } finally {
-        setLoading((prev) => ({ ...prev, preview: false }));
+        if (requestRef.current === controller) {
+          requestRef.current = null;
+          setPhase("idle");
+        }
       }
     },
-    [url, isValidFacebookUrl]
+    [reset]
   );
 
   const handleDownload = useCallback(() => {
-    if (!isValidFacebookUrl(url)) {
-      setError("Vui lòng nhập đúng link video Facebook!");
-      setShowAlert(true);
+    const target = url.trim();
+    if (!isValidFacebookUrl(target)) {
+      setError("Vui lòng nhập đúng liên kết video từ facebook.com hoặc fb.watch.");
+      inputRef.current?.focus();
       return;
     }
-    setLoading((prev) => ({ ...prev, download: true }));
-    setProgress(0);
+    if (sseRef.current) return;
+
     setError("");
-    setSuccess("");
-    setShowAlert(false);
+    setNotice("");
+    setResult(null);
+    setProgress(0);
+    setPhase("download");
 
-    const sanitizedTitle = videoTitle
-      .replaceAll('[<>:"/\\|?*]', "")
-      .replaceAll("\\s+", "_");
-    const eventSource = new EventSource(
-      `${API_BASE}/download/stream?url=${encodeURIComponent(
-        url
-      )}&title=${encodeURIComponent(sanitizedTitle)}`
-    );
-    sseRef.current = eventSource;
+    const sanitizedTitle = (preview?.title || "")
+      .replace(/[<>:"/\\|?*]/g, "")
+      .replace(/\s+/g, "_")
+      .trim();
 
-    eventSource.onmessage = (e) => {
-      const msg = e.data;
-      if (msg.startsWith("PROGRESS_")) {
-        setProgress(Number(msg.replace("PROGRESS_", "")));
-      } else if (msg.startsWith("DONE_")) {
-        const fileName = msg.replace("DONE_", "");
-        setProgress(100);
-        setSuccess("Video đã sẵn sàng để tải xuống...");
-        setShowAlert(true);
-        setTimeout(() => {
-          const tempLink = document.createElement("a");
-          tempLink.href = `${API_BASE}/download?filename=${encodeURIComponent(
+    let source;
+    function finish() {
+      source?.close();
+      sseRef.current = null;
+      setPhase("idle");
+    }
+
+    try {
+      source = new EventSource(
+        `${API_BASE}/download/stream?url=${encodeURIComponent(
+          target
+        )}&title=${encodeURIComponent(sanitizedTitle)}`
+      );
+      sseRef.current = source;
+
+      source.onmessage = (e) => {
+        if (sseRef.current !== source) return;
+        const msg = e.data;
+        if (msg.startsWith("PROGRESS_")) {
+          const percent = parseFloat(msg.replace("PROGRESS_", ""));
+          if (Number.isFinite(percent)) {
+            setProgress(Math.max(0, Math.min(100, percent)));
+          }
+        } else if (msg.startsWith("DONE_")) {
+          const fileName = msg.replace("DONE_", "");
+          setProgress(100);
+          finish();
+          const href = `${API_BASE}/download?filename=${encodeURIComponent(
             fileName
           )}`;
-          tempLink.download = sanitizedTitle
+          const downloadName = sanitizedTitle
             ? `${sanitizedTitle}.mp4`
             : fileName;
+          setResult({ href, file: downloadName });
+          const tempLink = document.createElement("a");
+          tempLink.href = href;
+          tempLink.download = downloadName;
+          tempLink.target = "_blank";
+          tempLink.rel = "noopener";
+          document.body.appendChild(tempLink);
           tempLink.click();
-          setSuccess("Tải video thành công!");
-        }, 600);
-        setLoading((prev) => ({ ...prev, download: false }));
-        eventSource.close();
-      } else if (msg.startsWith("ERROR_")) {
-        setError(msg.replace("ERROR_", ""));
-        setShowAlert(true);
-        setLoading((prev) => ({ ...prev, download: false }));
-        eventSource.close();
-      }
-    };
+          tempLink.remove();
+          setNotice(
+            "Tải video thành công! Nếu trình duyệt chưa tự lưu, hãy bấm Lưu tệp về máy."
+          );
+        } else if (msg.startsWith("ERROR_")) {
+          finish();
+          setError(msg.replace("ERROR_", "") || "Máy chủ chưa xử lý được video.");
+        }
+      };
 
-    eventSource.onerror = () => {
-      if (progress < 100) {
-        setError("Mất kết nối máy chủ, đang thử lại...");
-        setShowAlert(true);
-        eventSource.close();
-        setTimeout(handleDownload, 2000);
-      }
-    };
-  }, [url, videoTitle, progress, isValidFacebookUrl]);
+      source.onerror = () => {
+        if (sseRef.current !== source) return;
+        finish();
+        setError("Mất kết nối với máy chủ. Bấm Tải video để thử lại.");
+      };
+    } catch {
+      finish();
+      setError("Không mở được kết nối tải video.");
+    }
+  }, [url, preview]);
 
-  const handleCopy = useCallback(() => {
-    if (navigator.clipboard && previewUrl) {
-      navigator.clipboard.writeText(previewUrl);
-      setSuccess("Link đã được sao chép!");
-      setShowAlert(true);
-      setTimeout(() => {
-        setSuccess("");
-        setShowAlert(false);
-      }, 1200);
+  useEffect(() => {
+    const params = new URLSearchParams(search);
+    const shared = params.get("url");
+    if (shared) {
+      handlePreview(shared);
     } else {
-      setError("Không thể sao chép link!");
-      setShowAlert(true);
+      reset("");
     }
-  }, [previewUrl]);
+    return cancel;
+  }, [search, handlePreview, reset, cancel]);
 
-  const handleBack = () => {
-    setUrl("");
-    setPreviewUrl("");
-    setVideoTitle("");
-    setError("");
-    setSuccess("");
-    setProgress(0);
-    setShowAlert(false);
-    if (inputRef.current) inputRef.current.focus();
-  };
-
-  useEffect(() => {
-    return () => {
-      if (sseRef.current) sseRef.current.close();
-    };
-  }, []);
-
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const urlFromQuery = params.get("url");
-    const action = params.get("action");
-    if (urlFromQuery) {
-      setUrl(decodeURIComponent(urlFromQuery));
-      if (action === "preview") handlePreview(decodeURIComponent(urlFromQuery));
-      else if (action === "download") {
-        handlePreview(decodeURIComponent(urlFromQuery)).then(handleDownload);
-      }
+  async function paste() {
+    try {
+      const text = (await navigator.clipboard.readText()).trim();
+      if (text) reset(text);
+      else setError("Bộ nhớ tạm đang trống.");
+    } catch {
+      setError("Hãy dán trực tiếp liên kết vào ô nhập.");
     }
-  }, [location, handlePreview, handleDownload]);
+    inputRef.current?.focus();
+  }
 
-  // Smoothly fade alert in/out
-  useEffect(() => {
-    if (showAlert && (error || success)) {
-      const timer = setTimeout(
-        () => {
-          setShowAlert(false);
-          setError("");
-          setSuccess("");
-        },
-        success ? 1800 : 3000
-      );
-      return () => clearTimeout(timer);
+  async function copy() {
+    const toCopy = preview?.video || url;
+    if (!toCopy) return;
+    try {
+      await navigator.clipboard.writeText(toCopy);
+      setError("");
+      setCopied(true);
+      setNotice("Đã sao chép liên kết video.");
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setError("Trình duyệt chưa cho phép sao chép.");
     }
-  }, [showAlert, error, success]);
+  }
 
   return (
-    <div className="main-center">
-      <div className="fb-downloader-root">
-        {!previewUrl && (
-          <>
-            <div className="header-row">
-              <div className="fb-header">
-                <FaFacebook className="fb-logo" />
-                <span className="fb-title">
-                  Facebook Video{" "}
-                  <span className="hide-on-pc">
-                    <br />
-                  </span>{" "}
-                  Downloader
-                </span>
-              </div>
-            </div>
-            <div className="fb-input-group">
-              <input
-                type="url"
-                className={`fb-input ${
-                  url && !isValidFacebookUrl(url) ? "fb-input-error" : ""
-                }`}
-                placeholder="Dán link video Facebook..."
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handlePreview()}
-                spellCheck={false}
-                autoFocus
-                autoComplete="off"
-                ref={inputRef}
-                aria-label="Facebook video link"
-              />
-              <button
-                className="fb-btn fb-btn-preview"
-                onClick={async () => {
-                  if (isMobile) {
-                    if (!url || !isValidFacebookUrl(url)) {
-                      setError("Vui lòng nhập đúng link video Facebook!");
-                      setShowAlert(true);
-                      return;
-                    }
-                    handleDownload();
-                  } else {
-                    try {
-                      const clipboardText =
-                        await navigator.clipboard.readText();
-                      const cleanedUrl = clipboardText.trim();
-                      setUrl(cleanedUrl);
-                      handlePreview(cleanedUrl);
-                    } catch {
-                      setError("Không thể đọc clipboard!");
-                      setShowAlert(true);
-                    }
-                  }
-                }}
-                disabled={loading.preview || (isMobile && loading.download)}
-                aria-busy={loading.preview || loading.download}
-              >
-                {isMobile ? (
-                  loading.download ? (
-                    <FaSpinner className="fb-spin" />
-                  ) : (
-                    <FaDownload />
-                  )
-                ) : loading.preview ? (
-                  <FaSpinner className="fb-spin" />
-                ) : (
-                  <FaRegCopy />
-                )}
-                {isMobile
-                  ? loading.download
-                    ? "Đang tải..."
-                    : "Tải về"
-                  : loading.preview
-                  ? "Đang xử lý..."
-                  : "Dán & Xem trước"}
-              </button>
-            </div>
-          </>
-        )}
-
-        {previewUrl && !loading.preview && (
-          <div className="fb-preview-row">
-            <div className="fb-preview-col fb-preview-video">
-              {videoTitle && <div className="fb-video-title">{videoTitle}</div>}
-              <video
-                src={previewUrl}
-                controls
-                className="fb-video-preview"
-                onError={() => {
-                  setError("Không thể tải video");
-                  setShowAlert(true);
-                }}
-                preload="metadata"
-                tabIndex={0}
-                aria-label="Facebook video preview"
-              />
-            </div>
-            <div className="fb-preview-col fb-preview-actions">
-              <button
-                className="fb-btn fb-btn-download"
-                onClick={handleDownload}
-                disabled={loading.download}
-                aria-busy={loading.download}
-              >
-                {loading.download ? (
-                  <FaSpinner className="fb-spin" />
-                ) : (
-                  <FaDownload />
-                )}
-                {loading.download ? "Đang tải..." : "Lưu về máy"}
-              </button>
-              <button
-                className="fb-btn fb-btn-copy"
-                onClick={handleCopy}
-                disabled={!previewUrl}
-                aria-label="Sao chép link video"
-              >
-                <FaRegCopy />
-                Sao chép link
-              </button>
-              <button
-                className="fb-btn fb-btn-back"
-                onClick={handleBack}
-                aria-label="Video khác"
-              >
-                <FaArrowLeft /> Video khác
-              </button>
-            </div>
-          </div>
-        )}
-        {loading.download && (
-          <div className="fb-progress-wrap">
-            <div className="fb-progress-bar-bg">
-              <div
-                className="fb-progress-bar"
-                style={{
-                  width: `${progress}%`,
-                  transition: "width 0.4s cubic-bezier(.4,0,.2,1)",
-                }}
-              />
-            </div>
-            <div className="fb-progress-label">{progress}%</div>
-          </div>
-        )}
-        {showAlert && (error || success) && (
-          <div
-            className={`fb-alert ${
-              success ? "fb-alert-success" : "fb-alert-error"
-            }`}
-            style={{
-              opacity: showAlert ? 1 : 0,
-              transition: "opacity 0.4s",
-              pointerEvents: showAlert ? "auto" : "none",
-            }}
-            role="alert"
-            aria-live="assertive"
-          >
-            {success ? <FaCheckCircle /> : <FaTimesCircle />}
-            {success || error}
-          </div>
-        )}
-        <br />
-        {!previewUrl && (
-          <div className="fb-guide">
-            <b>Hướng dẫn:</b>{" "}
-            {isMobile
-              ? "Nhập link video Facebook vào ô trên, sau đó bấm Tải về."
-              : "Dán link video Facebook vào ô trên, sau đó bấm Dán & Xem trước → khi video hiện, bấm Lưu về máy."}
-          </div>
-        )}
-        <div className="fb-powered">
-          © {new Date().getFullYear()} Nhdinh Facebook Video Downloader. All
-          rights reserved.
-        </div>
-      </div>
-    </div>
+    <DownloaderShell
+      platformId="facebook"
+      platformName="Facebook"
+      icon={FaFacebook}
+      title="Tải video Facebook"
+      subtitle="Hỗ trợ video công khai, Facebook Watch và Reels từ facebook.com hoặc fb.watch."
+      placeholder="https://www.facebook.com/watch?v=... hoặc https://fb.watch/..."
+      tip="Chỉ hỗ trợ video công khai. Nhấn dấu ba chấm hoặc nút Chia sẻ → Sao chép liên kết để dán vào đây."
+      url={url}
+      inputRef={inputRef}
+      busy={busy}
+      phase={phase}
+      progress={progress}
+      error={error}
+      notice={notice}
+      result={result}
+      preview={preview}
+      copied={copied}
+      onUrlChange={reset}
+      onPaste={paste}
+      onClear={() => {
+        reset("");
+        inputRef.current?.focus();
+      }}
+      onDownload={handleDownload}
+      onPreview={() => handlePreview(url)}
+      onReset={() => {
+        reset("");
+        inputRef.current?.focus();
+      }}
+      onCopy={copy}
+      onVideoError={() =>
+        setError("Không phát được bản xem trước. Bạn vẫn có thể bấm Tải video.")
+      }
+    />
   );
-};
-
-export default FacebookDownloader;
+}

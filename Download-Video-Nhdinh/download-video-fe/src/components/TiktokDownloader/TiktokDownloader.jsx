@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FaDownload, FaPaste, FaRegCopy, FaTiktok } from "react-icons/fa";
+import { FaTiktok } from "react-icons/fa";
 import { useLocation } from "react-router-dom";
-import "./TiktokDownloader.scss";
+import DownloaderShell from "../DownloaderShell/DownloaderShell";
 
 const { hostname, protocol } = window.location;
 const local =
   /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(
-    hostname,
+    hostname
   );
 const base = (
   process.env.REACT_APP_API_BASE ||
@@ -44,6 +44,8 @@ export default function TiktokDownloader() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
+  const [copied, setCopied] = useState(false);
+
   const request = useRef(null);
   const stream = useRef(null);
   const input = useRef(null);
@@ -65,9 +67,10 @@ export default function TiktokDownloader() {
       setError("");
       setNotice("");
       setProgress(null);
+      setCopied(false);
       setPhase("idle");
     },
-    [cancel],
+    [cancel]
   );
 
   const loadPreview = useCallback(
@@ -91,16 +94,18 @@ export default function TiktokDownloader() {
         const data = await response.json();
         if (!response.ok)
           throw new Error(data.error || "Máy chủ chưa lấy được video.");
-        if (!controller.signal.aborted)
+        if (!controller.signal.aborted) {
           setPreview({
             title: data.title || "Video TikTok",
             embed: getEmbed(data.embedHtml),
             video: webUrl(data.videoUrl),
             image: webUrl(data.thumbnail),
           });
+        }
       } catch (err) {
-        if (!controller.signal.aborted)
+        if (!controller.signal.aborted) {
           setError(err.message || "Không lấy được bản xem trước.");
+        }
       } finally {
         if (request.current === controller) {
           request.current = null;
@@ -108,7 +113,7 @@ export default function TiktokDownloader() {
         }
       }
     },
-    [reset],
+    [reset]
   );
 
   useEffect(() => {
@@ -131,15 +136,17 @@ export default function TiktokDownloader() {
     setResult(null);
     setProgress(null);
     setPhase("download");
+
     let source;
     function finish() {
       source?.close();
       stream.current = null;
       setPhase("idle");
     }
+
     try {
       source = new EventSource(
-        base + "/download/stream?url=" + encodeURIComponent(link),
+        base + "/download/stream?url=" + encodeURIComponent(link)
       );
       stream.current = source;
       source.onmessage = ({ data }) => {
@@ -148,8 +155,9 @@ export default function TiktokDownloader() {
         const value = parts.join("_");
         if (kind === "PROGRESS") {
           const percent = parseFloat(value);
-          if (Number.isFinite(percent))
+          if (Number.isFinite(percent)) {
             setProgress(Math.max(0, Math.min(100, percent)));
+          }
         } else if (kind === "DONE") {
           finish();
           const href = base + "/download?filename=" + encodeURIComponent(value);
@@ -163,7 +171,7 @@ export default function TiktokDownloader() {
           anchor.click();
           anchor.remove();
           setNotice(
-            "Video đã sẵn sàng. Nếu trình duyệt chưa tải, hãy chọn Lưu tệp.",
+            "Video đã sẵn sàng. Nếu trình duyệt chưa tự tải, hãy chọn Lưu tệp về máy."
           );
         } else if (kind === "ERROR") {
           finish();
@@ -191,7 +199,7 @@ export default function TiktokDownloader() {
       if (value) reset(value);
       else setError("Bộ nhớ tạm đang trống.");
     } catch {
-      setError("Hãy dán trực tiếp vào ô liên kết.");
+      setError("Hãy dán trực tiếp liên kết vào ô nhập.");
     }
     input.current?.focus();
   }
@@ -200,7 +208,9 @@ export default function TiktokDownloader() {
     try {
       await navigator.clipboard.writeText(url);
       setError("");
-      setNotice("Đã sao chép liên kết.");
+      setCopied(true);
+      setNotice("Đã sao chép liên kết video.");
+      setTimeout(() => setCopied(false), 1800);
     } catch {
       setNotice("");
       setError("Trình duyệt chưa cho phép sao chép.");
@@ -208,135 +218,40 @@ export default function TiktokDownloader() {
   }
 
   return (
-    <div className="vd-wrap vd-work">
-      <header className="vd-work-title">
-        <span className="vd-app-icon">
-          <FaTiktok />
-        </span>
-        <h1>Tải video TikTok</h1>
-        <p>Dán liên kết để xem trước hoặc tải video trực tiếp về máy.</p>
-      </header>
-      <section className="vd-panel" aria-label="Tải video TikTok">
-        <form
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!busy) loadPreview(url);
-          }}
-        >
-          <label htmlFor="vd-url">Liên kết video</label>
-          <div className="vd-input">
-            <input
-              id="vd-url"
-              ref={input}
-              type="url"
-              value={url}
-              readOnly={phase === "download"}
-              onChange={(event) => reset(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="https://www.tiktok.com/@.../video/..."
-            />
-            <button type="button" onClick={paste} disabled={busy}>
-              <FaPaste /> Dán
-            </button>
-          </div>
-          <div className="vd-work-actions">
-            <button
-              type="button"
-              className="vd-button vd-bright"
-              disabled={busy}
-              onClick={download}
-            >
-              <FaDownload />
-              {phase === "download" ? "Đang xử lý…" : "Tải video"}
-            </button>
-            <button className="vd-button" disabled={busy}>
-              {phase === "preview" ? "Đang xem trước…" : "Xem trước"}
-            </button>
-            {(preview || result) && (
-              <button
-                className="vd-button"
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  reset("");
-                  input.current.focus();
-                }}
-              >
-                Video khác
-              </button>
-            )}
-          </div>
-        </form>
-        {phase === "download" && (
-          <div className="vd-progress">
-            <label htmlFor="vd-progress">
-              Đang chuẩn bị video{" "}
-              {progress !== null && Math.round(progress) + "%"}
-            </label>
-            <progress
-              id="vd-progress"
-              max="100"
-              value={progress ?? undefined}
-            />
-          </div>
-        )}
-        {error && (
-          <p className="vd-feedback vd-error" role="alert">
-            {error}
-          </p>
-        )}
-        <div role="status">
-          {notice && <p className="vd-feedback">{notice}</p>}
-        </div>
-        {result && (
-          <a
-            className="vd-button"
-            href={result.href}
-            download={result.file}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {result.file ? "Lưu tệp" : "Mở video gốc"} ↗
-          </a>
-        )}
-      </section>
-      {preview && (
-        <section className="vd-panel vd-preview" aria-label="Bản xem trước">
-          <div className="vd-preview-head">
-            <h2>{preview.title}</h2>
-            <button className="vd-button" onClick={copy}>
-              <FaRegCopy /> Sao chép link
-            </button>
-          </div>
-          {preview.embed ? (
-            <iframe title="Video TikTok" src={preview.embed} allowFullScreen />
-          ) : preview.video ? (
-            <video
-              src={preview.video}
-              controls
-              playsInline
-              preload="metadata"
-              onError={() =>
-                setError(
-                  "Không phát được bản xem trước. Bạn vẫn có thể thử tải video.",
-                )
-              }
-            />
-          ) : preview.image ? (
-            <img
-              src={preview.image}
-              alt="Hình thu nhỏ của video TikTok"
-              onError={(e) => {
-                e.currentTarget.hidden = true;
-              }}
-            />
-          ) : (
-            <p>Video này chưa có hình xem trước.</p>
-          )}
-        </section>
-      )}
-    </div>
+    <DownloaderShell
+      platformId="tiktok"
+      platformName="TikTok"
+      icon={FaTiktok}
+      title="Tải video TikTok"
+      subtitle="Dán liên kết video từ tiktok.com hoặc vm.tiktok.com để xem trước trực tiếp hoặc lưu tệp MP4 về máy."
+      placeholder="https://www.tiktok.com/@.../video/..."
+      tip="Nhấn nút Chia sẻ → Sao chép liên kết trên ứng dụng TikTok, rồi bấm Dán ở ô trên."
+      url={url}
+      inputRef={input}
+      busy={busy}
+      phase={phase}
+      progress={progress}
+      error={error}
+      notice={notice}
+      result={result}
+      preview={preview}
+      copied={copied}
+      onUrlChange={reset}
+      onPaste={paste}
+      onClear={() => {
+        reset("");
+        input.current?.focus();
+      }}
+      onDownload={download}
+      onPreview={() => loadPreview(url)}
+      onReset={() => {
+        reset("");
+        input.current?.focus();
+      }}
+      onCopy={copy}
+      onVideoError={() =>
+        setError("Không phát được bản xem trước. Bạn vẫn có thể bấm Tải video.")
+      }
+    />
   );
 }

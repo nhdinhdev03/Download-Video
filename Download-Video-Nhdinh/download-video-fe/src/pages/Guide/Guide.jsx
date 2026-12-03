@@ -1,135 +1,242 @@
-import React, { useState } from "react";
-import { FaRegCopy, FaCheckCircle, FaInfoCircle } from "react-icons/fa";
-import { PiNotebookLight, PiArrowRightLight } from "react-icons/pi";
-import { SiFacebook, SiYoutube, SiInstagram, SiTiktok } from "react-icons/si";
-import Tooltip from "@mui/material/Tooltip";
+import { useState } from "react";
+import {
+  FaArrowRight,
+  FaCheck,
+  FaExclamationTriangle,
+  FaFacebook,
+  FaInstagram,
+  FaRegCopy,
+  FaTiktok,
+} from "react-icons/fa";
+import { Link } from "react-router-dom";
 import "./Guide.scss";
 
-function Guide() {
+const TOC_ITEMS = [
+  { id: "buoc-1", label: "1. Sao chép liên kết" },
+  { id: "buoc-2", label: "2. Dán & xem trước" },
+  { id: "buoc-3", label: "3. Tải video về máy" },
+  { id: "nen-tang", label: "Nền tảng hỗ trợ" },
+  { id: "luu-y", label: "Lưu ý & bản quyền" },
+];
+
+const SAMPLE_LINK = "https://www.tiktok.com/@creator/video/7392018472910293";
+
+const QUALITIES = [
+  { id: "sd", label: "360p · Nhẹ", note: "Tiết kiệm dung lượng cho mạng yếu" },
+  { id: "hd", label: "720p HD", note: "Cân bằng giữa độ nét và tốc độ tải" },
+  {
+    id: "fhd",
+    label: "1080p Full HD",
+    note: "Chất lượng gốc sắc nét nhất từ nền tảng",
+  },
+];
+
+const SUPPORTED = [
+  {
+    name: "TikTok",
+    slug: "tiktok",
+    Icon: FaTiktok,
+    rule: "tiktok.com · vm.tiktok.com",
+    desc: "Video ngắn công khai, hỗ trợ xem trước trực tiếp.",
+  },
+  {
+    name: "Facebook",
+    slug: "facebook",
+    Icon: FaFacebook,
+    rule: "facebook.com/watch · fb.watch",
+    desc: "Video Watch, Reels và bài đăng công khai.",
+  },
+  {
+    name: "Instagram",
+    slug: "instagram",
+    Icon: FaInstagram,
+    rule: "instagram.com/reel/...",
+    desc: "Instagram Reels công khai, tự làm sạch đường dẫn.",
+  },
+];
+
+export default function Guide() {
   const [copied, setCopied] = useState(false);
-  const [activePlatform, setActivePlatform] = useState(null);
+  const [selectedQuality, setSelectedQuality] = useState("fhd");
 
-  const handleCopyClick = () => {
-    navigator.clipboard.writeText("https://www.facebook.com/watch?v=example");
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+  async function handleCopySample() {
+    try {
+      await navigator.clipboard.writeText(SAMPLE_LINK);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* Clipboard unavailable */
+    }
+  }
 
-  const platforms = [
-    { id: "facebook", name: "Facebook", icon: <SiFacebook size={20} /> },
-    { id: "youtube", name: "YouTube", icon: <SiYoutube size={20} /> },
-    { id: "instagram", name: "Instagram", icon: <SiInstagram size={20} /> },
-    { id: "tiktok", name: "TikTok", icon: <SiTiktok size={20} /> }
-  ];
+  const activeQuality =
+    QUALITIES.find((q) => q.id === selectedQuality) || QUALITIES[2];
 
   return (
-    <div className="guide-container">
-      <div className="guide-card">
-        <header className="guide-header">
-          <div className="guide-header-icon">
-            <PiNotebookLight size={28} />
-          </div>
-          <div>
-            <h2 className="guide-title">Hướng dẫn tải video</h2>
-            <p className="guide-subtitle">Hướng dẫn từng bước để tải video từ các nền tảng phổ biến</p>
-          </div>
-          <div className="guide-header-decoration"></div>
-        </header>
+    <div className="ts-wrap ts-guide-page ts-fade-up">
+      <header className="ts-guide-head">
+        <p className="ts-eyebrow">Hướng dẫn sử dụng</p>
+        <h1>Cách tải video về máy trong 3 bước</h1>
+        <p className="ts-lede">
+          Quy trình gọn nhẹ dùng chung cho TikTok, Facebook và Instagram Reels —
+          không cần cài đặt ứng dụng hay đăng nhập tài khoản.
+        </p>
+      </header>
 
-        <div className="guide-steps">
-          <div className="guide-step">
-            <div className="step-number">1</div>
-            <div className="step-content">
-              <div className="step-title">
-                Sao chép liên kết video
-                <Tooltip title="Nhấn để sao chép link mẫu" arrow>
-                  <button className="copy-button" onClick={handleCopyClick}>
-                    {copied ? (
-                      <FaCheckCircle className="copy-icon" color="#4CAF50" />
-                    ) : (
-                      <FaRegCopy className="copy-icon" />
-                    )}
-                    <span>{copied ? "Đã sao chép!" : "Sao chép mẫu"}</span>
+      <div className="ts-guide-layout">
+        {/* Main Editorial Content */}
+        <div className="ts-guide-content">
+          <section id="buoc-1" className="ts-surface ts-guide-card">
+            <div className="ts-step-head">
+              <span className="ts-step-num">01</span>
+              <h2>Sao chép liên kết video</h2>
+            </div>
+            <p>
+              Mở video bạn muốn lưu trên ứng dụng hoặc trình duyệt, nhấn vào nút{" "}
+              <strong>Chia sẻ</strong> rồi chọn{" "}
+              <strong>Sao chép liên kết</strong>. Đảm bảo bài đăng đang ở chế độ{" "}
+              <em>Công khai</em>.
+            </p>
+
+            <div className="ts-code-copy">
+              <code>{SAMPLE_LINK}</code>
+              <button
+                type="button"
+                className="ts-code-copy-btn"
+                onClick={handleCopySample}
+                aria-label="Sao chép liên kết mẫu"
+              >
+                {copied ? <FaCheck size={13} /> : <FaRegCopy size={13} />}
+                <span>{copied ? "Đã chép" : "Chép mẫu"}</span>
+              </button>
+            </div>
+          </section>
+
+          <section id="buoc-2" className="ts-surface ts-guide-card">
+            <div className="ts-step-head">
+              <span className="ts-step-num">02</span>
+              <h2>Dán liên kết và xem trước</h2>
+            </div>
+            <p>
+              Bạn có thể dán trực tiếp link vào{" "}
+              <Link to="/">thanh tìm nhanh ở trang chủ</Link> để hệ thống tự nhận
+              diện nền tảng, hoặc mở thẳng trang tải tương ứng rồi bấm{" "}
+              <strong>Dán</strong> và <strong>Xem trước</strong>.
+            </p>
+
+            <div className="ts-demo-box" aria-hidden="true">
+              <div className="ts-demo-input">
+                <span>https://www.facebook.com/watch?v=...</span>
+                <span className="ts-demo-btn">Xem trước</span>
+              </div>
+            </div>
+          </section>
+
+          <section id="buoc-3" className="ts-surface ts-guide-card">
+            <div className="ts-step-head">
+              <span className="ts-step-num">03</span>
+              <h2>Tải video về thiết bị</h2>
+            </div>
+            <p>
+              Nhấn <strong>Tải video</strong> và theo dõi thanh tiến trình thời
+              gian thực. Khi hoàn tất 100%, trình duyệt sẽ tự động lưu tệp MP4
+              hoặc hiển thị nút <strong>Lưu tệp về máy</strong>.
+            </p>
+
+            <div className="ts-quality-demo">
+              <div
+                className="ts-tabs"
+                role="tablist"
+                aria-label="Minh họa mức chất lượng"
+              >
+                {QUALITIES.map((q) => (
+                  <button
+                    key={q.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedQuality === q.id}
+                    className="ts-tab"
+                    onClick={() => setSelectedQuality(q.id)}
+                  >
+                    {q.label}
                   </button>
-                </Tooltip>
+                ))}
               </div>
-              <p className="step-description">
-                Truy cập video bạn muốn tải trên nền tảng, nhấn vào nút <strong>"Chia sẻ"</strong> và chọn <strong>"Sao chép liên kết"</strong>.
-              </p>
+              <p className="ts-quality-note">{activeQuality.note}</p>
             </div>
-          </div>
+          </section>
 
-          <div className="step-connector">
-            <PiArrowRightLight size={24} />
-          </div>
-
-          <div className="guide-step">
-            <div className="step-number">2</div>
-            <div className="step-content">
-              <div className="step-title">Dán liên kết vào công cụ</div>
-              <p className="step-description">
-                Chọn đúng nền tảng từ danh sách, dán link vào ô tìm kiếm và nhấn <strong>"Xem trước"</strong> để kiểm tra video.
-              </p>
-              <div className="step-visual">
-                <div className="search-bar-demo">
-                  <div className="search-input">Dán liên kết tại đây...</div>
-                  <button className="preview-button">Xem trước</button>
-                </div>
-              </div>
+          <section id="nen-tang" className="ts-surface ts-guide-card">
+            <div className="ts-step-head">
+              <span className="ts-step-num">04</span>
+              <h2>Các nền tảng đang hỗ trợ</h2>
             </div>
-          </div>
+            <p>Chọn nhanh công cụ bạn cần bên dưới để bắt đầu ngay:</p>
 
-          <div className="step-connector">
-            <PiArrowRightLight size={24} />
-          </div>
-
-          <div className="guide-step">
-            <div className="step-number">3</div>
-            <div className="step-content">
-              <div className="step-title">Tải video về máy</div>
-              <p className="step-description">
-                Chọn chất lượng video (HD, Full HD) và nhấn <strong>"Tải xuống"</strong>. Video sẽ được lưu vào bộ nhớ thiết bị của bạn.
-              </p>
-              <div className="quality-options">
-                <div className="quality-option">360p</div>
-                <div className="quality-option active">720p HD</div>
-                <div className="quality-option">1080p Full HD</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="platform-support">
-          <div className="support-title">
-            <FaInfoCircle className="info-icon" />
-            <span>Hỗ trợ các nền tảng</span>
-          </div>
-          <div className="platform-icons">
-            {platforms.map(platform => (
-              <Tooltip title={platform.name} arrow key={platform.id}>
-                <div 
-                  className={`platform-icon ${platform.id} ${activePlatform === platform.id ? 'active' : ''}`}
-                  onMouseEnter={() => setActivePlatform(platform.id)}
-                  onMouseLeave={() => setActivePlatform(null)}
+            <div className="ts-guide-platforms">
+              {SUPPORTED.map(({ name, slug, Icon, rule, desc }) => (
+                <Link
+                  key={slug}
+                  to={`/download/${slug}`}
+                  className="ts-guide-plat-item"
                 >
-                  {platform.icon}
-                  <span className="platform-name">{platform.name}</span>
-                </div>
-              </Tooltip>
-            ))}
-          </div>
+                  <span className={`ts-dl-badge ts-dl-badge-${slug}`}>
+                    <Icon />
+                  </span>
+                  <div className="ts-guide-plat-text">
+                    <strong>{name}</strong>
+                    <code>{rule}</code>
+                    <p>{desc}</p>
+                  </div>
+                  <FaArrowRight className="ts-guide-plat-arrow" size={13} />
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <section id="luu-y" className="ts-surface ts-guide-card ts-guide-note">
+            <div className="ts-step-head">
+              <span className="ts-step-num ts-step-warn">
+                <FaExclamationTriangle size={14} />
+              </span>
+              <h2>Lưu ý sử dụng & bản quyền</h2>
+            </div>
+            <ul>
+              <li>
+                Chỉ sử dụng công cụ để lưu trữ video cho mục đích cá nhân, học
+                tập hoặc sao lưu nội dung của chính bạn.
+              </li>
+              <li>
+                Tôn trọng quyền tác giả và điều khoản dịch vụ của từng nền tảng;
+                không phát tán lại nội dung có bản quyền khi chưa được phép.
+              </li>
+              <li>
+                Hệ thống không hỗ trợ tải video riêng tư, video trong nhóm kín
+                hoặc nội dung yêu cầu đăng nhập tài khoản.
+              </li>
+            </ul>
+          </section>
         </div>
 
-        <footer className="guide-footer">
-          <div className="footer-note">
-            <span>Lưu ý:</span> Chỉ tải video cho mục đích cá nhân, không hỗ trợ tải nội dung có bản quyền.
+        {/* Sticky Right Table of Contents */}
+        <aside className="ts-guide-toc" aria-label="Mục lục trên trang">
+          <div className="ts-toc-sticky">
+            <p className="ts-toc-title">Trên trang này</p>
+            <ul>
+              {TOC_ITEMS.map((item) => (
+                <li key={item.id}>
+                  <a href={`#${item.id}`}>{item.label}</a>
+                </li>
+              ))}
+            </ul>
+            <div className="ts-toc-cta">
+              <Link to="/download/tiktok" className="ts-btn ts-btn-dark">
+                Mở công cụ tải <FaArrowRight size={11} />
+              </Link>
+            </div>
           </div>
-          <div className="footer-brand">
-            Powered by <strong>nhdinh</strong> <span className="version">v2.1.0</span>
-          </div>
-        </footer>
+        </aside>
       </div>
     </div>
   );
 }
-export default Guide;
