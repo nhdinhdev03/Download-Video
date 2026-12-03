@@ -49,6 +49,7 @@ public class YtDlpService {
     private static final String PROG = "__P__";
     private static final String FILE = "__FILE__";
     private static final Pattern VIDEO_CODEC_PATTERN = Pattern.compile("Stream #\\S+.*?: Video:\\s*([a-zA-Z0-9_]+)");
+    private static final Pattern AUDIO_CODEC_PATTERN = Pattern.compile("Stream #\\S+.*?: Audio:\\s*([a-zA-Z0-9_]+)");
     private static final long PROBE_CACHE_MS = 10 * 60 * 1000L;
     private static final int PROBE_CACHE_MAX = 300;
 
@@ -58,6 +59,7 @@ public class YtDlpService {
 
     private volatile String ytDlpVersion;
     private volatile boolean ffmpegAvailable;
+    private volatile String h264Encoder = "libx264";
 
     private record CachedInfo(VideoInfo info, long at) {
     }
@@ -79,10 +81,26 @@ public class YtDlpService {
         }
         if (!ffmpegAvailable) {
             log.warn("ffmpeg not found: downloads fall back to single-file formats and MP3 conversion is off.");
+        } else {
+            h264Encoder = detectFastestH264Encoder();
+            log.info("H.264 encoder ready: {}", h264Encoder);
         }
         if (!props.cookiesFile().isBlank() && !Files.isRegularFile(Path.of(props.cookiesFile()))) {
             log.warn("Cookies file '{}' does not exist and will be ignored.", props.cookiesFile());
         }
+    }
+
+    private String detectFastestH264Encoder() {
+        for (String candidate : List.of("h264_nvenc", "h264_amf", "h264_qsv")) {
+            String ok = runQuick(List.of(
+                    ffmpegBin(), "-hide_banner", "-loglevel", "error",
+                    "-f", "lavfi", "-i", "color=c=black:s=160x90:d=0.1",
+                    "-c:v", candidate, "-pix_fmt", "yuv420p", "-f", "null", "-"));
+            if (ok != null) {
+                return candidate;
+            }
+        }
+        return "libx264";
     }
 
     private String ffmpegBin() {
@@ -103,6 +121,10 @@ public class YtDlpService {
 
     public boolean ffmpegAvailable() {
         return ffmpegAvailable;
+    }
+
+    public String h264Encoder() {
+        return h264Encoder;
     }
 
     // ---------------------------------------------------------------- preview
@@ -190,12 +212,16 @@ public class YtDlpService {
 
         TreeSet<Integer> heights = new TreeSet<>(Comparator.reverseOrder());
         boolean audio = false;
+        double maxFps = node.path("fps").isNumber() ? node.path("fps").asDouble(0) : 0;
         for (JsonNode f : node.path("formats")) {
             String vcodec = text(f, "vcodec");
             String acodec = text(f, "acodec");
             int h = f.path("height").asInt(0);
             if (h >= 144 && !"none".equals(vcodec)) {
                 heights.add(normaliseHeight(h));
+                if (f.path("fps").isNumber()) {
+                    maxFps = Math.max(maxFps, f.path("fps").asDouble(0));
+                }
             }
             if (acodec != null && !"none".equals(acodec)) {
                 audio = true;
@@ -204,6 +230,7 @@ public class YtDlpService {
         if (!node.has("formats")) {
             audio = true;
         }
+        Integer fps = maxFps > 0 ? (int) Math.round(maxFps) : null;
 
         Long size = longOrNull(node, "filesize");
         if (size == null) {
@@ -232,6 +259,7 @@ public class YtDlpService {
                 node.path("duration").isNumber() ? node.path("duration").asDouble() : null,
                 node.path("width").isNumber() ? node.path("width").asInt() : null,
                 node.path("height").isNumber() ? node.path("height").asInt() : null,
+                fps,
                 size,
                 new ArrayList<>(heights),
                 audio,
@@ -342,42 +370,37 @@ public class YtDlpService {
         return file;
     }
 
+    private record StreamCodecs(String video, String audio) {
+    }
+
     /**
      * Checks the finished video stream codec; if it is not H.264 (e.g. AV1/VP9/HEVC which Windows
-     * Media Player and older players cannot decode), transcodes to H.264/AAC MP4.
+     * Media Player and older players cannot decode), transcodes to H.264/AAC MP4 while preserving
+     * exact native frame rate (60fps / VFR passthrough).
      */
     private Path ensureH264Compatible(Path file, DownloadListener listener, Consumer<Process> processSink)
             throws IOException, InterruptedException {
-        String codec = detectVideoCodec(file);
-        if (codec == null || "h264".equalsIgnoreCase(codec)) {
+        StreamCodecs codecs = detectStreamCodecs(file);
+        if (codecs.video() == null || "h264".equalsIgnoreCase(codecs.video())) {
             return file;
         }
-        log.info("Video {} uses {} codec; transcoding to H.264 for universal playback", file.getFileName(), codec);
+        log.info("Video {} uses {} codec; transcoding to H.264 via {} (native FPS passthrough)",
+                file.getFileName(), codecs.video(), h264Encoder);
         listener.onStage("transcoding");
 
         String origName = file.getFileName().toString();
         String baseName = origName.contains(".") ? origName.substring(0, origName.lastIndexOf('.')) : origName;
         Path out = file.resolveSibling(baseName + ".h264.mp4");
+        boolean copyAudio = "aac".equalsIgnoreCase(codecs.audio());
 
-        ProcessBuilder pb = new ProcessBuilder(
-                ffmpegBin(), "-y", "-hide_banner", "-loglevel", "error",
-                "-i", file.toString(),
-                "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-                "-pix_fmt", "yuv420p",
-                "-c:a", "aac", "-b:a", "128k",
-                "-movflags", "+faststart",
-                out.toString());
-        pb.redirectErrorStream(true);
-        applyEnv(pb);
-        Process ff = pb.start();
-        ff.getOutputStream().close();
-        processSink.accept(ff);
-
-        String errOut = readAll(ff.getInputStream());
-        int exit = ff.waitFor();
-        if (exit != 0 || !Files.isRegularFile(out)) {
+        boolean ok = runH264Transcode(h264Encoder, file, out, copyAudio, processSink);
+        if (!ok && !"libx264".equals(h264Encoder)) {
+            log.warn("Hardware encoder {} failed for {}; falling back to libx264", h264Encoder, file.getFileName());
             Files.deleteIfExists(out);
-            log.warn("H.264 transcode failed (exit {}): {}", exit, errOut);
+            ok = runH264Transcode("libx264", file, out, copyAudio, processSink);
+        }
+        if (!ok || !Files.isRegularFile(out)) {
+            Files.deleteIfExists(out);
             return file;
         }
         Files.deleteIfExists(file);
@@ -386,7 +409,47 @@ public class YtDlpService {
         return finalPath;
     }
 
-    private String detectVideoCodec(Path file) {
+    private boolean runH264Transcode(String encoder, Path in, Path out, boolean copyAudio,
+            Consumer<Process> processSink) throws IOException, InterruptedException {
+        List<String> ffCmd = new ArrayList<>(List.of(
+                ffmpegBin(), "-y", "-hide_banner", "-loglevel", "error",
+                "-i", in.toString(),
+                "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"));
+        switch (encoder) {
+            case "h264_nvenc" -> ffCmd.addAll(List.of(
+                    "-c:v", "h264_nvenc", "-preset", "p4", "-cq", "20", "-profile:v", "high"));
+            case "h264_amf" -> ffCmd.addAll(List.of(
+                    "-c:v", "h264_amf", "-quality", "balanced", "-qp_i", "20", "-qp_p", "20"));
+            case "h264_qsv" -> ffCmd.addAll(List.of(
+                    "-c:v", "h264_qsv", "-global_quality", "20"));
+            default -> ffCmd.addAll(List.of(
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-profile:v", "high"));
+        }
+        ffCmd.addAll(List.of("-pix_fmt", "yuv420p", "-fps_mode", "passthrough"));
+        if (copyAudio) {
+            ffCmd.addAll(List.of("-c:a", "copy"));
+        } else {
+            ffCmd.addAll(List.of("-c:a", "aac", "-b:a", "192k"));
+        }
+        ffCmd.addAll(List.of("-movflags", "+faststart", out.toString()));
+
+        ProcessBuilder pb = new ProcessBuilder(ffCmd);
+        pb.redirectErrorStream(true);
+        applyEnv(pb);
+        Process ff = pb.start();
+        ff.getOutputStream().close();
+        processSink.accept(ff);
+
+        String errOut = readAll(ff.getInputStream());
+        int exit = ff.waitFor();
+        if (exit != 0) {
+            log.warn("H.264 transcode via {} exited {}: {}", encoder, exit, errOut);
+            return false;
+        }
+        return true;
+    }
+
+    private StreamCodecs detectStreamCodecs(Path file) {
         try {
             ProcessBuilder pb = new ProcessBuilder(ffmpegBin(), "-hide_banner", "-i", file.toString());
             pb.redirectErrorStream(true);
@@ -396,14 +459,15 @@ public class YtDlpService {
             CompletableFuture<String> out = CompletableFuture.supplyAsync(() -> readAll(p.getInputStream()));
             if (!p.waitFor(10, TimeUnit.SECONDS)) {
                 destroyTree(p);
-                return null;
+                return new StreamCodecs(null, null);
             }
-            return parseVideoCodec(out.get(2, TimeUnit.SECONDS));
+            String text = out.get(2, TimeUnit.SECONDS);
+            return new StreamCodecs(parseVideoCodec(text), parseAudioCodec(text));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            return null;
+            return new StreamCodecs(null, null);
         } catch (Exception e) {
-            return null;
+            return new StreamCodecs(null, null);
         }
     }
 
@@ -412,6 +476,14 @@ public class YtDlpService {
             return null;
         }
         Matcher m = VIDEO_CODEC_PATTERN.matcher(ffmpegOutput);
+        return m.find() ? m.group(1).toLowerCase() : null;
+    }
+
+    public static String parseAudioCodec(String ffmpegOutput) {
+        if (ffmpegOutput == null || ffmpegOutput.isBlank()) {
+            return null;
+        }
+        Matcher m = AUDIO_CODEC_PATTERN.matcher(ffmpegOutput);
         return m.find() ? m.group(1).toLowerCase() : null;
     }
 
@@ -472,36 +544,25 @@ public class YtDlpService {
             String fmt = platform == Platform.FACEBOOK && quality.height() == 0
                     ? "hd/sd/b[ext=mp4]/b"
                     : "b[ext=mp4]" + cap + "/b" + cap + "/b";
-            args.addAll(List.of("-f", fmt));
+            String sort = quality.height() > 0
+                    ? "res:" + quality.height() + ",fps,vcodec:h264,tbr"
+                    : "res,fps,vcodec:h264,tbr";
+            args.addAll(List.of("-f", fmt, "-S", sort));
             return args;
         }
 
+        // Always select the true highest resolution and highest frame rate (e.g. 1080p60/4K60/120fps)
+        // across all platforms; if the winning stream is AV1/VP9/HEVC, ensureH264Compatible transcodes
+        // it with GPU acceleration while preserving exact native FPS.
         String selector;
         String sort;
-        if (platform == Platform.FACEBOOK) {
-            if (quality.height() > 0) {
-                int h = quality.height();
-                String progressiveFallback = h <= 480 ? "/sd" : (h == 720 ? "/hd/sd" : "");
-                selector = "bv*[vcodec^=avc1][height<=" + h + "]+ba[acodec^=mp4a]"
-                        + "/bv*[vcodec^=avc1][height<=" + h + "]+ba"
-                        + progressiveFallback
-                        + "/bv*[height<=" + h + "]+ba/b[height<=" + h + "]/b";
-                sort = "res:" + h + ",vcodec:h264,acodec:m4a";
-            } else {
-                // Facebook often serves DASH exclusively in AV1 while `hd`/`sd` are native H.264+AAC MP4.
-                selector = "bv*[vcodec^=avc1]+ba[acodec^=mp4a]/bv*[vcodec^=avc1]+ba/hd/sd/bv*+ba/b";
-                sort = "vcodec:h264,res,acodec:m4a";
-            }
-        } else if (quality.height() > 0) {
+        if (quality.height() > 0) {
             int h = quality.height();
-            selector = "bv*[vcodec^=avc1][height<=" + h + "]+ba[acodec^=mp4a]"
-                    + "/bv*[vcodec^=avc1][height<=" + h + "]+ba"
-                    + "/b[vcodec^=avc1][height<=" + h + "]"
-                    + "/bv*[height<=" + h + "]+ba/b[height<=" + h + "]/b";
-            sort = "res:" + h + ",vcodec:h264,acodec:m4a";
+            selector = "bv*[height<=" + h + "]+ba/b[height<=" + h + "]/b";
+            sort = "res:" + h + ",fps,tbr,vcodec:h264,acodec:m4a";
         } else {
-            selector = "bv*[vcodec^=avc1]+ba[acodec^=mp4a]/bv*[vcodec^=avc1]+ba/b[vcodec^=avc1]/bv*+ba/b";
-            sort = "vcodec:h264,res,acodec:m4a";
+            selector = "bv*+ba/b";
+            sort = "res,fps,tbr,vcodec:h264,acodec:m4a";
         }
 
         args.addAll(List.of("-f", selector, "-S", sort, "--merge-output-format", "mp4"));

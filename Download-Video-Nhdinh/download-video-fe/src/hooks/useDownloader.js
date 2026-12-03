@@ -123,6 +123,7 @@ export function useDownloader(platform) {
             duration: data.duration ?? null,
             width: data.width ?? null,
             height: data.height ?? null,
+            fps: data.fps ?? null,
             filesize: data.filesize ?? null,
             qualities: Array.isArray(data.qualities) ? data.qualities : [],
             audioAvailable: Boolean(data.audioAvailable),
