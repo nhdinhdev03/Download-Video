@@ -1,6 +1,23 @@
 .ts-notfound {
+  position: relative;
+  isolation: isolate;
   padding-top: clamp(112px, 14vw, 160px);
   padding-bottom: 24px;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(720px, 110vw);
+    height: 320px;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--ts-hero-sun);
+    filter: blur(26px);
+    opacity: 0.45;
+  }
 }
 
 .ts-notfound-card {

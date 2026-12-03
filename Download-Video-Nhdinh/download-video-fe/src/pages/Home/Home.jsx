@@ -334,6 +334,7 @@ export default function Home() {
                 role="tabpanel"
                 aria-labelledby={`tab-${currentTab.id}`}
                 className="ts-work-stage"
+                data-tab={currentTab.id}
               >
                 <div className="ts-stage-info">
                   <div className="ts-stage-head">
@@ -464,7 +465,7 @@ export default function Home() {
                 <Link
                   key={slug}
                   to={`/download/${slug}`}
-                  className="ts-upcoming-pill"
+                  className={`ts-upcoming-pill ts-up-${slug}`}
                 >
                   <Icon size={13} aria-hidden="true" />
                   <span>{name}</span>
@@ -490,8 +491,11 @@ export default function Home() {
           </div>
 
           <div className="ts-feature-grid">
-            {FEATURES.map(({ icon: Icon, eyebrow, title, desc, chip }) => (
-              <article key={eyebrow} className="ts-surface ts-feature-card">
+            {FEATURES.map(({ icon: Icon, eyebrow, title, desc, chip }, idx) => (
+              <article
+                key={eyebrow}
+                className={`ts-surface ts-feature-card ts-feat-${idx + 1}`}
+              >
                 <div className="ts-feature-art" aria-hidden="true">
                   <span className="ts-feature-badge">
                     <Icon />

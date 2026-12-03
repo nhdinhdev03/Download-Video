@@ -67,7 +67,11 @@ export default function DownloaderShell({
       : null;
 
   return (
-    <div className="ts-wrap-narrow ts-dl-page ts-fade-up">
+    <div
+      className="ts-wrap-narrow ts-dl-page ts-fade-up"
+      data-platform={platformId}
+    >
+      <div className="ts-dl-aura" aria-hidden="true" />
       {/* Platform Switcher Tabs */}
       <div className="ts-dl-switcher">
         <nav className="ts-tabs" aria-label="Chuyển đổi nền tảng">
