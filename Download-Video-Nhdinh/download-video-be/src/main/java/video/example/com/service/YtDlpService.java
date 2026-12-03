@@ -1,0 +1,505 @@
+package video.example.com.service;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.List;
+import java.util.Map;
+import java.util.OptionalInt;
+import java.util.TreeSet;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import java.util.stream.Stream;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import jakarta.annotation.PostConstruct;
+import video.example.com.config.DownloaderProperties;
+import video.example.com.model.ApiException;
+import video.example.com.model.Platform;
+import video.example.com.model.Quality;
+import video.example.com.model.VideoInfo;
+
+/**
+ * The single place that runs yt-dlp: reading a video's details and downloading it.
+ */
+@Service
+public class YtDlpService {
+
+    private static final Logger log = LoggerFactory.getLogger(YtDlpService.class);
+
+    private static final String FMT = "__FMT__";
+    private static final String PROG = "__P__";
+    private static final String FILE = "__FILE__";
+    private static final long PROBE_CACHE_MS = 10 * 60 * 1000L;
+    private static final int PROBE_CACHE_MAX = 300;
+
+    private final DownloaderProperties props;
+    private final ObjectMapper mapper;
+    private final Map<String, CachedInfo> probeCache = new ConcurrentHashMap<>();
+
+    private volatile String ytDlpVersion;
+    private volatile boolean ffmpegAvailable;
+
+    private record CachedInfo(VideoInfo info, long at) {
+    }
+
+    public YtDlpService(DownloaderProperties props, ObjectMapper mapper) {
+        this.props = props;
+        this.mapper = mapper;
+    }
+
+    @PostConstruct
+    void detectTools() {
+        ytDlpVersion = runQuick(List.of(props.ytDlpPath(), "--version"));
+        String ffmpegBin = props.ffmpegLocation().isBlank() ? "ffmpeg"
+                : Path.of(props.ffmpegLocation()).toFile().isDirectory()
+                        ? Path.of(props.ffmpegLocation(), "ffmpeg").toString()
+                        : props.ffmpegLocation();
+        ffmpegAvailable = runQuick(List.of(ffmpegBin, "-version")) != null;
+        if (ytDlpVersion == null) {
+            log.error("yt-dlp was not found at '{}'. Install it (pip install -U yt-dlp) or set downloader.yt-dlp-path.",
+                    props.ytDlpPath());
+        } else {
+            log.info("yt-dlp {} ready", ytDlpVersion);
+        }
+        if (!ffmpegAvailable) {
+            log.warn("ffmpeg not found: downloads fall back to single-file formats and MP3 conversion is off.");
+        }
+        if (!props.cookiesFile().isBlank() && !Files.isRegularFile(Path.of(props.cookiesFile()))) {
+            log.warn("Cookies file '{}' does not exist and will be ignored.", props.cookiesFile());
+        }
+    }
+
+    public boolean isAvailable() {
+        return ytDlpVersion != null;
+    }
+
+    public String version() {
+        return ytDlpVersion;
+    }
+
+    public boolean ffmpegAvailable() {
+        return ffmpegAvailable;
+    }
+
+    // ---------------------------------------------------------------- preview
+
+    public VideoInfo probe(Platform platform, String url) {
+        ensureAvailable();
+        String cacheKey = platform.id() + "|" + url;
+        CachedInfo cached = probeCache.get(cacheKey);
+        if (cached != null && System.currentTimeMillis() - cached.at() < PROBE_CACHE_MS) {
+            return cached.info();
+        }
+
+        List<String> cmd = baseCommand();
+        cmd.add("-J");
+        cmd.add("--no-warnings");
+        cmd.addAll(formatArgs(platform, Quality.BEST));
+        cmd.add("--");
+        cmd.add(url);
+
+        Process process = null;
+        try {
+            ProcessBuilder pb = new ProcessBuilder(cmd);
+            applyEnv(pb);
+            process = pb.start();
+            process.getOutputStream().close();
+            final Process p = process;
+            CompletableFuture<String> stderr = CompletableFuture.supplyAsync(() -> readAll(p.getErrorStream()));
+            CompletableFuture<String> stdout = CompletableFuture.supplyAsync(() -> readAll(p.getInputStream()));
+            if (!process.waitFor(props.probeTimeoutSeconds(), TimeUnit.SECONDS)) {
+                destroyTree(process);
+                throw new ApiException(504, "Nền tảng phản hồi quá chậm. Hãy thử lại.");
+            }
+            String out = stdout.get(5, TimeUnit.SECONDS);
+            String err = stderr.get(5, TimeUnit.SECONDS);
+            if (process.exitValue() != 0 || out.isBlank()) {
+                log.warn("Preview failed for {}: {}", url, ErrorTranslator.lastErrorLine(err));
+                throw new ApiException(422, ErrorTranslator.translate(err));
+            }
+            VideoInfo info = toVideoInfo(platform, mapper.readTree(out));
+            if (probeCache.size() > PROBE_CACHE_MAX) {
+                probeCache.clear();
+            }
+            probeCache.put(cacheKey, new CachedInfo(info, System.currentTimeMillis()));
+            return info;
+        } catch (ApiException e) {
+            throw e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ApiException(503, "Máy chủ đang dừng. Hãy thử lại sau.");
+        } catch (Exception e) {
+            log.error("Preview error for {}", url, e);
+            throw new ApiException(500, ErrorTranslator.GENERIC);
+        } finally {
+            if (process != null && process.isAlive()) {
+                destroyTree(process);
+            }
+        }
+    }
+
+    VideoInfo toVideoInfo(Platform platform, JsonNode root) {
+        JsonNode node = root;
+        if ("playlist".equals(text(root, "_type")) && root.path("entries").isArray()) {
+            for (JsonNode entry : root.path("entries")) {
+                if (entry != null && !entry.isNull()) {
+                    node = entry;
+                    break;
+                }
+            }
+        }
+
+        String title = firstNonBlank(text(node, "title"), text(node, "description"), text(root, "title"));
+        if (title == null || title.isBlank()) {
+            title = "Video " + platform.displayName();
+        }
+        title = title.replaceAll("\\s+", " ").trim();
+        if (title.length() > 160) {
+            title = title.substring(0, 157) + "...";
+        }
+
+        String thumbnail = text(node, "thumbnail");
+        if (thumbnail == null && node.path("thumbnails").isArray() && node.path("thumbnails").size() > 0) {
+            JsonNode thumbs = node.path("thumbnails");
+            thumbnail = text(thumbs.get(thumbs.size() - 1), "url");
+        }
+
+        TreeSet<Integer> heights = new TreeSet<>(Comparator.reverseOrder());
+        boolean audio = false;
+        for (JsonNode f : node.path("formats")) {
+            String vcodec = text(f, "vcodec");
+            String acodec = text(f, "acodec");
+            int h = f.path("height").asInt(0);
+            if (h >= 144 && !"none".equals(vcodec)) {
+                heights.add(normaliseHeight(h));
+            }
+            if (acodec != null && !"none".equals(acodec)) {
+                audio = true;
+            }
+        }
+        if (!node.has("formats")) {
+            audio = true;
+        }
+
+        Long size = longOrNull(node, "filesize");
+        if (size == null) {
+            size = longOrNull(node, "filesize_approx");
+        }
+        if (size == null && node.path("requested_formats").isArray()) {
+            long sum = 0;
+            for (JsonNode f : node.path("requested_formats")) {
+                Long s = longOrNull(f, "filesize");
+                if (s == null) {
+                    s = longOrNull(f, "filesize_approx");
+                }
+                if (s != null) {
+                    sum += s;
+                }
+            }
+            size = sum > 0 ? sum : null;
+        }
+
+        return new VideoInfo(
+                platform.id(),
+                text(node, "id"),
+                title,
+                firstNonBlank(text(node, "uploader"), text(node, "channel"), text(node, "uploader_id")),
+                thumbnail,
+                node.path("duration").isNumber() ? node.path("duration").asDouble() : null,
+                node.path("width").isNumber() ? node.path("width").asInt() : null,
+                node.path("height").isNumber() ? node.path("height").asInt() : null,
+                size,
+                new ArrayList<>(heights),
+                audio,
+                firstNonBlank(text(node, "webpage_url"), text(root, "webpage_url")));
+    }
+
+    /** Snaps odd heights (e.g. 1012 on a vertical clip) to the nearest common label. */
+    private static int normaliseHeight(int h) {
+        int[] steps = { 2160, 1440, 1080, 720, 480, 360, 240, 144 };
+        for (int s : steps) {
+            if (h >= s * 0.9) {
+                return s;
+            }
+        }
+        return 144;
+    }
+
+    // ---------------------------------------------------------------- download
+
+    /**
+     * Downloads into {@code dir} and returns the finished file. Blocks until yt-dlp exits.
+     *
+     * @param processSink receives the running process so the caller can cancel it
+     */
+    public Path download(Platform platform, String url, Quality quality, Path dir, DownloadListener listener,
+            Consumer<Process> processSink) throws IOException, InterruptedException {
+        ensureAvailable();
+        Files.createDirectories(dir);
+
+        List<String> cmd = baseCommand();
+        cmd.addAll(formatArgs(platform, quality));
+        cmd.addAll(List.of(
+                "--newline", "--no-simulate", "--progress", "--no-mtime", "--windows-filenames",
+                "--concurrent-fragments", "4",
+                "--max-filesize", props.maxFilesize(),
+                "--print", "before_dl:" + FMT + "%(format_id)s",
+                "--print", "after_move:" + FILE + "%(filepath)s",
+                "--progress-template",
+                "download:" + PROG + "%(info.format_id)s|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
+                "-P", dir.toString(),
+                "-o", "%(title).80B [%(id)s].%(ext)s",
+                "--", url));
+
+        ProcessBuilder pb = new ProcessBuilder(cmd);
+        pb.redirectErrorStream(true);
+        applyEnv(pb);
+        Process process = pb.start();
+        process.getOutputStream().close();
+        processSink.accept(process);
+
+        ProgressTracker tracker = new ProgressTracker();
+        Deque<String> tail = new ArrayDeque<>();
+        Path reported = null;
+        boolean processingSent = false;
+        boolean downloadingSent = false;
+
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.startsWith(FMT)) {
+                    tracker.setFormat(line.substring(FMT.length()).trim());
+                } else if (line.startsWith(PROG)) {
+                    if (!downloadingSent) {
+                        listener.onStage("downloading");
+                        downloadingSent = true;
+                    }
+                    String[] parts = line.substring(PROG.length()).split("\\|", -1);
+                    String partId = parts.length > 0 ? parts[0] : "";
+                    OptionalInt pct = tracker.update(partId, parts.length > 1 ? parts[1] : null);
+                    if (pct.isPresent()) {
+                        listener.onProgress(pct.getAsInt(), clean(parts.length > 2 ? parts[2] : null),
+                                clean(parts.length > 3 ? parts[3] : null));
+                    }
+                    if (tracker.allPartsDone() && !processingSent) {
+                        listener.onStage("processing");
+                        processingSent = true;
+                    }
+                } else if (line.startsWith(FILE)) {
+                    reported = Path.of(line.substring(FILE.length()).trim());
+                } else if (!line.isBlank()) {
+                    tail.addLast(line);
+                    if (tail.size() > 40) {
+                        tail.removeFirst();
+                    }
+                }
+            }
+        }
+
+        int exit = process.waitFor();
+        String output = String.join("\n", tail);
+        if (exit != 0) {
+            log.warn("yt-dlp exit {} for {}: {}", exit, url, ErrorTranslator.lastErrorLine(output));
+            throw new DownloadFailedException(ErrorTranslator.translate(output));
+        }
+
+        Path file = reported != null && Files.isRegularFile(reported) ? reported : findOutput(dir);
+        if (file == null) {
+            log.warn("yt-dlp finished without a file for {}: {}", url, ErrorTranslator.lastErrorLine(output));
+            throw new DownloadFailedException(output.toLowerCase().contains("max-filesize")
+                    ? ErrorTranslator.translate("max-filesize")
+                    : ErrorTranslator.GENERIC);
+        }
+        return file;
+    }
+
+    private static Path findOutput(Path dir) throws IOException {
+        try (Stream<Path> files = Files.list(dir)) {
+            return files.filter(Files::isRegularFile)
+                    .filter(p -> {
+                        String n = p.getFileName().toString().toLowerCase();
+                        return !n.endsWith(".part") && !n.endsWith(".ytdl") && !n.endsWith(".json")
+                                && !n.contains(".part-frag") && !n.endsWith(".temp");
+                    })
+                    .max(Comparator.comparingLong(p -> p.toFile().length()))
+                    .orElse(null);
+        }
+    }
+
+    // ---------------------------------------------------------------- command building
+
+    List<String> baseCommand() {
+        List<String> cmd = new ArrayList<>();
+        cmd.add(props.ytDlpPath());
+        cmd.addAll(List.of(
+                "--ignore-config", "--no-playlist", "--playlist-items", "1",
+                "--socket-timeout", "20", "--retries", "3", "--fragment-retries", "5",
+                "--extractor-retries", "2"));
+        if (!props.proxy().isBlank()) {
+            cmd.add("--proxy");
+            cmd.add(props.proxy());
+        }
+        if (!props.cookiesFile().isBlank() && Files.isRegularFile(Path.of(props.cookiesFile()))) {
+            cmd.add("--cookies");
+            cmd.add(props.cookiesFile());
+        } else if (!props.cookiesFromBrowser().isBlank()) {
+            cmd.add("--cookies-from-browser");
+            cmd.add(props.cookiesFromBrowser());
+        }
+        if (!props.ffmpegLocation().isBlank()) {
+            cmd.add("--ffmpeg-location");
+            cmd.add(props.ffmpegLocation());
+        }
+        return cmd;
+    }
+
+    List<String> formatArgs(Platform platform, Quality quality) {
+        List<String> args = new ArrayList<>();
+        if (quality.isAudio()) {
+            if (ffmpegAvailable) {
+                args.addAll(List.of("-f", "ba/b", "-x", "--audio-format", "mp3", "--audio-quality", "0"));
+            } else {
+                args.addAll(List.of("-f", "ba[ext=m4a]/ba/b"));
+            }
+            return args;
+        }
+        if (!ffmpegAvailable) {
+            // Without ffmpeg nothing can be merged: take the best single file that already has sound.
+            String cap = quality.height() > 0 ? "[height<=" + quality.height() + "]" : "";
+            args.addAll(List.of("-f", "b[ext=mp4]" + cap + "/b" + cap + "/b"));
+            return args;
+        }
+        String sort;
+        if (quality.height() > 0) {
+            sort = "res:" + quality.height() + ",vcodec:h264,acodec:m4a";
+        } else if (platform == Platform.TIKTOK) {
+            // TikTok's HEVC files do not play in many default players; H.264 first keeps the file usable.
+            sort = "vcodec:h264,res,acodec:m4a";
+        } else {
+            sort = "res,vcodec:h264,acodec:m4a";
+        }
+        args.addAll(List.of("-f", "bv*+ba/b", "-S", sort, "--merge-output-format", "mp4"));
+        return args;
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private void ensureAvailable() {
+        if (ytDlpVersion == null) {
+            detectTools();
+        }
+        if (ytDlpVersion == null) {
+            throw new ApiException(503, "Máy chủ chưa cài yt-dlp nên chưa tải được video.");
+        }
+    }
+
+    private static void applyEnv(ProcessBuilder pb) {
+        pb.environment().put("PYTHONIOENCODING", "utf-8");
+        pb.environment().put("PYTHONUTF8", "1");
+    }
+
+    static void destroyTree(Process process) {
+        try {
+            process.descendants().forEach(ProcessHandle::destroyForcibly);
+        } catch (Exception ignored) {
+            // best effort
+        }
+        process.destroyForcibly();
+    }
+
+    private static String runQuick(List<String> cmd) {
+        try {
+            ProcessBuilder pb = new ProcessBuilder(cmd);
+            pb.redirectErrorStream(true);
+            applyEnv(pb);
+            Process p = pb.start();
+            p.getOutputStream().close();
+            CompletableFuture<String> out = CompletableFuture.supplyAsync(() -> readAll(p.getInputStream()));
+            if (!p.waitFor(15, TimeUnit.SECONDS)) {
+                destroyTree(p);
+                return null;
+            }
+            if (p.exitValue() != 0) {
+                return null;
+            }
+            String text = out.get(2, TimeUnit.SECONDS).trim();
+            String first = text.isEmpty() ? "" : text.split("\\R")[0].trim();
+            return first.isEmpty() ? "unknown" : first;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String readAll(InputStream in) {
+        try (in) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            return "";
+        }
+    }
+
+    private static String text(JsonNode node, String field) {
+        if (node == null) {
+            return null;
+        }
+        JsonNode v = node.get(field);
+        if (v == null || v.isNull()) {
+            return null;
+        }
+        String s = v.asText();
+        return s.isBlank() ? null : s;
+    }
+
+    private static Long longOrNull(JsonNode node, String field) {
+        JsonNode v = node.get(field);
+        return v != null && v.isNumber() && v.asLong() > 0 ? v.asLong() : null;
+    }
+
+    private static String firstNonBlank(String... values) {
+        for (String v : values) {
+            if (v != null && !v.isBlank()) {
+                return v;
+            }
+        }
+        return null;
+    }
+
+    private static String clean(String v) {
+        if (v == null) {
+            return null;
+        }
+        String s = v.trim();
+        if (s.isEmpty() || s.equalsIgnoreCase("NA") || s.toLowerCase().startsWith("unknown")) {
+            return null;
+        }
+        return s;
+    }
+
+    /** yt-dlp ran but failed; the message is already user-facing. */
+    public static class DownloadFailedException extends IOException {
+        public DownloadFailedException(String message) {
+            super(message);
+        }
+    }
+}
