@@ -309,6 +309,41 @@
   }
 }
 
+.ts-dl-quality {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ts-dl-quality-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ts-text-2);
+}
+
+.ts-dl-quality-tabs {
+  flex-wrap: wrap;
+
+  .ts-tab {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+}
+
+.ts-dl-progress-meta {
+  margin-top: 8px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--ts-mono);
+  font-size: 12px;
+  color: var(--ts-text-2);
+}
+
 // Realtime Progress Meter
 .ts-dl-progress {
   margin-top: 22px;
@@ -397,62 +432,78 @@
 // Preview Surface Card
 .ts-dl-preview {
   margin-top: 20px;
-  padding: clamp(20px, 3.6vw, 32px);
+  padding: clamp(20px, 3.6vw, 30px);
 }
 
-.ts-dl-preview-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-bottom: 18px;
+.ts-dl-preview-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr);
+  gap: clamp(18px, 3vw, 28px);
+  align-items: start;
+
+  @media (max-width: 680px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ts-dl-thumb-wrap {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--ts-sunk);
+  box-shadow: var(--ts-ring);
+
+  img {
+    display: block;
+    width: 100%;
+    max-height: 320px;
+    object-fit: cover;
+  }
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.ts-dl-duration {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(7, 10, 25, 0.82);
+  color: #ffffff;
+  font-family: var(--ts-mono);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ts-dl-preview-info {
+  min-width: 0;
 
   h2 {
     margin: 0;
-    font-size: 20px;
+    font-size: clamp(18px, 2.4vw, 22px);
     font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.3;
+    letter-spacing: -0.025em;
+    line-height: 1.28;
     color: var(--ts-text);
     overflow-wrap: anywhere;
   }
 }
 
-.ts-dl-media-frame {
-  padding: 12px;
-  border-radius: 18px;
-  background: var(--ts-sunk);
-  border: 1px solid var(--ts-hair);
-
-  video,
-  img,
-  iframe {
-    display: block;
-    margin-inline: auto;
-    max-width: 100%;
-    border: 0;
-    border-radius: 12px;
-    max-height: 68vh;
-  }
-
-  iframe {
-    width: min(100%, 380px);
-    height: 580px;
-    background: var(--ts-surface);
-  }
-
-  [hidden] {
-    display: none;
-  }
+.ts-dl-meta-chips {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.ts-dl-no-media {
-  margin: 0;
-  padding: 20px;
-  text-align: center;
-  color: var(--ts-text-2);
-  font-size: 14.5px;
+.ts-dl-preview-actions {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 // Tip Strip

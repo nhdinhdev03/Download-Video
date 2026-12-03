@@ -2,9 +2,42 @@ import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import App from "./App";
+import {
+  detectPlatform,
+  extractUrl,
+  isValidPlatformUrl,
+} from "./utils/validateUrl";
+
+describe("validateUrl helpers", () => {
+  test("extracts URLs from share captions and validates all 3 platforms", () => {
+    expect(
+      extractUrl("Xem video này nhé https://www.facebook.com/share/r/abc123/")
+    ).toBe("https://www.facebook.com/share/r/abc123/");
+
+    expect(detectPlatform("https://vt.tiktok.com/ZS12345/")).toBe("tiktok");
+    expect(detectPlatform("https://fb.watch/xyz987/")).toBe("facebook");
+    expect(detectPlatform("https://www.instagram.com/p/Cx92Kf8pLqR/")).toBe(
+      "instagram"
+    );
+    expect(detectPlatform("https://instagr.am/reel/Cx92Kf8pLqR/")).toBe(
+      "instagram"
+    );
+    expect(detectPlatform("https://example.com/foo")).toBeNull();
+
+    expect(
+      isValidPlatformUrl("facebook", "https://m.facebook.com/reel/123456")
+    ).toBe(true);
+    expect(
+      isValidPlatformUrl("instagram", "https://www.instagram.com/reels/abc/")
+    ).toBe(true);
+    expect(
+      isValidPlatformUrl("tiktok", "https://www.facebook.com/watch?v=123")
+    ).toBe(false);
+  });
+});
 
 describe("Nhdinh Downloader UI", () => {
-  test("renders homepage hero and platform links", () => {
+  test("renders homepage hero and 3 live platform tabs", () => {
     window.history.pushState({}, "", "/");
     render(React.createElement(App));
     expect(
@@ -13,9 +46,7 @@ describe("Nhdinh Downloader UI", () => {
     expect(
       screen.getAllByRole("link", { name: /Mở trình tải TikTok/i }).length
     ).toBeGreaterThan(0);
-    expect(
-      screen.getByRole("tablist", { name: /Xem trước các nền tảng/i })
-    ).toBeInTheDocument();
+    expect(screen.getAllByRole("tab")).toHaveLength(3);
   });
 
   test("switches color palette via navbar palette menu", () => {
@@ -25,14 +56,10 @@ describe("Nhdinh Downloader UI", () => {
     const shell = container.querySelector(".ts-shell");
     expect(shell).toHaveAttribute("data-palette", "aurora");
 
-    const trigger = screen.getByRole("button", { name: /Đổi bảng màu/i });
-    fireEvent.click(trigger);
-
-    const emeraldOption = screen.getByRole("menuitemradio", {
-      name: /Ngọc lục bảo/i,
-    });
-    fireEvent.click(emeraldOption);
-
+    fireEvent.click(screen.getByRole("button", { name: /Đổi bảng màu/i }));
+    fireEvent.click(
+      screen.getByRole("menuitemradio", { name: /Ngọc lục bảo/i })
+    );
     expect(shell).toHaveAttribute("data-palette", "emerald");
   });
 

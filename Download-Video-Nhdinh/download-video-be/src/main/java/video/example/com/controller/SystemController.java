@@ -35,13 +35,13 @@ import video.example.com.service.YtDlpService;
 public class SystemController {
 
     private static final List<String> THUMB_HOSTS = List.of(
-            "tiktokcdn.com", "tiktokcdn-us.com", "tiktokcdn-eu.com", "ibyteimg.com", "muscdn.com",
-            "byteimg.com", "fbcdn.net", "cdninstagram.com", "ytimg.com", "ggpht.com", "twimg.com",
-            "googleusercontent.com");
+            "tiktokcdn.com", "tiktokcdn-us.com", "tiktokcdn-eu.com", "tiktokv.com",
+            "ibyteimg.com", "muscdn.com", "byteimg.com",
+            "fbcdn.net", "fbsbx.com", "cdninstagram.com", "instagram.com");
     private static final int MAX_THUMB_BYTES = 8 * 1024 * 1024;
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(8))
-            .followRedirects(HttpClient.Redirect.NEVER)
+            .followRedirects(HttpClient.Redirect.NORMAL)
             .build();
 
     private final YtDlpService ytDlp;

@@ -1,19 +1,25 @@
 import {
   FaArrowRight,
   FaCheck,
+  FaClock,
   FaDownload,
   FaExclamationCircle,
   FaEye,
   FaFacebook,
+  FaHdd,
   FaInstagram,
+  FaMusic,
   FaPaste,
   FaRedo,
   FaRegCopy,
   FaSpinner,
+  FaStopCircle,
   FaTiktok,
   FaTimes,
+  FaUser,
 } from "react-icons/fa";
 import { Link, NavLink } from "react-router-dom";
+import { formatDuration, formatFileSize } from "../../utils/validateUrl";
 import "./DownloaderShell.scss";
 
 const PLATFORM_TABS = [
@@ -41,10 +47,15 @@ export default function DownloaderShell({
   placeholder,
   tip,
   url,
+  quality = "best",
+  onQualityChange,
   inputRef,
   busy,
   phase,
+  stageLabel,
   progress,
+  speed,
+  eta,
   error,
   notice,
   result,
@@ -54,10 +65,10 @@ export default function DownloaderShell({
   onPaste,
   onClear,
   onDownload,
+  onCancelDownload,
   onPreview,
   onReset,
   onCopy,
-  onVideoError,
 }) {
   const isDownloading = phase === "download";
   const isPreviewing = phase === "preview";
@@ -66,12 +77,29 @@ export default function DownloaderShell({
       ? Math.max(0, Math.min(100, Math.round(progress)))
       : null;
 
+  const qualityOptions = [{ id: "best", label: "Tốt nhất" }];
+  if (preview?.qualities?.length) {
+    for (const h of preview.qualities) {
+      if ([2160, 1440, 1080, 720, 480, 360].includes(h)) {
+        qualityOptions.push({ id: `${h}p`, label: `${h}p` });
+      }
+    }
+  }
+  if (!preview || preview.audioAvailable) {
+    qualityOptions.push({ id: "mp3", label: "MP3", isAudio: true });
+  }
+
+  const durationStr = formatDuration(preview?.duration);
+  const sizeStr = formatFileSize(preview?.filesize);
+  const resultSizeStr = formatFileSize(result?.size);
+
   return (
     <div
       className="ts-wrap-narrow ts-dl-page ts-fade-up"
       data-platform={platformId}
     >
       <div className="ts-dl-aura" aria-hidden="true" />
+
       {/* Platform Switcher Tabs */}
       <div className="ts-dl-switcher">
         <nav className="ts-tabs" aria-label="Chuyển đổi nền tảng">
@@ -149,12 +177,41 @@ export default function DownloaderShell({
             </button>
           </div>
 
+          {/* Quality Selector */}
+          {onQualityChange && (
+            <div className="ts-dl-quality">
+              <span className="ts-dl-quality-label">Chất lượng:</span>
+              <div
+                className="ts-tabs ts-dl-quality-tabs"
+                role="radiogroup"
+                aria-label="Chọn chất lượng tải"
+              >
+                {qualityOptions.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={quality === opt.id}
+                    className={
+                      "ts-tab" + (quality === opt.id ? " is-active" : "")
+                    }
+                    disabled={isDownloading}
+                    onClick={() => onQualityChange(opt.id)}
+                  >
+                    {opt.isAudio && <FaMusic size={11} aria-hidden="true" />}
+                    <span>{opt.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="ts-dl-actions">
             <button
               type="button"
-              className="ts-btn ts-btn-lg ts-btn-ember"
+              className="ts-btn ts-btn-lg ts-btn-accent"
               disabled={busy}
-              onClick={onDownload}
+              onClick={() => onDownload()}
             >
               {isDownloading ? (
                 <FaSpinner className="ts-spin" aria-hidden="true" />
@@ -177,7 +234,18 @@ export default function DownloaderShell({
               <span>{isPreviewing ? "Đang xem trước…" : "Xem trước"}</span>
             </button>
 
-            {(preview || result) && (
+            {isDownloading && onCancelDownload && (
+              <button
+                type="button"
+                className="ts-btn ts-btn-lg ts-btn-ghost"
+                onClick={onCancelDownload}
+              >
+                <FaStopCircle size={14} aria-hidden="true" />
+                <span>Hủy</span>
+              </button>
+            )}
+
+            {!isDownloading && (preview || result) && (
               <button
                 type="button"
                 className="ts-btn ts-btn-lg ts-btn-ghost"
@@ -195,21 +263,33 @@ export default function DownloaderShell({
         {isDownloading && (
           <div className="ts-dl-progress" role="status" aria-live="polite">
             <div className="ts-dl-progress-head">
-              <span>Đang chuẩn bị tệp video…</span>
+              <span>{stageLabel || "Đang chuẩn bị tệp video…"}</span>
               <strong>
-                {roundedProgress !== null ? `${roundedProgress}%` : "Đang kết nối"}
+                {roundedProgress !== null && roundedProgress > 0
+                  ? `${roundedProgress}%`
+                  : "Đang kết nối"}
               </strong>
             </div>
             <div className="ts-dl-bar">
               <span
-                className={roundedProgress === null ? "is-indeterminate" : ""}
+                className={
+                  roundedProgress === null || roundedProgress === 0
+                    ? "is-indeterminate"
+                    : ""
+                }
                 style={
-                  roundedProgress !== null
+                  roundedProgress !== null && roundedProgress > 0
                     ? { width: `${roundedProgress}%` }
                     : undefined
                 }
               />
             </div>
+            {(speed || eta) && (
+              <div className="ts-dl-progress-meta">
+                {speed && <span>Tốc độ: {speed}</span>}
+                {eta && <span>Còn lại: {eta}</span>}
+              </div>
+            )}
           </div>
         )}
 
@@ -238,67 +318,99 @@ export default function DownloaderShell({
               className="ts-btn ts-btn-dark"
               href={result.href}
               download={result.file || undefined}
-              target="_blank"
               rel="noreferrer"
             >
               <FaDownload aria-hidden="true" />
-              <span>{result.file ? "Lưu tệp về máy" : "Mở video gốc"} ↗</span>
+              <span>
+                Lưu tệp về máy{resultSizeStr ? ` (${resultSizeStr})` : ""} ↗
+              </span>
             </a>
           </div>
         )}
       </section>
 
-      {/* Preview Card */}
+      {/* Rich VideoInfo Preview Card */}
       {preview && (
         <section
           className="ts-surface ts-dl-preview ts-fade-up"
           aria-label="Bản xem trước video"
         >
-          <div className="ts-dl-preview-head">
-            <div>
-              <span className="ts-eyebrow">Bản xem trước</span>
-              <h2>{preview.title || `Video ${platformName}`}</h2>
-            </div>
-            {onCopy && (
-              <button
-                type="button"
-                className="ts-btn ts-btn-ghost"
-                onClick={onCopy}
-              >
-                {copied ? <FaCheck aria-hidden="true" /> : <FaRegCopy aria-hidden="true" />}
-                <span>{copied ? "Đã sao chép" : "Sao chép link"}</span>
-              </button>
+          <div className="ts-dl-preview-grid">
+            {preview.image && (
+              <div className="ts-dl-thumb-wrap">
+                <img
+                  src={preview.image}
+                  alt={preview.title || `Video ${platformName}`}
+                  onError={(e) => {
+                    e.currentTarget.parentElement.hidden = true;
+                  }}
+                />
+                {durationStr && (
+                  <span className="ts-dl-duration">{durationStr}</span>
+                )}
+              </div>
             )}
-          </div>
 
-          <div className="ts-dl-media-frame">
-            {preview.embed ? (
-              <iframe
-                title={`Video ${platformName}`}
-                src={preview.embed}
-                allowFullScreen
-              />
-            ) : preview.video ? (
-              <video
-                src={preview.video}
-                controls
-                playsInline
-                preload="metadata"
-                onError={onVideoError}
-              />
-            ) : preview.image ? (
-              <img
-                src={preview.image}
-                alt={`Hình thu nhỏ video ${platformName}`}
-                onError={(e) => {
-                  e.currentTarget.hidden = true;
-                }}
-              />
-            ) : (
-              <p className="ts-dl-no-media">
-                Video này chưa có hình xem trước. Bạn vẫn có thể bấm Tải video.
-              </p>
-            )}
+            <div className="ts-dl-preview-info">
+              <span className="ts-eyebrow">Bản xem trước · {platformName}</span>
+              <h2>{preview.title || `Video ${platformName}`}</h2>
+
+              <div className="ts-dl-meta-chips">
+                {preview.uploader && (
+                  <span className="ts-chip">
+                    <FaUser size={10} aria-hidden="true" />
+                    {preview.uploader}
+                  </span>
+                )}
+                {preview.height && (
+                  <span className="ts-chip ts-chip-accent">
+                    {preview.height}p
+                  </span>
+                )}
+                {durationStr && (
+                  <span className="ts-chip">
+                    <FaClock size={10} aria-hidden="true" />
+                    {durationStr}
+                  </span>
+                )}
+                {sizeStr && (
+                  <span className="ts-chip">
+                    <FaHdd size={10} aria-hidden="true" />~{sizeStr}
+                  </span>
+                )}
+              </div>
+
+              <div className="ts-dl-preview-actions">
+                <button
+                  type="button"
+                  className="ts-btn ts-btn-accent"
+                  disabled={busy}
+                  onClick={() => onDownload()}
+                >
+                  <FaDownload size={13} aria-hidden="true" />
+                  <span>
+                    Tải{" "}
+                    {quality === "best"
+                      ? "chất lượng cao nhất"
+                      : quality.toUpperCase()}
+                  </span>
+                </button>
+                {onCopy && (
+                  <button
+                    type="button"
+                    className="ts-btn ts-btn-ghost"
+                    onClick={onCopy}
+                  >
+                    {copied ? (
+                      <FaCheck size={13} aria-hidden="true" />
+                    ) : (
+                      <FaRegCopy size={13} aria-hidden="true" />
+                    )}
+                    <span>{copied ? "Đã sao chép" : "Sao chép link"}</span>
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
         </section>
       )}

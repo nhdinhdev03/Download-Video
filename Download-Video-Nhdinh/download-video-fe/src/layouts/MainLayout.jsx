@@ -385,16 +385,7 @@ export default function MainLayout({ children }) {
                     <Link to="/download/facebook">Facebook</Link>
                   </li>
                   <li>
-                    <Link to="/download/instagram">Instagram Reels</Link>
-                  </li>
-                  <li>
-                    <Link to="/download/youtube">YouTube (Sắp ra mắt)</Link>
-                  </li>
-                  <li>
-                    <Link to="/download/twitter">X / Twitter (Sắp ra mắt)</Link>
-                  </li>
-                  <li>
-                    <Link to="/download/threads">Threads (Sắp ra mắt)</Link>
+                    <Link to="/download/instagram">Instagram</Link>
                   </li>
                 </ul>
               </nav>

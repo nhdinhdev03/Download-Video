@@ -110,8 +110,8 @@ public class YtDlpService {
 
         List<String> cmd = baseCommand();
         cmd.add("-J");
+        cmd.add("--skip-download");
         cmd.add("--no-warnings");
-        cmd.addAll(formatArgs(platform, Quality.BEST));
         cmd.add("--");
         cmd.add(url);
 
@@ -351,6 +351,8 @@ public class YtDlpService {
         cmd.add(props.ytDlpPath());
         cmd.addAll(List.of(
                 "--ignore-config", "--no-playlist", "--playlist-items", "1",
+                "--user-agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
                 "--socket-timeout", "20", "--retries", "3", "--fragment-retries", "5",
                 "--extractor-retries", "2"));
         if (!props.proxy().isBlank()) {
