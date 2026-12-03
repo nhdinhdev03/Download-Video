@@ -432,6 +432,27 @@
   }
 }
 
+.ts-work-stage[data-tab="capcut"] {
+  .ts-stage-visual {
+    background: linear-gradient(145deg, #99f6e4 0%, #a5f3fc 52%, #e0e7ff 100%);
+  }
+  .ts-mock-screen {
+    background: linear-gradient(135deg, #0f172a 0%, #115e59 55%, #0e7490 100%);
+  }
+  .ts-mock-play {
+    background: rgba(45, 212, 191, 0.24);
+    border-color: rgba(153, 246, 228, 0.45);
+    color: #99f6e4;
+  }
+  .ts-mock-pill {
+    background: #ccfbf1;
+    color: #0f766e;
+  }
+  .ts-mock-bar span {
+    background: linear-gradient(90deg, #0d9488 0%, #06b6d4 100%);
+  }
+}
+
 .ts-work-stage[data-tab="upcoming"] {
   .ts-stage-visual {
     background: linear-gradient(145deg, #fecaca 0%, #fde68a 52%, #ddd6fe 100%);
@@ -462,6 +483,9 @@
   }
   .ts-work-stage[data-tab="instagram"] .ts-stage-visual {
     background: linear-gradient(145deg, #431407 0%, #701a75 55%, #3b0764 100%);
+  }
+  .ts-work-stage[data-tab="capcut"] .ts-stage-visual {
+    background: linear-gradient(145deg, #042f2e 0%, #115e59 55%, #164e63 100%);
   }
   .ts-work-stage[data-tab="upcoming"] .ts-stage-visual {
     background: linear-gradient(145deg, #450a0a 0%, #451a03 55%, #2e1065 100%);
@@ -592,14 +616,18 @@
 // 1px Hairline-Divided Grid Board (.ts-cells)
 .ts-cells {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1px;
   background: var(--ts-hair);
   border-radius: var(--ts-r-inner);
   overflow: hidden;
   box-shadow: var(--ts-shadow-card);
 
-  @media (max-width: 780px) {
+  @media (max-width: 980px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 600px) {
     grid-template-columns: 1fr;
   }
 }
@@ -666,6 +694,10 @@
   background: linear-gradient(90deg, #f59e0b 0%, #ec4899 55%, #8b5cf6 100%);
 }
 
+.ts-cell-capcut::before {
+  background: linear-gradient(90deg, #0d9488 0%, #06b6d4 100%);
+}
+
 .ts-cell-top {
   display: flex;
   align-items: center;
@@ -695,6 +727,10 @@
 
 .ts-cell-instagram .ts-cell-icon {
   background: linear-gradient(135deg, #f58529 0%, #dd2a7b 55%, #8134af 100%);
+}
+
+.ts-cell-capcut .ts-cell-icon {
+  background: linear-gradient(135deg, #0f172a 0%, #0d9488 55%, #06b6d4 100%);
 }
 
 .ts-cell-more {

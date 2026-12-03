@@ -42,6 +42,7 @@ public class DownloadJobService {
     private static final Logger log = LoggerFactory.getLogger(DownloadJobService.class);
 
     private final YtDlpService ytDlp;
+    private final CapCutService capCut;
     private final DownloaderProperties props;
     private final Map<String, Job> jobs = new ConcurrentHashMap<>();
     private final ThreadPoolExecutor executor;
@@ -51,8 +52,9 @@ public class DownloadJobService {
         return t;
     });
 
-    public DownloadJobService(YtDlpService ytDlp, DownloaderProperties props) {
+    public DownloadJobService(YtDlpService ytDlp, CapCutService capCut, DownloaderProperties props) {
         this.ytDlp = ytDlp;
+        this.capCut = capCut;
         this.props = props;
         int n = props.safeMaxConcurrent();
         AtomicInteger counter = new AtomicInteger();
@@ -96,13 +98,16 @@ public class DownloadJobService {
             discard(job);
             return;
         }
+        job.workerThread = Thread.currentThread();
         listener.onStage("fetching");
         ScheduledFuture<?> timeout = watchdog.schedule(() -> {
             job.timedOut = true;
             job.cancel();
         }, props.processTimeoutSeconds(), TimeUnit.SECONDS);
         try {
-            Path file = ytDlp.download(platform, url, quality, job.dir, listener, p -> job.process = p);
+            Path file = platform == Platform.CAPCUT
+                    ? capCut.download(url, quality, job.dir, listener, p -> job.process = p)
+                    : ytDlp.download(platform, url, quality, job.dir, listener, p -> job.process = p);
             if (job.cancelled) {
                 throw new IOException("cancelled");
             }
@@ -131,6 +136,7 @@ public class DownloadJobService {
         } finally {
             timeout.cancel(false);
             job.process = null;
+            job.workerThread = null;
         }
     }
 
@@ -228,6 +234,7 @@ public class DownloadJobService {
         private final String id;
         private final Path dir;
         private final Instant createdAt = Instant.now();
+        private volatile Thread workerThread;
         private volatile Process process;
         private volatile Path file;
         private volatile boolean finished;
@@ -261,6 +268,10 @@ public class DownloadJobService {
                 return;
             }
             cancelled = true;
+            Thread t = workerThread;
+            if (t != null) {
+                t.interrupt();
+            }
             Process p = process;
             if (p != null && p.isAlive()) {
                 YtDlpService.destroyTree(p);

@@ -16,6 +16,7 @@ const navItems = [
   ["TikTok", "/download/tiktok"],
   ["Facebook", "/download/facebook"],
   ["Instagram", "/download/instagram"],
+  ["CapCut", "/download/capcut"],
   ["Hướng dẫn", "/guide"],
 ];
 
@@ -386,6 +387,9 @@ export default function MainLayout({ children }) {
                   </li>
                   <li>
                     <Link to="/download/instagram">Instagram</Link>
+                  </li>
+                  <li>
+                    <Link to="/download/capcut">CapCut (Không logo)</Link>
                   </li>
                 </ul>
               </nav>

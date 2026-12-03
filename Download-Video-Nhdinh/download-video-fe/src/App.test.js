@@ -22,6 +22,9 @@ describe("validateUrl helpers", () => {
     expect(detectPlatform("https://instagr.am/reel/Cx92Kf8pLqR/")).toBe(
       "instagram"
     );
+    expect(detectPlatform("https://www.capcut.com/tv2/ZSsgNg1gc/")).toBe(
+      "capcut"
+    );
     expect(detectPlatform("https://example.com/foo")).toBeNull();
 
     expect(
@@ -31,13 +34,16 @@ describe("validateUrl helpers", () => {
       isValidPlatformUrl("instagram", "https://www.instagram.com/reels/abc/")
     ).toBe(true);
     expect(
+      isValidPlatformUrl("capcut", "https://www.capcut.com/tv2/ZSsgNg1gc/")
+    ).toBe(true);
+    expect(
       isValidPlatformUrl("tiktok", "https://www.facebook.com/watch?v=123")
     ).toBe(false);
   });
 });
 
 describe("Nhdinh Downloader UI", () => {
-  test("renders homepage hero and 3 live platform tabs", () => {
+  test("renders homepage hero and 4 live platform tabs", () => {
     window.history.pushState({}, "", "/");
     render(React.createElement(App));
     expect(
@@ -46,7 +52,7 @@ describe("Nhdinh Downloader UI", () => {
     expect(
       screen.getAllByRole("link", { name: /Mở trình tải TikTok/i }).length
     ).toBeGreaterThan(0);
-    expect(screen.getAllByRole("tab")).toHaveLength(3);
+    expect(screen.getAllByRole("tab")).toHaveLength(4);
   });
 
   test("switches color palette via navbar palette menu", () => {

@@ -12,7 +12,8 @@ import java.util.Optional;
 public enum Platform {
     FACEBOOK("facebook", "Facebook", List.of("facebook.com", "fb.watch", "fb.com")),
     INSTAGRAM("instagram", "Instagram", List.of("instagram.com", "instagr.am")),
-    TIKTOK("tiktok", "TikTok", List.of("tiktok.com"));
+    TIKTOK("tiktok", "TikTok", List.of("tiktok.com")),
+    CAPCUT("capcut", "CapCut", List.of("capcut.com"));
 
     public static final int MAX_URL_LENGTH = 2048;
 

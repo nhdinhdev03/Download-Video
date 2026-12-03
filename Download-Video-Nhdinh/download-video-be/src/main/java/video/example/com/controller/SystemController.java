@@ -36,7 +36,8 @@ public class SystemController {
 
     private static final List<String> THUMB_HOSTS = List.of(
             "tiktokcdn.com", "tiktokcdn-us.com", "tiktokcdn-eu.com", "tiktokv.com",
-            "ibyteimg.com", "muscdn.com", "byteimg.com",
+            "ibyteimg.com", "muscdn.com", "byteimg.com", "byteoversea.com",
+            "capcut.com", "capcutvod.com", "capcutstatic.com",
             "fbcdn.net", "fbsbx.com", "cdninstagram.com", "instagram.com");
     private static final int MAX_THUMB_BYTES = 8 * 1024 * 1024;
     private static final HttpClient HTTP = HttpClient.newBuilder()

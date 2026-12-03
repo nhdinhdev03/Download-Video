@@ -2,12 +2,14 @@ export const PLATFORM_HOSTS = {
   tiktok: ["tiktok.com"],
   facebook: ["facebook.com", "fb.watch", "fb.com"],
   instagram: ["instagram.com", "instagr.am"],
+  capcut: ["capcut.com"],
 };
 
 export const PLATFORM_LABELS = {
   tiktok: "TikTok",
   facebook: "Facebook",
   instagram: "Instagram",
+  capcut: "CapCut",
 };
 
 /**

@@ -3,6 +3,7 @@ import {
   FaArrowRight,
   FaBolt,
   FaCheckCircle,
+  FaCut,
   FaDownload,
   FaEye,
   FaFacebook,
@@ -65,6 +66,22 @@ const SHOWCASE_TABS = [
     previewMeta: "Instagram Reel · MP4 · 9.8 MB",
     previewProgress: 92,
   },
+  {
+    id: "capcut",
+    label: "CapCut",
+    icon: FaCut,
+    badge: "Không logo",
+    title: "Tải video mẫu CapCut sạch, không dính watermark",
+    desc: "Dán link mẫu từ capcut.com/tv2/ hoặc /template-detail/ để lấy video gốc sạch không logo, tự động tối ưu H.264 phát mượt mọi thiết bị.",
+    sample: "https://www.capcut.com/tv2/ZSsgNg1gc/",
+    route: "/download/capcut",
+    cta: "Mở trình tải CapCut",
+    accent: "#0d9488",
+    highlights: ["Không logo / Watermark", "H.264 mượt mọi máy", "Tách MP3"],
+    previewTitle: "Trend 4k QUALITI · Không logo",
+    previewMeta: "CapCut Template · MP4 · H.264",
+    previewProgress: 100,
+  },
 ];
 
 const PLATFORMS = [
@@ -88,6 +105,13 @@ const PLATFORMS = [
     Icon: FaInstagram,
     desc: "Reels, bài đăng video (/p/, /reel/) và instagr.am chất lượng cao.",
     tag: "Sẵn sàng",
+  },
+  {
+    name: "CapCut",
+    slug: "capcut",
+    Icon: FaCut,
+    desc: "Video mẫu CapCut sạch không logo/watermark từ link /tv2/ và /template-detail/.",
+    tag: "Không logo",
   },
 ];
 
@@ -156,13 +180,13 @@ export default function Home() {
     e.preventDefault();
     const trimmed = quickUrl.trim();
     if (!trimmed) {
-      setQuickHint("Hãy dán liên kết TikTok, Facebook hoặc Instagram.");
+      setQuickHint("Hãy dán liên kết TikTok, Facebook, Instagram hoặc CapCut.");
       return;
     }
     const target = detectPlatformRoute(trimmed);
     if (!target) {
       setQuickHint(
-        "Chưa nhận diện được nền tảng. Hiện hỗ trợ tiktok.com, facebook.com, fb.watch và instagram.com."
+        "Chưa nhận diện được nền tảng. Hiện hỗ trợ TikTok, Facebook, Instagram và CapCut."
       );
       return;
     }
@@ -212,8 +236,9 @@ export default function Home() {
             </h1>
 
             <p className="ts-hero-sub">
-              Dán liên kết TikTok, Facebook hoặc Instagram Reels — tự động nhận
-              diện nền tảng, xem trước trực tiếp và lưu tệp chất lượng cao.
+              Dán liên kết TikTok, Facebook, Instagram hoặc CapCut không logo —
+              tự động nhận diện nền tảng, xem trước trực tiếp và lưu tệp chất
+              lượng cao.
             </p>
 
             <div className="ts-hero-actions">
@@ -236,7 +261,7 @@ export default function Home() {
                     setQuickUrl(e.target.value);
                     if (quickHint) setQuickHint("");
                   }}
-                  placeholder="Dán link TikTok, Facebook, Instagram..."
+                  placeholder="Dán link TikTok, Facebook, Instagram, CapCut..."
                   autoComplete="off"
                   spellCheck={false}
                 />

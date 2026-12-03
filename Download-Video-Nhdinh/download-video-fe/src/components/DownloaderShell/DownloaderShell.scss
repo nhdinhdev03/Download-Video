@@ -88,6 +88,24 @@
   }
 }
 
+.ts-dl-page[data-platform="capcut"] {
+  .ts-dl-aura {
+    background: radial-gradient(
+        46% 62% at 32% 35%,
+        rgba(20, 184, 166, 0.2),
+        transparent 72%
+      ),
+      radial-gradient(
+        46% 62% at 70% 42%,
+        rgba(6, 182, 212, 0.18),
+        transparent 72%
+      );
+  }
+  .ts-dl-bar span {
+    background: linear-gradient(90deg, #0d9488 0%, #06b6d4 100%);
+  }
+}
+
 .ts-dl-page[data-platform="youtube"] .ts-dl-aura {
   background: radial-gradient(
       48% 62% at 40% 35%,
@@ -129,6 +147,12 @@
 
 .ts-dl-switcher {
   margin-bottom: 28px;
+
+  @media (max-width: 560px) {
+    .ts-tabs {
+      flex-wrap: wrap;
+    }
+  }
 }
 
 .ts-dl-head {
@@ -177,6 +201,10 @@
 
 .ts-dl-badge-instagram {
   background: linear-gradient(135deg, #f58529 0%, #dd2a7b 55%, #8134af 100%);
+}
+
+.ts-dl-badge-capcut {
+  background: linear-gradient(135deg, #0f172a 0%, #0d9488 55%, #06b6d4 100%);
 }
 
 .ts-dl-badge-youtube {

@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   FaArrowRight,
   FaCheck,
+  FaCut,
   FaExclamationTriangle,
   FaFacebook,
   FaInstagram,
@@ -50,8 +51,15 @@ const SUPPORTED = [
     name: "Instagram",
     slug: "instagram",
     Icon: FaInstagram,
-    rule: "instagram.com/reel/...",
-    desc: "Instagram Reels công khai, tự làm sạch đường dẫn.",
+    rule: "instagram.com/reel/ · /p/",
+    desc: "Instagram Reels & bài đăng video công khai chất lượng cao.",
+  },
+  {
+    name: "CapCut",
+    slug: "capcut",
+    Icon: FaCut,
+    rule: "capcut.com/tv2/ · /template-detail/",
+    desc: "Tải video mẫu CapCut gốc sạch không dính logo / watermark.",
   },
 ];
 
