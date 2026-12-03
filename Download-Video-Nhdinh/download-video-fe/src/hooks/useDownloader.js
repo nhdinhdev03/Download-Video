@@ -24,6 +24,7 @@ const STAGE_LABELS = {
   fetching: "Đang kết nối tới nền tảng…",
   downloading: "Đang tải video từ máy chủ…",
   processing: "Đang ghép hình & âm thanh (MP4)…",
+  transcoding: "Đang chuyển mã H.264 tương thích mọi thiết bị…",
 };
 
 export function useDownloader(platform) {
