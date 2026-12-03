@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
 import App from "./App";
 
@@ -16,6 +16,24 @@ describe("Nhdinh Downloader UI", () => {
     expect(
       screen.getByRole("tablist", { name: /Xem trước các nền tảng/i })
     ).toBeInTheDocument();
+  });
+
+  test("switches color palette via navbar palette menu", () => {
+    window.localStorage.clear();
+    window.history.pushState({}, "", "/");
+    const { container } = render(React.createElement(App));
+    const shell = container.querySelector(".ts-shell");
+    expect(shell).toHaveAttribute("data-palette", "aurora");
+
+    const trigger = screen.getByRole("button", { name: /Đổi bảng màu/i });
+    fireEvent.click(trigger);
+
+    const emeraldOption = screen.getByRole("menuitemradio", {
+      name: /Ngọc lục bảo/i,
+    });
+    fireEvent.click(emeraldOption);
+
+    expect(shell).toHaveAttribute("data-palette", "emerald");
   });
 
   test("renders guide page with table of contents", () => {

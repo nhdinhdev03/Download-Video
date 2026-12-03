@@ -14,7 +14,11 @@ export default function ComingSoonDownloader({
   description,
 }) {
   return (
-    <div className="ts-wrap-narrow ts-dl-page ts-fade-up">
+    <div
+      className="ts-wrap-narrow ts-dl-page ts-fade-up"
+      data-platform={platformId}
+    >
+      <div className="ts-dl-aura" aria-hidden="true" />
       <section className="ts-surface ts-soon-card" aria-labelledby="ts-soon-title">
         <div
           className={`ts-dl-badge ts-dl-badge-${platformId} ts-soon-icon`}

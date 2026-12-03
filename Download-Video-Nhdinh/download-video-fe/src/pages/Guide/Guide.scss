@@ -77,8 +77,8 @@
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: #ffe4d6;
-  color: #c2410c;
+  background: var(--ts-accent-soft);
+  color: var(--ts-label);
   font-family: var(--ts-mono);
   font-size: 13px;
   font-weight: 700;
@@ -87,19 +87,62 @@
   flex-shrink: 0;
 }
 
-.ts-shell.dark-mode .ts-step-num {
-  background: rgba(255, 91, 20, 0.22);
-  color: #ffb284;
+.ts-step-1 {
+  background: #e0e7ff;
+  color: #4f46e5;
 }
 
-// Dark Espresso Copyable Link Pill (matching tasteskill.dev .install.block)
+.ts-step-2 {
+  background: #fce7f3;
+  color: #db2777;
+}
+
+.ts-step-3 {
+  background: #d1fae5;
+  color: #059669;
+}
+
+.ts-step-4 {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+
+.ts-step-warn {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.ts-shell.dark-mode {
+  .ts-step-1 {
+    background: rgba(99, 102, 241, 0.24);
+    color: #a5b4fc;
+  }
+  .ts-step-2 {
+    background: rgba(236, 72, 153, 0.24);
+    color: #f9a8d4;
+  }
+  .ts-step-3 {
+    background: rgba(16, 185, 129, 0.24);
+    color: #6ee7b7;
+  }
+  .ts-step-4 {
+    background: rgba(14, 165, 233, 0.24);
+    color: #7dd3fc;
+  }
+  .ts-step-warn {
+    background: rgba(245, 158, 11, 0.24);
+    color: #fcd34d;
+  }
+}
+
+// Deep Copyable Link Pill (Adapts to active palette)
 .ts-code-copy {
   margin-top: 18px;
   min-height: 50px;
   padding: 6px 6px 6px 14px;
   border-radius: 12px;
-  background: #1a0e08;
-  color: #fff6ef;
+  background: var(--ts-deep);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -111,7 +154,7 @@
     flex: 1;
     min-width: 0;
     font-size: 13px;
-    color: rgba(255, 246, 239, 0.9);
+    color: rgba(255, 255, 255, 0.9);
     overflow-x: auto;
     white-space: nowrap;
     scrollbar-width: none;
@@ -176,22 +219,23 @@
 .ts-demo-btn {
   padding: 7px 12px;
   border-radius: 8px;
-  background: #1a0e08;
-  color: #fff6ef;
+  background: var(--ts-accent-gradient);
+  color: #ffffff;
   font-family: var(--ts-sans);
   font-size: 12.5px;
   font-weight: 600;
   flex-shrink: 0;
 }
 
-.ts-shell.dark-mode .ts-demo-btn {
-  background: #ff5b14;
-  color: #ffffff;
-}
-
 // Step 3 Quality Demo
 .ts-quality-demo {
   margin-top: 18px;
+
+  @media (max-width: 480px) {
+    .ts-tabs {
+      flex-wrap: wrap;
+    }
+  }
 }
 
 .ts-quality-note {

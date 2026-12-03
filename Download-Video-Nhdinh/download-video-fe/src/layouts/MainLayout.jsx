@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   FaArrowRight,
   FaBars,
+  FaCheck,
   FaDownload,
   FaMoon,
   FaSun,
@@ -18,9 +19,45 @@ const navItems = [
   ["Hướng dẫn", "/guide"],
 ];
 
+export const PALETTES = [
+  {
+    id: "aurora",
+    name: "Aurora",
+    swatch: "linear-gradient(135deg, #6366f1 0%, #3b82f6 50%, #06b6d4 100%)",
+    themeColor: "#070a19",
+  },
+  {
+    id: "ember",
+    name: "Hoàng hôn",
+    swatch: "linear-gradient(135deg, #ff5b14 0%, #ff7a2e 55%, #f59e0b 100%)",
+    themeColor: "#140a05",
+  },
+  {
+    id: "emerald",
+    name: "Ngọc lục bảo",
+    swatch: "linear-gradient(135deg, #059669 0%, #10b981 55%, #06b6d4 100%)",
+    themeColor: "#041511",
+  },
+  {
+    id: "berry",
+    name: "Hoa anh đào",
+    swatch: "linear-gradient(135deg, #e11d48 0%, #f43f5e 55%, #f97316 100%)",
+    themeColor: "#170711",
+  },
+  {
+    id: "cobalt",
+    name: "Đại dương",
+    swatch: "linear-gradient(135deg, #2563eb 0%, #0ea5e9 55%, #38bdf8 100%)",
+    themeColor: "#050c1f",
+  },
+];
+
+const VALID_PALETTE_IDS = new Set(PALETTES.map((p) => p.id));
+
 export default function MainLayout({ children }) {
   const location = useLocation();
   const isHeroRoute = location.pathname === "/";
+  const paletteRef = useRef(null);
 
   const [dark, setDark] = useState(() => {
     try {
@@ -32,8 +69,22 @@ export default function MainLayout({ children }) {
     return false;
   });
 
+  const [palette, setPalette] = useState(() => {
+    try {
+      const saved = localStorage.getItem("theme:palette");
+      if (saved && VALID_PALETTE_IDS.has(saved)) return saved;
+    } catch {
+      /* Storage can be disabled. */
+    }
+    return "aurora";
+  });
+
   const [menuOpen, setMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [pastHero, setPastHero] = useState(false);
+
+  const activePalette =
+    PALETTES.find((p) => p.id === palette) || PALETTES[0];
 
   // Sync dark mode class & localStorage
   useEffect(() => {
@@ -45,10 +96,25 @@ export default function MainLayout({ children }) {
     }
   }, [dark]);
 
-  // Scroll to top & close mobile drawer on route change
+  // Sync palette attribute, localStorage & theme-color meta
+  useEffect(() => {
+    document.documentElement.dataset.palette = palette;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && activePalette) {
+      meta.setAttribute("content", activePalette.themeColor);
+    }
+    try {
+      localStorage.setItem("theme:palette", palette);
+    } catch {
+      /* Optional preference. */
+    }
+  }, [palette, activePalette]);
+
+  // Scroll to top & close menus on route change
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
     setMenuOpen(false);
+    setPaletteOpen(false);
   }, [location.pathname]);
 
   // Adaptive navbar surface when scrolling past hero on homepage
@@ -65,27 +131,40 @@ export default function MainLayout({ children }) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, [isHeroRoute]);
 
-  // Auto-close mobile drawer on resize to desktop or Escape key
+  // Auto-close mobile drawer on resize, Escape key, or outside click for palette popover
   useEffect(() => {
     const mq = window.matchMedia?.("(min-width: 761px)");
     const handleMedia = (e) => {
       if (e.matches) setMenuOpen(false);
     };
     const handleKey = (e) => {
-      if (e.key === "Escape") setMenuOpen(false);
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        setPaletteOpen(false);
+      }
+    };
+    const handlePointerDown = (e) => {
+      if (paletteRef.current && !paletteRef.current.contains(e.target)) {
+        setPaletteOpen(false);
+      }
     };
     mq?.addEventListener?.("change", handleMedia);
     window.addEventListener("keydown", handleKey);
+    document.addEventListener("mousedown", handlePointerDown);
     return () => {
       mq?.removeEventListener?.("change", handleMedia);
       window.removeEventListener("keydown", handleKey);
+      document.removeEventListener("mousedown", handlePointerDown);
     };
   }, []);
 
   const navOnLight = !dark && (!isHeroRoute || pastHero);
 
   return (
-    <div className={"ts-shell" + (dark ? " dark-mode" : "")}>
+    <div
+      className={"ts-shell" + (dark ? " dark-mode" : "")}
+      data-palette={palette}
+    >
       <a className="ts-skip" href="#vd-content">
         Đến nội dung chính
       </a>
@@ -114,6 +193,69 @@ export default function MainLayout({ children }) {
           </nav>
 
           <div className="ts-nav-right">
+            {/* Live Color Palette Switcher */}
+            <div className="ts-palette-anchor" ref={paletteRef}>
+              <button
+                type="button"
+                className="ts-icon-btn ts-palette-btn"
+                onClick={() => setPaletteOpen((prev) => !prev)}
+                aria-label="Đổi bảng màu"
+                aria-haspopup="menu"
+                aria-expanded={paletteOpen}
+                title={`Bảng màu: ${activePalette.name}`}
+              >
+                <span
+                  className="ts-palette-orb"
+                  style={{ background: activePalette.swatch }}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {paletteOpen && (
+                <div
+                  className={
+                    "ts-palette-popover" + (navOnLight ? " on-light" : "")
+                  }
+                  role="menu"
+                  aria-label="Chọn bảng màu giao diện"
+                >
+                  <p className="ts-palette-heading">Bảng màu</p>
+                  {PALETTES.map((item) => {
+                    const active = item.id === palette;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={active}
+                        className={
+                          "ts-palette-option" + (active ? " is-active" : "")
+                        }
+                        onClick={() => {
+                          setPalette(item.id);
+                          setPaletteOpen(false);
+                        }}
+                      >
+                        <span
+                          className="ts-palette-dot"
+                          style={{ background: item.swatch }}
+                          aria-hidden="true"
+                        />
+                        <span className="ts-palette-name">{item.name}</span>
+                        {active && (
+                          <FaCheck
+                            size={11}
+                            className="ts-palette-check"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               className="ts-icon-btn"
@@ -167,9 +309,30 @@ export default function MainLayout({ children }) {
                   </NavLink>
                 ))}
               </nav>
+
+              <div className="ts-mobile-palettes">
+                <span className="ts-mobile-pal-label">Bảng màu</span>
+                <div className="ts-mobile-swatches">
+                  {PALETTES.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={
+                        "ts-mobile-swatch" +
+                        (item.id === palette ? " is-active" : "")
+                      }
+                      style={{ background: item.swatch }}
+                      aria-label={`Chọn bảng màu ${item.name}`}
+                      aria-pressed={item.id === palette}
+                      onClick={() => setPalette(item.id)}
+                    />
+                  ))}
+                </div>
+              </div>
+
               <div className="ts-mobile-foot">
                 <Link
-                  className="ts-btn ts-btn-ember"
+                  className="ts-btn ts-btn-accent"
                   to="/download/tiktok"
                   onClick={() => setMenuOpen(false)}
                 >
@@ -188,9 +351,7 @@ export default function MainLayout({ children }) {
 
       <footer className="ts-footer">
         <div
-          className={
-            "ts-footer-dusk" + (isHeroRoute ? " is-subtle" : "")
-          }
+          className={"ts-footer-dusk" + (isHeroRoute ? " is-subtle" : "")}
           aria-hidden="true"
         />
 

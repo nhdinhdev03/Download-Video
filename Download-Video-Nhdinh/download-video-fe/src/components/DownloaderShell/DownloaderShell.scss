@@ -1,6 +1,130 @@
 .ts-dl-page {
+  position: relative;
+  isolation: isolate;
   padding-top: clamp(96px, 11vw, 120px);
   padding-bottom: 16px;
+}
+
+// Platform-specific ambient radial aura
+.ts-dl-aura {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(920px, 120vw);
+  height: 360px;
+  z-index: -1;
+  pointer-events: none;
+  filter: blur(28px);
+  opacity: 0.9;
+  background: radial-gradient(
+      45% 60% at 32% 35%,
+      rgba(99, 102, 241, 0.16),
+      transparent 72%
+    ),
+    radial-gradient(
+      45% 60% at 68% 40%,
+      rgba(6, 182, 212, 0.14),
+      transparent 72%
+    );
+}
+
+.ts-dl-page[data-platform="tiktok"] {
+  .ts-dl-aura {
+    background: radial-gradient(
+        46% 62% at 30% 35%,
+        rgba(6, 182, 212, 0.2),
+        transparent 72%
+      ),
+      radial-gradient(
+        46% 62% at 70% 42%,
+        rgba(244, 63, 94, 0.16),
+        transparent 72%
+      );
+  }
+  .ts-dl-bar span {
+    background: linear-gradient(90deg, #06b6d4 0%, #ec4899 100%);
+  }
+}
+
+.ts-dl-page[data-platform="facebook"] {
+  .ts-dl-aura {
+    background: radial-gradient(
+        48% 62% at 34% 35%,
+        rgba(37, 99, 235, 0.2),
+        transparent 72%
+      ),
+      radial-gradient(
+        46% 62% at 68% 42%,
+        rgba(56, 189, 248, 0.18),
+        transparent 72%
+      );
+  }
+  .ts-dl-bar span {
+    background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%);
+  }
+}
+
+.ts-dl-page[data-platform="instagram"] {
+  .ts-dl-aura {
+    background: radial-gradient(
+        44% 62% at 28% 35%,
+        rgba(245, 133, 41, 0.2),
+        transparent 72%
+      ),
+      radial-gradient(
+        46% 62% at 56% 40%,
+        rgba(221, 42, 123, 0.18),
+        transparent 72%
+      ),
+      radial-gradient(
+        42% 60% at 76% 36%,
+        rgba(139, 92, 246, 0.16),
+        transparent 72%
+      );
+  }
+  .ts-dl-bar span {
+    background: linear-gradient(90deg, #f58529 0%, #dd2a7b 55%, #8b5cf6 100%);
+  }
+}
+
+.ts-dl-page[data-platform="youtube"] .ts-dl-aura {
+  background: radial-gradient(
+      48% 62% at 40% 35%,
+      rgba(239, 68, 68, 0.18),
+      transparent 72%
+    ),
+    radial-gradient(
+      44% 60% at 66% 42%,
+      rgba(245, 158, 11, 0.14),
+      transparent 72%
+    );
+}
+
+.ts-dl-page[data-platform="twitter"] .ts-dl-aura {
+  background: radial-gradient(
+      48% 62% at 36% 35%,
+      rgba(14, 165, 233, 0.18),
+      transparent 72%
+    ),
+    radial-gradient(
+      44% 60% at 66% 42%,
+      rgba(99, 102, 241, 0.15),
+      transparent 72%
+    );
+}
+
+.ts-dl-page[data-platform="threads"] .ts-dl-aura {
+  background: radial-gradient(
+      48% 62% at 36% 35%,
+      rgba(139, 92, 246, 0.18),
+      transparent 72%
+    ),
+    radial-gradient(
+      44% 60% at 66% 42%,
+      rgba(236, 72, 153, 0.15),
+      transparent 72%
+    );
 }
 
 .ts-dl-switcher {
@@ -43,11 +167,12 @@
   place-items: center;
   font-size: 20px;
   color: #ffffff;
-  background: #1a0e08;
+  background: linear-gradient(135deg, #0f172a 20%, #0e7490 70%, #be123c 100%);
+  box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.4);
 }
 
 .ts-dl-badge-facebook {
-  background: #1877f2;
+  background: linear-gradient(135deg, #1d4ed8 0%, #0ea5e9 100%);
 }
 
 .ts-dl-badge-instagram {
@@ -55,15 +180,15 @@
 }
 
 .ts-dl-badge-youtube {
-  background: #dc2626;
+  background: linear-gradient(135deg, #dc2626 0%, #f97316 100%);
 }
 
 .ts-dl-badge-twitter {
-  background: #1a0e08;
+  background: linear-gradient(135deg, #0f172a 0%, #0ea5e9 100%);
 }
 
 .ts-dl-badge-threads {
-  background: #2a1309;
+  background: linear-gradient(135deg, #4c1d95 0%, #ec4899 100%);
 }
 
 // Main Downloader Surface Card
@@ -94,8 +219,8 @@
 
   &:focus-within {
     background: var(--ts-surface);
-    border-color: var(--ts-orange);
-    box-shadow: 0 0 0 3px rgba(255, 91, 20, 0.16);
+    border-color: var(--ts-focus);
+    box-shadow: 0 0 0 3px var(--ts-selection-bg);
   }
 
   input {
@@ -218,7 +343,7 @@
     display: block;
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, #ff5b14 0%, #ff7a2e 100%);
+    background: var(--ts-accent-gradient);
     transition: width 0.35s var(--ts-ease);
 
     &.is-indeterminate {

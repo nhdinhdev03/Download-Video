@@ -88,7 +88,7 @@ export default function Guide() {
         <div className="ts-guide-content">
           <section id="buoc-1" className="ts-surface ts-guide-card">
             <div className="ts-step-head">
-              <span className="ts-step-num">01</span>
+              <span className="ts-step-num ts-step-1">01</span>
               <h2>Sao chép liên kết video</h2>
             </div>
             <p>
@@ -114,7 +114,7 @@ export default function Guide() {
 
           <section id="buoc-2" className="ts-surface ts-guide-card">
             <div className="ts-step-head">
-              <span className="ts-step-num">02</span>
+              <span className="ts-step-num ts-step-2">02</span>
               <h2>Dán liên kết và xem trước</h2>
             </div>
             <p>
@@ -134,7 +134,7 @@ export default function Guide() {
 
           <section id="buoc-3" className="ts-surface ts-guide-card">
             <div className="ts-step-head">
-              <span className="ts-step-num">03</span>
+              <span className="ts-step-num ts-step-3">03</span>
               <h2>Tải video về thiết bị</h2>
             </div>
             <p>
@@ -168,7 +168,7 @@ export default function Guide() {
 
           <section id="nen-tang" className="ts-surface ts-guide-card">
             <div className="ts-step-head">
-              <span className="ts-step-num">04</span>
+              <span className="ts-step-num ts-step-4">04</span>
               <h2>Các nền tảng đang hỗ trợ</h2>
             </div>
             <p>Chọn nhanh công cụ bạn cần bên dưới để bắt đầu ngay:</p>

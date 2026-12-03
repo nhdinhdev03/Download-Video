@@ -1,6 +1,6 @@
 html {
   scroll-behavior: smooth;
-  background: #140a05;
+  background: #070a19;
 }
 
 body {
@@ -11,23 +11,13 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  background: #f8f4ee;
-  color: #1a0e08;
+  background: #f4f6fc;
+  color: #111322;
 }
 
 body.dark-mode {
-  background: #140a05;
-  color: #fff6ef;
-}
-
-::selection {
-  color: #1a0e08;
-  background: rgba(255, 91, 20, 0.24);
-}
-
-body.dark-mode ::selection {
-  color: #fff6ef;
-  background: rgba(255, 122, 46, 0.35);
+  background: #080b18;
+  color: #f5f7ff;
 }
 
 code,
