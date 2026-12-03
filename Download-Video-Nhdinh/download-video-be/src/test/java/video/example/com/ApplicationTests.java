@@ -11,6 +11,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import video.example.com.model.Platform;
 import video.example.com.model.Quality;
+import video.example.com.service.CapCutService;
+import video.example.com.service.CapCutWatermarkCleaner;
 import video.example.com.service.YtDlpService;
 
 @SpringBootTest(classes = Application.class)
@@ -36,6 +38,10 @@ class ApplicationTests {
         assertEquals(Platform.INSTAGRAM, Platform.detect("https://www.instagram.com/reels/Cx123/").orElseThrow());
         assertEquals(Platform.INSTAGRAM, Platform.detect("https://www.instagram.com/p/Cx123/").orElseThrow());
         assertEquals(Platform.INSTAGRAM, Platform.detect("https://instagr.am/p/Cx123/").orElseThrow());
+        assertEquals(Platform.CAPCUT, Platform.detect("https://www.capcut.com/tv2/ZSsgNg1gc/").orElseThrow());
+        assertEquals(Platform.CAPCUT, Platform.detect("https://www.capcut.com/template-detail/7666341523335777552").orElseThrow());
+        assertEquals("7666341523335777552", CapCutService.extractTemplateId(
+                "https://www.capcut.com/template-detail/7666341523335777552?template_id=7666341523335777552"));
         assertTrue(Platform.detect("https://example.com/video").isEmpty());
     }
 
@@ -74,5 +80,11 @@ class ApplicationTests {
         String fb1080 = String.join(" ", ytDlpService.formatArgs(Platform.FACEBOOK, Quality.P1080));
         assertTrue(fb1080.contains("res:1080,fps,tbr"), "Expected 1080p max FPS sorting: " + fb1080);
         assertTrue(ytDlpService.h264Encoder() != null && !ytDlpService.h264Encoder().isBlank());
+    }
+
+    @Test
+    void formatsWatermarkDelogoFilter() {
+        var r = new CapCutWatermarkCleaner.WatermarkRegion(1040, 16, 224, 60, 0.0, 9.75);
+        assertEquals("delogo=x=1040:y=16:w=224:h=60:enable='between(t,0.00,9.75)'", r.toDelogoFilter());
     }
 }

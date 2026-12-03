@@ -32,6 +32,7 @@ import video.example.com.model.ApiException;
 import video.example.com.model.Platform;
 import video.example.com.model.Quality;
 import video.example.com.model.VideoInfo;
+import video.example.com.service.CapCutService;
 import video.example.com.service.DownloadJobService;
 import video.example.com.service.DownloadListener;
 import video.example.com.service.YtDlpService;
@@ -52,11 +53,14 @@ public class VideoController {
     private static final Logger log = LoggerFactory.getLogger(VideoController.class);
 
     private final YtDlpService ytDlp;
+    private final CapCutService capCut;
     private final DownloadJobService jobs;
     private final DownloaderProperties props;
 
-    public VideoController(YtDlpService ytDlp, DownloadJobService jobs, DownloaderProperties props) {
+    public VideoController(YtDlpService ytDlp, CapCutService capCut, DownloadJobService jobs,
+            DownloaderProperties props) {
         this.ytDlp = ytDlp;
+        this.capCut = capCut;
         this.jobs = jobs;
         this.props = props;
     }
@@ -66,7 +70,7 @@ public class VideoController {
         String url = body == null ? null : body.get("url");
         String clean = cleanUrl(url);
         Platform p = resolve(platform, clean);
-        return ytDlp.probe(p, clean);
+        return p == Platform.CAPCUT ? capCut.probe(clean) : ytDlp.probe(p, clean);
     }
 
     @GetMapping(value = "/{platform}/download/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -207,7 +211,7 @@ public class VideoController {
     static Platform resolve(String platformId, String url) {
         if ("auto".equalsIgnoreCase(platformId)) {
             return Platform.detect(url).orElseThrow(() -> new ApiException(400,
-                    "Chưa hỗ trợ trang này. Hãy dùng link TikTok, Facebook hoặc Instagram."));
+                    "Chưa hỗ trợ trang này. Hãy dùng link TikTok, Facebook, Instagram hoặc CapCut."));
         }
         Platform p = Platform.fromId(platformId)
                 .orElseThrow(() -> new ApiException(404, "Nền tảng \"" + platformId + "\" chưa được hỗ trợ."));

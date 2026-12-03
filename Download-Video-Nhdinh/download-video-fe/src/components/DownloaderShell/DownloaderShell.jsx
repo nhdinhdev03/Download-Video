@@ -2,6 +2,7 @@ import {
   FaArrowRight,
   FaCheck,
   FaClock,
+  FaCut,
   FaDownload,
   FaExclamationCircle,
   FaEye,
@@ -35,6 +36,12 @@ const PLATFORM_TABS = [
     label: "Instagram",
     to: "/download/instagram",
     Icon: FaInstagram,
+  },
+  {
+    id: "capcut",
+    label: "CapCut",
+    to: "/download/capcut",
+    Icon: FaCut,
   },
 ];
 

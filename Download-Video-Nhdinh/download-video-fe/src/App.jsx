@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import CapcutDownloader from "./components/CapcutDownloader/CapcutDownloader";
 import FacebookDownloader from "./components/FacebookDownloader/FacebookDownloader";
 import InstagramDownloader from "./components/InstagramDownloader/InstagramDownloader";
 import TiktokDownloader from "./components/TiktokDownloader/TiktokDownloader";
@@ -16,6 +17,7 @@ function App() {
           <Route path="/download/tiktok" element={<TiktokDownloader />} />
           <Route path="/download/facebook" element={<FacebookDownloader />} />
           <Route path="/download/instagram" element={<InstagramDownloader />} />
+          <Route path="/download/capcut" element={<CapcutDownloader />} />
           <Route path="/guide" element={<Guide />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

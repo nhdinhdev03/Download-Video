@@ -23,6 +23,7 @@ const STAGE_LABELS = {
   queued: "Đang xếp hàng xử lý…",
   fetching: "Đang kết nối tới nền tảng…",
   downloading: "Đang tải video từ máy chủ…",
+  cleaning: "Đang nhận diện & xóa logo CapCut…",
   processing: "Đang ghép hình & âm thanh (MP4)…",
   transcoding: "Đang chuyển mã H.264 tương thích mọi thiết bị…",
 };

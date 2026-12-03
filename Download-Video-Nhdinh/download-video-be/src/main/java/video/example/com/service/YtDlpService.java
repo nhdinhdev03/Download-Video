@@ -103,7 +103,7 @@ public class YtDlpService {
         return "libx264";
     }
 
-    private String ffmpegBin() {
+    String ffmpegBin() {
         if (props.ffmpegLocation().isBlank()) {
             return "ffmpeg";
         }
@@ -378,26 +378,40 @@ public class YtDlpService {
      * Media Player and older players cannot decode), transcodes to H.264/AAC MP4 while preserving
      * exact native frame rate (60fps / VFR passthrough).
      */
-    private Path ensureH264Compatible(Path file, DownloadListener listener, Consumer<Process> processSink)
+    public Path ensureH264Compatible(Path file, DownloadListener listener, Consumer<Process> processSink)
             throws IOException, InterruptedException {
         StreamCodecs codecs = detectStreamCodecs(file);
         if (codecs.video() == null || "h264".equalsIgnoreCase(codecs.video())) {
             return file;
         }
-        log.info("Video {} uses {} codec; transcoding to H.264 via {} (native FPS passthrough)",
-                file.getFileName(), codecs.video(), h264Encoder);
-        listener.onStage("transcoding");
+        return transcodeToH264(file, null, codecs, listener, processSink);
+    }
+
+    public Path transcodeToH264(Path file, String extraVideoFilter, DownloadListener listener,
+            Consumer<Process> processSink) throws IOException, InterruptedException {
+        StreamCodecs codecs = detectStreamCodecs(file);
+        return transcodeToH264(file, extraVideoFilter, codecs, listener, processSink);
+    }
+
+    private Path transcodeToH264(Path file, String extraVideoFilter, StreamCodecs codecs,
+            DownloadListener listener, Consumer<Process> processSink) throws IOException, InterruptedException {
+        log.info("Transcoding {} ({}) to H.264 via {} (filter={}, native FPS passthrough)",
+                file.getFileName(), codecs.video(), h264Encoder,
+                extraVideoFilter != null ? "delogo" : "none");
+        if (extraVideoFilter == null) {
+            listener.onStage("transcoding");
+        }
 
         String origName = file.getFileName().toString();
         String baseName = origName.contains(".") ? origName.substring(0, origName.lastIndexOf('.')) : origName;
         Path out = file.resolveSibling(baseName + ".h264.mp4");
         boolean copyAudio = "aac".equalsIgnoreCase(codecs.audio());
 
-        boolean ok = runH264Transcode(h264Encoder, file, out, copyAudio, processSink);
+        boolean ok = runH264Transcode(h264Encoder, file, out, extraVideoFilter, copyAudio, processSink);
         if (!ok && !"libx264".equals(h264Encoder)) {
             log.warn("Hardware encoder {} failed for {}; falling back to libx264", h264Encoder, file.getFileName());
             Files.deleteIfExists(out);
-            ok = runH264Transcode("libx264", file, out, copyAudio, processSink);
+            ok = runH264Transcode("libx264", file, out, extraVideoFilter, copyAudio, processSink);
         }
         if (!ok || !Files.isRegularFile(out)) {
             Files.deleteIfExists(out);
@@ -409,12 +423,15 @@ public class YtDlpService {
         return finalPath;
     }
 
-    private boolean runH264Transcode(String encoder, Path in, Path out, boolean copyAudio,
+    private boolean runH264Transcode(String encoder, Path in, Path out, String extraVideoFilter, boolean copyAudio,
             Consumer<Process> processSink) throws IOException, InterruptedException {
+        String vf = (extraVideoFilter != null && !extraVideoFilter.isBlank())
+                ? extraVideoFilter + ",scale=trunc(iw/2)*2:trunc(ih/2)*2"
+                : "scale=trunc(iw/2)*2:trunc(ih/2)*2";
         List<String> ffCmd = new ArrayList<>(List.of(
                 ffmpegBin(), "-y", "-hide_banner", "-loglevel", "error",
                 "-i", in.toString(),
-                "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2"));
+                "-vf", vf));
         switch (encoder) {
             case "h264_nvenc" -> ffCmd.addAll(List.of(
                     "-c:v", "h264_nvenc", "-preset", "p4", "-cq", "20", "-profile:v", "high"));
@@ -447,6 +464,38 @@ public class YtDlpService {
             return false;
         }
         return true;
+    }
+
+    public Path extractMp3(Path inputFile, DownloadListener listener, Consumer<Process> processSink)
+            throws IOException, InterruptedException {
+        if (!ffmpegAvailable) {
+            return inputFile;
+        }
+        listener.onStage("processing");
+        String origName = inputFile.getFileName().toString();
+        String baseName = origName.contains(".") ? origName.substring(0, origName.lastIndexOf('.')) : origName;
+        Path out = inputFile.resolveSibling(baseName + ".mp3");
+
+        ProcessBuilder pb = new ProcessBuilder(
+                ffmpegBin(), "-y", "-hide_banner", "-loglevel", "error",
+                "-i", inputFile.toString(),
+                "-vn", "-c:a", "libmp3lame", "-q:a", "0",
+                out.toString());
+        pb.redirectErrorStream(true);
+        applyEnv(pb);
+        Process ff = pb.start();
+        ff.getOutputStream().close();
+        processSink.accept(ff);
+
+        String errOut = readAll(ff.getInputStream());
+        int exit = ff.waitFor();
+        if (exit != 0 || !Files.isRegularFile(out)) {
+            Files.deleteIfExists(out);
+            log.warn("MP3 extraction failed (exit {}): {}", exit, errOut);
+            throw new DownloadFailedException("Không tách được âm thanh MP3 từ video này.");
+        }
+        Files.deleteIfExists(inputFile);
+        return out;
     }
 
     private StreamCodecs detectStreamCodecs(Path file) {
