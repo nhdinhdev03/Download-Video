@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { PLATFORM_MAP } from "../../config/platforms";
 import { useDownloader } from "../../hooks/useDownloader";
@@ -16,21 +17,34 @@ export default function PlatformDownloader({ platformId }) {
     onServerIssue: serverHealth.retry,
   });
 
-  function handleRedownload(item) {
-    if (item.platform === platformId) {
-      dl.download("best", item.url);
-      if (typeof dl.inputRef.current?.scrollIntoView === "function") {
-        dl.inputRef.current.scrollIntoView({
-          behavior: "smooth",
-          block: "center",
-        });
+  // Recent "Tải lại" routes through the exact same link validation & format preview flow
+  const handleRedownload = useCallback(
+    (item) => {
+      if (item.platform === platformId) {
+        dl.loadFromRecent(item.url);
+        if (typeof dl.inputRef.current?.scrollIntoView === "function") {
+          dl.inputRef.current.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          });
+        }
+        return;
       }
-      return;
-    }
-    navigate(`/download/${item.platform}`, {
-      state: { autoDownloadUrl: item.url, nonce: Date.now() },
-    });
-  }
+      navigate(`/download/${item.platform}?url=${encodeURIComponent(item.url)}`, {
+        state: { recentUrl: item.url, nonce: Date.now() },
+      });
+    },
+    [platformId, dl.loadFromRecent, dl.inputRef, navigate]
+  );
+
+  const handleClear = useCallback(() => {
+    dl.reset("");
+    dl.inputRef.current?.focus();
+  }, [dl.reset, dl.inputRef]);
+
+  const handlePreview = useCallback(() => {
+    dl.loadPreview(dl.url);
+  }, [dl.loadPreview, dl.url]);
 
   return (
     <DownloaderShell
@@ -52,12 +66,9 @@ export default function PlatformDownloader({ platformId }) {
       inputRef={dl.inputRef}
       busy={dl.busy}
       phase={dl.phase}
-      stage={dl.stage}
-      stageLabel={dl.stageLabel}
-      progress={dl.progress}
-      speed={dl.speed}
-      eta={dl.eta}
-      elapsedSec={dl.elapsedSec}
+      pasteAck={dl.pasteAck}
+      progressStore={dl.progressStore}
+      announcement={dl.announcement}
       error={dl.error}
       errorInfo={dl.errorInfo}
       wrongPlatform={dl.wrongPlatform}
@@ -65,21 +76,16 @@ export default function PlatformDownloader({ platformId }) {
       result={dl.result}
       preview={dl.preview}
       copied={dl.copied}
-      onUrlChange={dl.reset}
+      onUrlChange={dl.handleUrlChange}
+      onPasteText={dl.handlePasteText}
       onPaste={dl.paste}
-      onClear={() => {
-        dl.reset("");
-        dl.inputRef.current?.focus();
-      }}
+      onClear={handleClear}
       onDownload={dl.download}
       onCancelDownload={dl.cancelDownload}
-      onPreview={() => dl.loadPreview(dl.url)}
+      onPreview={handlePreview}
       onRetry={dl.retryLastAction}
       onClearResultOnly={dl.clearResultOnly}
-      onReset={() => {
-        dl.reset("");
-        dl.inputRef.current?.focus();
-      }}
+      onReset={handleClear}
       onCopy={dl.copy}
       onRedownload={handleRedownload}
     />

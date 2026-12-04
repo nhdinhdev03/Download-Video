@@ -19,8 +19,8 @@ export default defineConfig({
         short_name: "Nhdinh",
         description:
           "Tải video nhanh, miễn phí, chất lượng cao từ TikTok, Facebook, Instagram và CapCut không logo.",
-        theme_color: "#070a19",
-        background_color: "#f4f6fc",
+        theme_color: "#f8f7f4",
+        background_color: "#f8f7f4",
         display: "standalone",
         icons: [
           {
@@ -82,6 +82,16 @@ export default defineConfig({
     globals: true,
     environment: "jsdom",
     setupFiles: "./src/setupTests.js",
+    css: true,
+    coverage: {
+      reporter: ["text", "json", "html"],
+      exclude: [
+        "node_modules/",
+        "src/setupTests.js",
+        "**/*.test.{js,jsx,ts,tsx}",
+        "dist/",
+      ],
+    },
   },
   css: {
     preprocessorOptions: {

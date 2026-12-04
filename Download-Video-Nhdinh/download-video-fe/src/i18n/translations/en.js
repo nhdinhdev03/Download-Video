@@ -297,8 +297,26 @@ const en = {
     resultDuration: "Finished in {time}",
     resultSaveHint:
       "If your browser did not start saving automatically, click below to save the file.",
-    pickOtherQuality: "Change quality",
+    pickOtherQuality: "Change format",
     retryAction: "Try again",
+    formatAutoBest: "MP4 · Auto best",
+    formatAudioOnly: "MP3 · Audio only",
+    formatWithAudio: "With audio",
+    formatSingleLabel: "Only format",
+    estimatedSize: "~{size} (estimated)",
+    stopWaitingBtn: "Stop waiting",
+    downloadingBtn: "Downloading…",
+    pasteAckLoading: "{platform} link received — fetching details…",
+    aspectPortrait: "Vertical",
+    resultFileReady: "File ready",
+    resultBrowserStarted: "Browser download started",
+    a11y: {
+      pasteReceived: "{platform} link received, fetching video details.",
+      previewReady: "{title} from {platform} is ready to download.",
+      downloadStarted: "Preparing video download from server.",
+      fileReady: "File is ready and browser download has started.",
+      stoppedWaiting: "Stopped waiting in the interface.",
+    },
     stages: {
       queued: "Queued for processing…",
       fetching: "Connecting to platform…",
@@ -327,16 +345,21 @@ const en = {
       previewDefault: "Could not load video preview.",
       serverFallback: "Server could not process this video.",
       streamLost:
-        "Lost connection to server. Please check that the backend is running and try again.",
+        "Lost connection mid-stream. Your link and selection were kept — click Try again.",
+      streamStalled:
+        "Progress stream stalled without a final server response. Click Try again.",
       streamOpenFailed: "Unable to open download stream.",
       clipboardEmpty: "Clipboard is empty.",
       clipboardDenied: "Please paste the link directly into the input field.",
       copyDenied: "Browser denied clipboard copy.",
     },
     notices: {
-      cancelled: "Download cancelled.",
+      cancelled: "Stopped waiting in the interface.",
+      stoppedWaiting:
+        "Stopped waiting in the interface. The file will not save automatically.",
+      stoppedPreview: "Stopped preview in the interface.",
       ready:
-        "Video is ready! If your browser did not start saving automatically, click Save file.",
+        "File is ready — browser download started. If it did not start, click Save file.",
       copied: "Video link copied.",
     },
   },

@@ -99,10 +99,10 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 6px 6px 14px;
-  border-radius: 14px;
+  padding: 5px 5px 5px 13px;
+  border-radius: 13px;
   background: var(--ts-sunk);
-  border: 1px solid var(--ts-border-strong);
+  border: 1.5px solid var(--ts-border-strong);
   box-shadow: var(--ts-well-shadow);
   transition: border-color 0.16s var(--ts-ease),
     box-shadow 0.16s var(--ts-ease),
@@ -133,9 +133,20 @@
   @media (max-width: 520px) {
     flex-wrap: wrap;
     padding: 8px 10px;
+    gap: 8px;
+
+    .ts-quick-prefix {
+      display: none;
+    }
 
     input {
-      flex: 1 1 180px;
+      flex: 1 1 calc(100% - 42px);
+    }
+
+    .ts-quick-paste,
+    .ts-quick-go {
+      flex: 1 1 calc(50% - 4px);
+      height: 40px;
     }
   }
 }
@@ -147,55 +158,10 @@
   flex-shrink: 0;
 }
 
-.ts-quick-clear {
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ts-text-3);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--ts-surface-hover);
-    color: var(--ts-text);
-  }
-}
-
-.ts-quick-paste {
-  height: 36px;
-  padding: 0 11px;
-  border-radius: 9px;
-  border: 1px solid var(--ts-hair);
-  background: var(--ts-surface);
-  color: var(--ts-text);
-  font-family: var(--ts-sans);
-  font-size: 13px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  box-shadow: inset 0 1px 0 var(--ts-bevel-top);
-  transition: background-color 0.14s var(--ts-ease),
-    border-color 0.14s var(--ts-ease);
-
-  &:hover {
-    background: var(--ts-surface-hover);
-    border-color: var(--ts-border-strong);
-  }
-}
-
 .ts-quick-go {
   height: 38px;
   padding: 0 16px;
   flex-shrink: 0;
-
-  @media (max-width: 520px) {
-    flex: 1;
-  }
 }
 
 .ts-quick-detected {
@@ -315,43 +281,6 @@
   display: grid;
   place-items: center;
   min-height: 118px;
-}
-
-.ts-vf-corner {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  border-color: var(--ts-viewport-corner);
-  border-style: solid;
-  border-width: 0;
-
-  &.tl {
-    top: 10px;
-    left: 10px;
-    border-top-width: 1.5px;
-    border-left-width: 1.5px;
-  }
-
-  &.tr {
-    top: 10px;
-    right: 10px;
-    border-top-width: 1.5px;
-    border-right-width: 1.5px;
-  }
-
-  &.bl {
-    bottom: 10px;
-    left: 10px;
-    border-bottom-width: 1.5px;
-    border-left-width: 1.5px;
-  }
-
-  &.br {
-    bottom: 10px;
-    right: 10px;
-    border-bottom-width: 1.5px;
-    border-right-width: 1.5px;
-  }
 }
 
 .ts-deck-screen-badge {
@@ -538,7 +467,10 @@
 
   &:hover .ts-dispatch-more {
     color: var(--ts-accent);
-    gap: 10px;
+
+    svg {
+      transform: translateX(3px);
+    }
   }
 }
 
@@ -583,7 +515,11 @@
   font-size: 13.5px;
   font-weight: 600;
   color: var(--ts-text);
-  transition: color 0.16s var(--ts-ease), gap 0.2s var(--ts-ease);
+  transition: color 0.16s var(--ts-ease);
+
+  svg {
+    transition: transform 0.18s var(--ts-ease);
+  }
 }
 
 // Section 2: 7:5 Asymmetric Studio Bento
@@ -860,6 +796,11 @@
   justify-content: space-between;
   gap: 14px;
   cursor: pointer;
+  transition: background-color 0.14s var(--ts-ease);
+
+  &:hover {
+    background: var(--ts-surface-hover);
+  }
 }
 
 .ts-faq-icon {
@@ -877,6 +818,7 @@
 
 .ts-faq-panel {
   padding: 0 20px 18px;
+  animation: tsAccordionIn 0.18s var(--ts-ease-expo) both;
 
   p {
     margin: 0;
@@ -894,7 +836,13 @@
     bottom: 0;
   }
 
-  .ts-deck-panel {
-    animation: none;
+  .ts-deck-panel,
+  .ts-faq-panel {
+    animation: none !important;
+  }
+
+  .ts-faq-icon,
+  .ts-dispatch-more svg {
+    transition: none !important;
   }
 }

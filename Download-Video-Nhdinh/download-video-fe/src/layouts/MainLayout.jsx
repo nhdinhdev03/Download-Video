@@ -155,6 +155,16 @@ export default function MainLayout({ children }) {
     const handleMedia = (e) => {
       if (e.matches) setMenuOpen(false);
     };
+    mq?.addEventListener?.("change", handleMedia);
+    return () => {
+      mq?.removeEventListener?.("change", handleMedia);
+    };
+  }, []);
+
+  // Only attach global Escape & outside-click listeners while a popover or mobile drawer is open
+  const hasOpenOverlay = menuOpen || paletteOpen || langOpen;
+  useEffect(() => {
+    if (!hasOpenOverlay) return undefined;
     const handleKey = (e) => {
       if (e.key === "Escape") {
         setMenuOpen(false);
@@ -170,15 +180,13 @@ export default function MainLayout({ children }) {
         setLangOpen(false);
       }
     };
-    mq?.addEventListener?.("change", handleMedia);
     window.addEventListener("keydown", handleKey);
     document.addEventListener("mousedown", handlePointerDown);
     return () => {
-      mq?.removeEventListener?.("change", handleMedia);
       window.removeEventListener("keydown", handleKey);
       document.removeEventListener("mousedown", handlePointerDown);
     };
-  }, []);
+  }, [hasOpenOverlay]);
 
   return (
     <div

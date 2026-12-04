@@ -53,6 +53,11 @@
   height: 36px;
   padding: 0 12px;
   font-size: 13px;
+
+  &:hover:not(:disabled) {
+    color: var(--ts-error);
+    border-color: rgba(185, 28, 28, 0.28);
+  }
 }
 
 .ts-recent-confirm {
@@ -69,6 +74,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px 14px;
+  animation: tsAccordionIn 0.18s var(--ts-ease-expo) both;
 }
 
 .ts-recent-confirm-actions {
@@ -245,5 +251,15 @@
 
   .ts-recent {
     margin-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-recent-confirm {
+    animation: none !important;
+  }
+
+  .ts-recent-item {
+    transition: none !important;
   }
 }

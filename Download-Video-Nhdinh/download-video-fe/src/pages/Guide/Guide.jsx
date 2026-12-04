@@ -8,7 +8,9 @@ import {
 import { Link } from "react-router-dom";
 import SpatialSurface from "../../components/SpatialSurface/SpatialSurface";
 import { PLATFORMS_LIST } from "../../config/platforms";
+import { useClipboardCopy } from "../../hooks/useClipboardCopy";
 import { useI18n } from "../../i18n/I18nContext";
+import { getNextTabIndex } from "../../utils/keyboard";
 import "./Guide.scss";
 
 const TOC_KEYS = [
@@ -22,19 +24,14 @@ const TOC_KEYS = [
 export default function Guide() {
   const { dict, t } = useI18n();
   const [samplePlatform, setSamplePlatform] = useState("tiktok");
-  const [copied, setCopied] = useState(false);
-  const [copyError, setCopyError] = useState(false);
   const [selectedQuality, setSelectedQuality] = useState("best");
   const [activeSection, setActiveSection] = useState(TOC_KEYS[0].id);
-  const copyTimerRef = useRef(null);
+  const { copiedKey, errorKey, copy, resetCopy } = useClipboardCopy();
+  const sampleTabRefs = useRef([]);
+  const qualityTabRefs = useRef([]);
 
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current) {
-        clearTimeout(copyTimerRef.current);
-      }
-    };
-  }, []);
+  const copied = copiedKey === "sample";
+  const copyError = errorKey === "sample";
 
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return undefined;
@@ -65,20 +62,22 @@ export default function Guide() {
     qualities.find((q) => q.id === selectedQuality) || qualities[0] || {};
   const notesList = dict.guide?.notesList || [];
 
-  async function handleCopySample() {
-    try {
-      await navigator.clipboard.writeText(currentSample.sampleUrl);
-      setCopyError(false);
-      setCopied(true);
-      if (copyTimerRef.current) {
-        clearTimeout(copyTimerRef.current);
-      }
-      copyTimerRef.current = setTimeout(() => {
-        setCopied(false);
-        copyTimerRef.current = null;
-      }, 1800);
-    } catch {
-      setCopyError(true);
+  function handleSampleTabKeyDown(e, idx) {
+    const nextIdx = getNextTabIndex(e.key, idx, PLATFORMS_LIST.length);
+    if (nextIdx >= 0) {
+      e.preventDefault();
+      setSamplePlatform(PLATFORMS_LIST[nextIdx].id);
+      resetCopy();
+      sampleTabRefs.current[nextIdx]?.focus();
+    }
+  }
+
+  function handleQualityTabKeyDown(e, idx) {
+    const nextIdx = getNextTabIndex(e.key, idx, qualities.length);
+    if (nextIdx >= 0) {
+      e.preventDefault();
+      setSelectedQuality(qualities[nextIdx].id);
+      qualityTabRefs.current[nextIdx]?.focus();
     }
   }
 
@@ -138,18 +137,22 @@ export default function Guide() {
               role="tablist"
               aria-label={t("guide.sampleTabsAria")}
             >
-              {PLATFORMS_LIST.map((p) => (
+              {PLATFORMS_LIST.map((p, idx) => (
                 <button
                   key={p.id}
+                  ref={(el) => {
+                    sampleTabRefs.current[idx] = el;
+                  }}
                   type="button"
                   role="tab"
                   aria-selected={samplePlatform === p.id}
+                  tabIndex={samplePlatform === p.id ? 0 : -1}
                   className="ts-tab"
                   onClick={() => {
                     setSamplePlatform(p.id);
-                    setCopied(false);
-                    setCopyError(false);
+                    resetCopy();
                   }}
+                  onKeyDown={(e) => handleSampleTabKeyDown(e, idx)}
                 >
                   {p.name}
                 </button>
@@ -157,11 +160,14 @@ export default function Guide() {
             </div>
 
             <div className="ts-code-copy">
-              <code>{currentSample.sampleUrl}</code>
+              <code key={currentSample.id}>{currentSample.sampleUrl}</code>
               <button
                 type="button"
-                className="ts-code-copy-btn"
-                onClick={handleCopySample}
+                className={
+                  "ts-field-btn ts-code-copy-btn" +
+                  (copied ? " is-copied" : "")
+                }
+                onClick={() => copy(currentSample.sampleUrl, "sample")}
                 aria-label={t("guide.copySampleAria")}
               >
                 {copied ? <FaCheck size={12} /> : <FaRegCopy size={12} />}
@@ -215,20 +221,27 @@ export default function Guide() {
                 role="tablist"
                 aria-label={t("guide.qualityTabsAria")}
               >
-                {qualities.map((q) => (
+                {qualities.map((q, idx) => (
                   <button
                     key={q.id}
+                    ref={(el) => {
+                      qualityTabRefs.current[idx] = el;
+                    }}
                     type="button"
                     role="tab"
                     aria-selected={selectedQuality === q.id}
+                    tabIndex={selectedQuality === q.id ? 0 : -1}
                     className="ts-tab"
                     onClick={() => setSelectedQuality(q.id)}
+                    onKeyDown={(e) => handleQualityTabKeyDown(e, idx)}
                   >
                     {q.label}
                   </button>
                 ))}
               </div>
-              <p className="ts-quality-note">{activeQuality.note}</p>
+              <p key={selectedQuality} className="ts-quality-note">
+                {activeQuality.note}
+              </p>
             </div>
           </section>
 
