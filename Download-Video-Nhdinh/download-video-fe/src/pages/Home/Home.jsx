@@ -13,6 +13,7 @@ import {
   FaTimes,
 } from "react-icons/fa";
 import { Link, useNavigate } from "react-router-dom";
+import RecentDownloads from "../../components/RecentDownloads/RecentDownloads";
 import SpatialSurface from "../../components/SpatialSurface/SpatialSurface";
 import { PLATFORMS_LIST } from "../../config/platforms";
 import { useI18n } from "../../i18n/I18nContext";
@@ -361,6 +362,13 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* Recent Downloads on This Device */}
+      <div className="ts-home-recent-section">
+        <div className="ts-wrap">
+          <RecentDownloads />
+        </div>
+      </div>
 
       {/* Section 1: 2x2 Spatial Dispatch Tray */}
       <section
