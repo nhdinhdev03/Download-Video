@@ -135,4 +135,28 @@ class ApplicationTests {
         assertEquals(1.0, tpl.info().duration(), 0.001);
         assertEquals("Short Clip", tpl.info().title());
     }
+
+    @Test
+    void clusterDetectorSelectsPortraitWatermarkAndRejectsSparseSceneEdges() {
+        int rw = 227;
+        int rh = 154;
+        int shortSide = 540;
+        boolean[] mask = new boolean[rw * rh];
+
+        // Dense compact horizontal CapCut logo in portrait TR ROI: 130x26
+        for (int y = 18; y < 44; y += 2) {
+            for (int x = 80; x < 210; x += 2) {
+                mask[y * rw + x] = true;
+            }
+        }
+        // Sparse diagonal background edge far away (hat rim / scene line)
+        for (int i = 0; i < 60; i++) {
+            mask[(90 + i) * rw + (10 + i)] = true;
+        }
+
+        var cluster = CapCutWatermarkCleaner.findBestWatermarkCluster(mask, rw, rh, shortSide);
+        assertTrue(cluster != null, "Expected portrait watermark cluster to be detected");
+        assertTrue(cluster.minX() >= 78 && cluster.maxX() <= 212);
+        assertTrue(cluster.minY() >= 16 && cluster.maxY() <= 46);
+    }
 }

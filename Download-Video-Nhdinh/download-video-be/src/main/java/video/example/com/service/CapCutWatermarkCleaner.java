@@ -40,6 +40,9 @@ public class CapCutWatermarkCleaner {
         }
     }
 
+    public record WatermarkCluster(int count, int minX, int maxX, int minY, int maxY, boolean[] mask) {
+    }
+
     private record VideoMeta(int width, int height, double durationSec) {
     }
 
@@ -68,19 +71,21 @@ public class CapCutWatermarkCleaner {
                 return List.of();
             }
 
-            int anaW = Math.min(640, meta.width()) & ~1;
+            boolean landscape = meta.width() >= meta.height();
+            int targetW = landscape ? Math.min(640, meta.width()) : Math.min(540, meta.width());
+            int anaW = Math.max(2, targetW & ~1);
             int anaH = Math.max(2, (int) Math.round(meta.height() * (anaW / (double) meta.width()))) & ~1;
-            double sampleFps = meta.durationSec() <= 45.0 ? 2.0
-                    : Math.max(0.5, 90.0 / meta.durationSec());
+            int shortSide = Math.min(anaW, anaH);
+            double sampleFps = meta.durationSec() <= 12.0 ? 3.0
+                    : (meta.durationSec() <= 45.0 ? 2.0 : Math.max(0.5, 90.0 / meta.durationSec()));
 
             List<byte[]> frames = extractGrayFrames(videoFile, anaW, anaH, sampleFps, sink);
             if (frames.size() < 4) {
                 return List.of();
             }
 
-            boolean landscape = anaW >= anaH;
-            int roiW = Math.max(40, (int) Math.round(anaW * (landscape ? 0.25 : 0.36)));
-            int roiH = Math.max(28, (int) Math.round(anaH * (landscape ? 0.17 : 0.14)));
+            int roiW = Math.max(40, (int) Math.round(anaW * (landscape ? 0.26 : 0.42)));
+            int roiH = Math.max(28, (int) Math.round(anaH * (landscape ? 0.17 : 0.16)));
             List<CornerRoi> rois = List.of(
                     new CornerRoi("TR", anaW - roiW, 0, roiW, roiH),
                     new CornerRoi("BL", 0, anaH - roiH, roiW, roiH),
@@ -90,7 +95,7 @@ public class CapCutWatermarkCleaner {
             double scaleX = meta.width() / (double) anaW;
             double scaleY = meta.height() / (double) anaH;
             List<WatermarkRegion> results = detectAcrossCorners(
-                    frames, anaW, anaH, rois, sampleFps,
+                    frames, anaW, shortSide, rois, sampleFps,
                     meta.width(), meta.height(), meta.durationSec(), scaleX, scaleY);
 
             if (!results.isEmpty()) {
@@ -108,18 +113,14 @@ public class CapCutWatermarkCleaner {
     }
 
     private List<WatermarkRegion> detectAcrossCorners(
-            List<byte[]> frames, int anaW, int anaH, List<CornerRoi> rois,
+            List<byte[]> frames, int anaW, int shortSide, List<CornerRoi> rois,
             double sampleFps, int origW, int origH, double durationSec,
             double scaleX, double scaleY) {
 
         int n = frames.size();
-        int win = Math.min(5, n);
+        int win = Math.min(n, Math.min(5, Math.max(4, (int) Math.round(sampleFps * 1.8))));
         int numWins = n - win + 1;
         int numCorners = rois.size();
-
-        int minPixels = Math.max(28, (int) Math.round(38 * (anaW / 640.0) * (anaW / 640.0)));
-        int minBoxW = Math.max(24, (int) Math.round(38 * (anaW / 640.0)));
-        int minBoxH = Math.max(8, (int) Math.round(10 * (anaH / 360.0)));
 
         boolean[][][] cornerWinMasks = new boolean[numCorners][numWins][];
         int[][] cornerWinScores = new int[numCorners][numWins];
@@ -155,9 +156,6 @@ public class CapCutWatermarkCleaner {
 
             for (int w = 0; w < numWins; w++) {
                 boolean[] mask = new boolean[pixels];
-                int count = 0;
-                int minX = rw, maxX = -1, minY = rh, maxY = -1;
-
                 for (int ly = 1; ly < rh - 1; ly++) {
                     int rowOff = ly * rw;
                     for (int lx = 1; lx < rw - 1; lx++) {
@@ -172,25 +170,14 @@ public class CapCutWatermarkCleaner {
                         }
                         if (minG >= 45 && minL >= 115) {
                             mask[p] = true;
-                            count++;
-                            if (lx < minX) minX = lx;
-                            if (lx > maxX) maxX = lx;
-                            if (ly < minY) minY = ly;
-                            if (ly > maxY) maxY = ly;
                         }
                     }
                 }
 
-                if (count >= minPixels && maxX > minX && maxY > minY) {
-                    int bw = maxX - minX + 1;
-                    int bh = maxY - minY + 1;
-                    double areaRatio = (bw * (double) bh) / (rw * (double) rh);
-                    if (bw >= minBoxW && bh >= minBoxH
-                            && bw <= (int) (rw * 0.88) && bh <= (int) (rh * 0.82)
-                            && areaRatio < 0.72) {
-                        cornerWinMasks[c][w] = mask;
-                        cornerWinScores[c][w] = count;
-                    }
+                WatermarkCluster cluster = findBestWatermarkCluster(mask, rw, rh, shortSide);
+                if (cluster != null) {
+                    cornerWinMasks[c][w] = cluster.mask();
+                    cornerWinScores[c][w] = cluster.count();
                 }
             }
         }
@@ -295,8 +282,9 @@ public class CapCutWatermarkCleaner {
                 continue;
             }
 
-            int padX = Math.max(10, (int) Math.round(origW * 0.01));
-            int padY = Math.max(10, (int) Math.round(origH * 0.014));
+            int shortSideOrig = Math.min(origW, origH);
+            int padX = Math.max(10, (int) Math.round(shortSideOrig * 0.016));
+            int padY = Math.max(10, (int) Math.round(shortSideOrig * 0.015));
             int fullX = (int) Math.floor((roi.x0() + minX) * scaleX) - padX;
             int fullY = (int) Math.floor((roi.y0() + minY) * scaleY) - padY;
             int fullMaxX = (int) Math.ceil((roi.x0() + maxX + 1) * scaleX) + padX;
@@ -308,14 +296,149 @@ public class CapCutWatermarkCleaner {
             fullMaxX = Math.max(fullX + 4, Math.min(origW - 2, fullMaxX));
             fullMaxY = Math.max(fullY + 4, Math.min(origH - 2, fullMaxY));
 
-            double startSec = start <= 1 ? 0.0 : Math.max(0.0, (start / sampleFps) - 0.25);
-            double endSec = end >= n - 2 ? durationSec + 1.0 : ((end + 1) / sampleFps) + 0.25;
+            double startSec = (start / sampleFps) <= 1.0 ? 0.0 : Math.max(0.0, (start / sampleFps) - 0.25);
+            double endSec = ((n - 1 - end) / sampleFps) <= 1.0
+                    ? durationSec + 1.0
+                    : ((end + 1) / sampleFps) + 0.25;
 
             out.add(new WatermarkRegion(
                     fullX, fullY, fullMaxX - fullX, fullMaxY - fullY, startSec, endSec));
         }
 
         return out;
+    }
+
+    /**
+     * Groups persistent edge pixels using an 8-connected coarse grid and selects the strongest
+     * compact, dense horizontal cluster matching CapCut watermark proportions (both single-line
+     * logo and 2-line logo + user ID), rejecting sparse scene edges.
+     */
+    public static WatermarkCluster findBestWatermarkCluster(boolean[] mask, int rw, int rh, int shortSide) {
+        int stepX = Math.max(8, (int) Math.round(shortSide * 0.032));
+        int stepY = Math.max(6, (int) Math.round(shortSide * 0.022));
+        int gw = (rw + stepX - 1) / stepX;
+        int gh = (rh + stepY - 1) / stepY;
+        boolean[] grid = new boolean[gw * gh];
+
+        for (int ly = 1; ly < rh - 1; ly++) {
+            int gy = ly / stepY;
+            int rowOff = ly * rw;
+            for (int lx = 1; lx < rw - 1; lx++) {
+                if (mask[rowOff + lx]) {
+                    grid[gy * gw + (lx / stepX)] = true;
+                }
+            }
+        }
+
+        int minPixels = Math.max(28, (int) Math.round(38 * (shortSide / 360.0) * (shortSide / 360.0)));
+        int minBoxW = Math.max(24, (int) Math.round(shortSide * 0.14));
+        int maxBoxW = (int) Math.round(rw * 0.92);
+        int minBoxH = Math.max(8, (int) Math.round(shortSide * 0.03));
+        int maxBoxH = (int) Math.round(shortSide * 0.24);
+
+        boolean[] visited = new boolean[gw * gh];
+        int[] queue = new int[gw * gh];
+        WatermarkCluster best = null;
+        int[] bestCells = null;
+        int bestCellCount = 0;
+
+        for (int gy = 0; gy < gh; gy++) {
+            for (int gx = 0; gx < gw; gx++) {
+                int startCell = gy * gw + gx;
+                if (!grid[startCell] || visited[startCell]) {
+                    continue;
+                }
+                int head = 0;
+                int tail = 0;
+                queue[tail++] = startCell;
+                visited[startCell] = true;
+
+                while (head < tail) {
+                    int cur = queue[head++];
+                    int cx = cur % gw;
+                    int cy = cur / gw;
+                    for (int dy = -1; dy <= 1; dy++) {
+                        int ny = cy + dy;
+                        if (ny < 0 || ny >= gh) continue;
+                        for (int dx = -1; dx <= 1; dx++) {
+                            int nx = cx + dx;
+                            if (nx < 0 || nx >= gw) continue;
+                            int ni = ny * gw + nx;
+                            if (grid[ni] && !visited[ni]) {
+                                visited[ni] = true;
+                                queue[tail++] = ni;
+                            }
+                        }
+                    }
+                }
+
+                int cnt = 0;
+                int minX = rw, maxX = -1, minY = rh, maxY = -1;
+                for (int ci = 0; ci < tail; ci++) {
+                    int cell = queue[ci];
+                    int cx = cell % gw;
+                    int cy = cell / gw;
+                    int xStart = Math.max(1, cx * stepX);
+                    int xEnd = Math.min(rw - 1, (cx + 1) * stepX);
+                    int yStart = Math.max(1, cy * stepY);
+                    int yEnd = Math.min(rh - 1, (cy + 1) * stepY);
+                    for (int ly = yStart; ly < yEnd; ly++) {
+                        int rowOff = ly * rw;
+                        for (int lx = xStart; lx < xEnd; lx++) {
+                            if (mask[rowOff + lx]) {
+                                cnt++;
+                                if (lx < minX) minX = lx;
+                                if (lx > maxX) maxX = lx;
+                                if (ly < minY) minY = ly;
+                                if (ly > maxY) maxY = ly;
+                            }
+                        }
+                    }
+                }
+
+                if (cnt < minPixels || maxX <= minX || maxY <= minY) {
+                    continue;
+                }
+                int bw = maxX - minX + 1;
+                int bh = maxY - minY + 1;
+                double aspect = bw / (double) bh;
+                double density = cnt / (double) (bw * bh);
+                if (bw >= minBoxW && bw <= maxBoxW
+                        && bh >= minBoxH && bh <= maxBoxH
+                        && aspect >= 1.35 && aspect <= 8.5
+                        && density >= 0.055) {
+                    if (best == null || cnt > best.count()) {
+                        best = new WatermarkCluster(cnt, minX, maxX, minY, maxY, null);
+                        bestCells = java.util.Arrays.copyOf(queue, tail);
+                        bestCellCount = tail;
+                    }
+                }
+            }
+        }
+
+        if (best == null || bestCells == null) {
+            return null;
+        }
+
+        boolean[] clusterMask = new boolean[rw * rh];
+        for (int ci = 0; ci < bestCellCount; ci++) {
+            int cell = bestCells[ci];
+            int cx = cell % gw;
+            int cy = cell / gw;
+            int xStart = Math.max(1, cx * stepX);
+            int xEnd = Math.min(rw - 1, (cx + 1) * stepX);
+            int yStart = Math.max(1, cy * stepY);
+            int yEnd = Math.min(rh - 1, (cy + 1) * stepY);
+            for (int ly = yStart; ly < yEnd; ly++) {
+                int rowOff = ly * rw;
+                for (int lx = xStart; lx < xEnd; lx++) {
+                    if (mask[rowOff + lx]) {
+                        clusterMask[rowOff + lx] = true;
+                    }
+                }
+            }
+        }
+        return new WatermarkCluster(best.count(), best.minX(), best.maxX(), best.minY(), best.maxY(), clusterMask);
     }
 
     // ---------------------------------------------------------------- ffmpeg helpers
