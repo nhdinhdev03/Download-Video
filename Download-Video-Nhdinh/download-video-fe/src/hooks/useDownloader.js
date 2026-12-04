@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useI18n } from "../i18n/I18nContext";
 import { API_BASE, API_ORIGIN } from "../utils/api";
+import { addRecentItem, normalizeRecentUrl } from "../utils/recentHistory";
 import {
   detectPlatform,
   extractUrl,
@@ -13,7 +14,7 @@ const PREVIEW_TIMEOUT_MS = 45000;
 
 export function useDownloader(platform, options = {}) {
   const { rule = "", onServerIssue } = options;
-  const { search } = useLocation();
+  const { search, state } = useLocation();
   const { t } = useI18n();
   const platformName = PLATFORM_LABELS[platform] || platform;
 
@@ -40,6 +41,9 @@ export function useDownloader(platform, options = {}) {
   const inputRef = useRef(null);
   const copyTimerRef = useRef(null);
   const startedAtRef = useRef(0);
+  const previewRef = useRef(null);
+  previewRef.current = preview;
+  const handledAutoNonceRef = useRef(null);
   const tRef = useRef(t);
   tRef.current = t;
   const onServerIssueRef = useRef(onServerIssue);
@@ -259,6 +263,7 @@ export function useDownloader(platform, options = {}) {
             filesize: data.filesize ?? null,
             qualities: Array.isArray(data.qualities) ? data.qualities : [],
             audioAvailable: Boolean(data.audioAvailable),
+            sourceUrl: validUrl,
             webpageUrl: data.webpageUrl || validUrl,
           });
           setQuality("best");
@@ -314,9 +319,21 @@ export function useDownloader(platform, options = {}) {
   );
 
   const download = useCallback(
-    (overrideQuality) => {
+    (overrideQuality, overrideUrl) => {
       const targetQuality = overrideQuality || quality || "best";
-      const validUrl = validateForPlatform(url, "download");
+      const sourceUrl = overrideUrl !== undefined ? overrideUrl : url;
+      if (overrideUrl !== undefined) {
+        cancelActive();
+        setUrl(overrideUrl);
+        if (
+          previewRef.current &&
+          normalizeRecentUrl(previewRef.current.webpageUrl || "") !==
+            normalizeRecentUrl(overrideUrl)
+        ) {
+          setPreview(null);
+        }
+      }
+      const validUrl = validateForPlatform(sourceUrl, "download");
       if (!validUrl) {
         inputRef.current?.focus();
         return;
@@ -403,6 +420,29 @@ export function useDownloader(platform, options = {}) {
               elapsedSec: durationSec,
             });
 
+            // Record into browser-local recent history strictly when video is confirmed ready
+            try {
+              const currentPreview = previewRef.current;
+              const targetNorm = normalizeRecentUrl(validUrl);
+              const previewMatches =
+                currentPreview?.title &&
+                (normalizeRecentUrl(currentPreview.sourceUrl || "") ===
+                  targetNorm ||
+                  normalizeRecentUrl(currentPreview.webpageUrl || "") ===
+                    targetNorm);
+              const matchedTitle = previewMatches
+                ? currentPreview.title.trim()
+                : "";
+              addRecentItem({
+                url: validUrl,
+                platform,
+                title: matchedTitle,
+                readyAt: Date.now(),
+              });
+            } catch {
+              /* Never let localStorage issues interrupt the main download flow. */
+            }
+
             const anchor = document.createElement("a");
             anchor.href = href;
             anchor.download = fileName;
@@ -452,7 +492,7 @@ export function useDownloader(platform, options = {}) {
         });
       }
     },
-    [platform, quality, url, validateForPlatform]
+    [platform, quality, url, validateForPlatform, cancelActive]
   );
 
   const retryLastAction = useCallback(() => {
@@ -463,16 +503,38 @@ export function useDownloader(platform, options = {}) {
     }
   }, [errorInfo, loadPreview, download, url]);
 
-  // Auto-handle ?url=... passed from Home quick-paste bar or cross-platform redirect
+  const downloadRef = useRef(download);
+  downloadRef.current = download;
+
+  const autoDownloadUrl = state?.autoDownloadUrl || "";
+  const autoDownloadNonce = state?.nonce ?? null;
+
+  // Auto-handle ?url=... (preview) or location.state.autoDownloadUrl (re-download from Recent)
   useEffect(() => {
+    if (
+      autoDownloadUrl &&
+      autoDownloadNonce !== null &&
+      handledAutoNonceRef.current !== autoDownloadNonce
+    ) {
+      handledAutoNonceRef.current = autoDownloadNonce;
+      downloadRef.current("best", autoDownloadUrl);
+      return cancelActive;
+    }
     const shared = new URLSearchParams(search).get("url");
     if (shared) {
       loadPreview(shared);
-    } else {
+    } else if (!autoDownloadUrl) {
       reset("");
     }
     return cancelActive;
-  }, [search, loadPreview, reset, cancelActive]);
+  }, [
+    search,
+    autoDownloadUrl,
+    autoDownloadNonce,
+    loadPreview,
+    reset,
+    cancelActive,
+  ]);
 
   const paste = useCallback(async () => {
     try {

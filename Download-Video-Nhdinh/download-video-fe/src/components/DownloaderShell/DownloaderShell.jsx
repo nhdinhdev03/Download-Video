@@ -32,6 +32,7 @@ import {
   isValidPlatformUrl,
   PLATFORM_LABELS,
 } from "../../utils/validateUrl";
+import RecentDownloads from "../RecentDownloads/RecentDownloads";
 import SpatialSurface from "../SpatialSurface/SpatialSurface";
 import "./DownloaderShell.scss";
 
@@ -102,6 +103,7 @@ export default function DownloaderShell({
   onClearResultOnly,
   onReset,
   onCopy,
+  onRedownload,
 }) {
   const { t } = useI18n();
   const [thumbFailed, setThumbFailed] = useState(false);
@@ -943,6 +945,9 @@ export default function DownloaderShell({
           </SpatialSurface>
         </aside>
       </div>
+
+      {/* Recent Downloads on This Device */}
+      <RecentDownloads onRedownload={onRedownload} />
 
       {/* Helpful Tip Strip */}
       <aside className="ts-dl-tip">

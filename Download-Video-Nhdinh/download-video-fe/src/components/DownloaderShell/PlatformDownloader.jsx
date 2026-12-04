@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { PLATFORM_MAP } from "../../config/platforms";
 import { useDownloader } from "../../hooks/useDownloader";
 import { useServerHealth } from "../../hooks/useServerHealth";
@@ -5,6 +6,7 @@ import { useI18n } from "../../i18n/I18nContext";
 import DownloaderShell from "./DownloaderShell";
 
 export default function PlatformDownloader({ platformId }) {
+  const navigate = useNavigate();
   const meta = PLATFORM_MAP[platformId];
   const { dict } = useI18n();
   const loc = dict.platforms?.[platformId] || {};
@@ -13,6 +15,22 @@ export default function PlatformDownloader({ platformId }) {
     rule: meta.rule,
     onServerIssue: serverHealth.retry,
   });
+
+  function handleRedownload(item) {
+    if (item.platform === platformId) {
+      dl.download("best", item.url);
+      if (typeof dl.inputRef.current?.scrollIntoView === "function") {
+        dl.inputRef.current.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      }
+      return;
+    }
+    navigate(`/download/${item.platform}`, {
+      state: { autoDownloadUrl: item.url, nonce: Date.now() },
+    });
+  }
 
   return (
     <DownloaderShell
@@ -63,6 +81,7 @@ export default function PlatformDownloader({ platformId }) {
         dl.inputRef.current?.focus();
       }}
       onCopy={dl.copy}
+      onRedownload={handleRedownload}
     />
   );
 }

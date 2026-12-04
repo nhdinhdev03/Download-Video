@@ -1,7 +1,8 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import App from "./App";
+import { RECENT_STORAGE_KEY } from "./utils/recentHistory";
 import {
   detectPlatform,
   extractUrl,
@@ -236,6 +237,135 @@ describe("Nhdinh Downloader UI", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Hủy$/i }));
     expect(screen.getByText(/Đã hủy lượt tải/i)).toBeInTheDocument();
     expect(fetchSpy).toHaveBeenCalled();
+  });
+
+  test("records recent downloads only when SSE done fires, persists reload, supports copy/redownload/delete/clear, and survives blocked storage", async () => {
+    const originalEventSource = globalThis.EventSource;
+    const instances = [];
+    class MockEventSource {
+      constructor(url) {
+        this.url = url;
+        this.onmessage = null;
+        this.onerror = null;
+        this.closed = false;
+        instances.push(this);
+      }
+      close() {
+        this.closed = true;
+      }
+    }
+    globalThis.EventSource = MockEventSource;
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText, readText: vi.fn().mockResolvedValue("") },
+      configurable: true,
+    });
+
+    try {
+      window.localStorage.setItem("theme:palette", "cobalt");
+      window.history.pushState({}, "", "/download/capcut");
+      const { unmount } = render(React.createElement(App));
+
+      // Empty state visible below download area
+      expect(
+        screen.getByRole("heading", { name: /Gần đây trên thiết bị này/i })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/Lịch sử được lưu trong trình duyệt này\./i)
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Chưa có video gần đây/i)).toBeInTheDocument();
+
+      // Failed download does NOT add an entry
+      const input = screen.getByLabelText(/Liên kết video CapCut/i);
+      fireEvent.change(input, {
+        target: { value: "https://www.capcut.com/tv2/FAIL0001/" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /^Tải video$/i }));
+      expect(instances).toHaveLength(1);
+      act(() => {
+        instances[0].onmessage({
+          data: JSON.stringify({ type: "error", message: "Video không tồn tại." }),
+        });
+      });
+      expect(screen.getByText(/Chưa có video gần đây/i)).toBeInTheDocument();
+
+      // Successful SSE done adds entry with shortened URL fallback (no title)
+      fireEvent.change(input, {
+        target: { value: "https://www.capcut.com/tv2/ZSsgNg1gc/" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /^Tải video$/i }));
+      expect(instances).toHaveLength(2);
+      act(() => {
+        instances[1].onmessage({
+          data: JSON.stringify({
+            type: "done",
+            id: "abc123",
+            filename: "Trend.mp4",
+            size: 1024 * 1024 * 5,
+            downloadUrl: "/api/files/abc123",
+          }),
+        });
+      });
+
+      expect(screen.queryByText(/Chưa có video gần đây/i)).not.toBeInTheDocument();
+      expect(screen.getByText(/capcut\.com\/tv2\/ZSsgNg1gc\//i)).toBeInTheDocument();
+
+      // Copy link copies full original URL and shows feedback
+      const copyButtons = screen.getAllByRole("button", { name: /Sao chép link/i });
+      await act(async () => {
+        fireEvent.click(copyButtons[copyButtons.length - 1]);
+      });
+      expect(writeText).toHaveBeenCalledWith("https://www.capcut.com/tv2/ZSsgNg1gc/");
+      expect(screen.getByText(/Đã sao chép/i)).toBeInTheDocument();
+
+      // Persists across page reload (unmount + remount)
+      unmount();
+      render(React.createElement(App));
+      expect(screen.getByText(/capcut\.com\/tv2\/ZSsgNg1gc\//i)).toBeInTheDocument();
+
+      // Re-download starts stream with original URL and keeps item even if backend fails
+      fireEvent.click(screen.getByRole("button", { name: /^Tải lại$/i }));
+      expect(instances).toHaveLength(3);
+      expect(instances[2].url).toContain(
+        encodeURIComponent("https://www.capcut.com/tv2/ZSsgNg1gc/")
+      );
+      act(() => {
+        instances[2].onerror();
+      });
+      expect(screen.getByText(/capcut\.com\/tv2\/ZSsgNg1gc\//i)).toBeInTheDocument();
+
+      // Clear All requires confirmation and preserves other localStorage keys
+      fireEvent.click(screen.getByRole("button", { name: /Xóa toàn bộ/i }));
+      fireEvent.click(screen.getByRole("button", { name: /Xác nhận xóa/i }));
+      expect(screen.getByText(/Chưa có video gần đây/i)).toBeInTheDocument();
+      expect(window.localStorage.getItem(RECENT_STORAGE_KEY)).toBeNull();
+      expect(window.localStorage.getItem("theme:palette")).toBe("cobalt");
+
+      // Blocked localStorage must NOT break main download completion
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new Error("SecurityError");
+      });
+      const input2 = screen.getByLabelText(/Liên kết video CapCut/i);
+      fireEvent.change(input2, {
+        target: { value: "https://www.capcut.com/tv2/ZSsgNg1gc/" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /^Tải video$/i }));
+      act(() => {
+        instances[3].onmessage({
+          data: JSON.stringify({
+            type: "done",
+            id: "xyz789",
+            filename: "StillWorks.mp4",
+            size: 2048,
+            downloadUrl: "/api/files/xyz789",
+          }),
+        });
+      });
+      expect(screen.getByText(/StillWorks\.mp4/i)).toBeInTheDocument();
+    } finally {
+      globalThis.EventSource = originalEventSource;
+    }
   });
 
   test("renders custom 404 page for unknown routes", () => {
