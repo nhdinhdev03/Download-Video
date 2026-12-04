@@ -24,7 +24,7 @@ import {
 import { Link, NavLink } from "react-router-dom";
 import { PLATFORMS_LIST } from "../../config/platforms";
 import { useI18n } from "../../i18n/I18nContext";
-import { buildFormatOptions } from "../../utils/formatOptions";
+import { buildFormatOptions, formatCodecLabel } from "../../utils/formatOptions";
 import {
   detectPlatform,
   extractUrl,
@@ -55,6 +55,8 @@ export default function DownloaderShell({
   url,
   quality = "best",
   onQualityChange,
+  compatMode = "compatible",
+  onCompatModeChange,
   inputRef,
   busy,
   phase,
@@ -114,15 +116,35 @@ export default function DownloaderShell({
     [preview, t]
   );
 
+  const selectedOption = useMemo(
+    () => formatOptions.find((opt) => opt.id === quality) || formatOptions[0] || null,
+    [formatOptions, quality]
+  );
+  const activeDetail = selectedOption?.detail || null;
+  const activeCodec = formatCodecLabel(activeDetail?.vcodec || preview?.vcodec || "");
+  const activeHdr = activeDetail ? Boolean(activeDetail.hdr) : Boolean(preview?.hdr);
+
   const durationStr = formatDuration(preview?.duration);
-  const sizeStr = formatFileSize(preview?.filesize);
+  const sizeStr = formatFileSize(activeDetail?.filesize ?? preview?.filesize);
   const resultSizeStr = formatFileSize(result?.size);
+  const resultCodecLabel = formatCodecLabel(result?.codec);
+  const needsPlaybackTip =
+    Boolean(result?.codec) &&
+    ["av1", "vp9", "hevc"].includes(String(result.codec).toLowerCase());
   const showThumb = Boolean(preview?.image) && !thumbFailed;
 
   const healthStatus = serverHealth?.status || "online";
   const hwEncoder = serverHealth?.info?.h264Encoder;
+  const hwHevcEncoder = serverHealth?.info?.hevcEncoder;
   const isGpuEncoder =
     hwEncoder && hwEncoder !== "libx264" && hwEncoder !== "unknown";
+  const isGpuHevc =
+    hwHevcEncoder && hwHevcEncoder !== "libx265" && hwHevcEncoder !== "unknown";
+  const gpuLabel = isGpuEncoder
+    ? isGpuHevc
+      ? " · GPU H.264/HEVC"
+      : " · GPU H.264"
+    : "";
   const missingFfmpeg =
     healthStatus === "online" && serverHealth?.info?.ffmpeg === false;
 
@@ -165,7 +187,7 @@ export default function DownloaderShell({
             <span className="ts-chip ts-chip-success ts-dl-status-chip">
               <span className="ts-status-dot is-online" aria-hidden="true" />
               {t("downloader.healthOnline")}
-              {isGpuEncoder ? " · GPU H.264" : ""}
+              {gpuLabel}
             </span>
           )}
           {healthStatus === "checking" && (
@@ -415,6 +437,12 @@ export default function DownloaderShell({
                           {preview.fps}fps
                         </span>
                       )}
+                      {activeHdr && (
+                        <span className="ts-chip ts-chip-accent">HDR</span>
+                      )}
+                      {activeCodec && (
+                        <span className="ts-chip">{activeCodec}</span>
+                      )}
                       {durationStr && (
                         <span className="ts-chip">
                           <FaClock size={10} aria-hidden="true" />
@@ -498,6 +526,54 @@ export default function DownloaderShell({
                   )}
                 </div>
               )}
+
+              {/* YouTube Codec Compatibility Mode Selector (H.264/HEVC universal vs lossless AV1/VP9/HDR) */}
+              {platformId === "youtube" &&
+                onCompatModeChange &&
+                quality !== "mp3" && (
+                  <div className="ts-dl-compat">
+                    <span className="ts-dl-quality-label">
+                      {t("downloader.compatLabel")}
+                    </span>
+                    <div
+                      className="ts-tabs ts-dl-compat-tabs"
+                      role="radiogroup"
+                      aria-label={t("downloader.compatAria")}
+                    >
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={compatMode === "compatible"}
+                        className={
+                          "ts-tab" +
+                          (compatMode === "compatible" ? " is-active" : "")
+                        }
+                        disabled={isDownloading}
+                        onClick={() => onCompatModeChange("compatible")}
+                      >
+                        <span>{t("downloader.compatUniversal")}</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={compatMode === "original"}
+                        className={
+                          "ts-tab" +
+                          (compatMode === "original" ? " is-active" : "")
+                        }
+                        disabled={isDownloading}
+                        onClick={() => onCompatModeChange("original")}
+                      >
+                        <span>{t("downloader.compatOriginal")}</span>
+                      </button>
+                    </div>
+                    <p className="ts-dl-compat-hint">
+                      {compatMode === "original"
+                        ? t("downloader.compatHintOriginal")
+                        : t("downloader.compatHintUniversal")}
+                    </p>
+                  </div>
+                )}
 
               {/* Anchored Single Primary Action + Contextual Secondary Controls */}
               <div className="ts-dl-actions">
@@ -682,6 +758,11 @@ export default function DownloaderShell({
                 )}
               </div>
               <div className="ts-dl-result-badges">
+                {resultCodecLabel && (
+                  <span className="ts-chip ts-chip-accent">
+                    {resultCodecLabel}
+                  </span>
+                )}
                 {platformId === "youtube" &&
                   !result.transcoded &&
                   result.quality !== "mp3" && (
@@ -708,7 +789,19 @@ export default function DownloaderShell({
 
             {result.transcoded && (
               <p className="ts-dl-result-hint">
-                {t("downloader.resultTranscodedNote")}
+                {resultCodecLabel
+                  ? t("downloader.resultTranscodedCompatNote", {
+                      codec: resultCodecLabel,
+                    })
+                  : t("downloader.resultTranscodedNote")}
+              </p>
+            )}
+
+            {needsPlaybackTip && (
+              <p className="ts-dl-codec-tip">
+                {t("downloader.resultCodecPlaybackTip", {
+                  codec: resultCodecLabel,
+                })}
               </p>
             )}
 

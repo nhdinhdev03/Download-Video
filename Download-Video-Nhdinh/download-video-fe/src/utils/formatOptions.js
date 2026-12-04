@@ -1,9 +1,21 @@
-const SUPPORTED_HEIGHTS = [2160, 1440, 1080, 720, 480, 360, 240, 144];
+const SUPPORTED_HEIGHTS = [4320, 2160, 1440, 1080, 720, 480, 360, 240, 144];
 
 function formatResTag(height) {
+  if (height === 4320) return "4320p (8K)";
   if (height === 2160) return "2160p (4K)";
   if (height === 1440) return "1440p (2K)";
   return `${height}p`;
+}
+
+export function formatCodecLabel(codec) {
+  if (!codec) return "";
+  const c = String(codec).toLowerCase();
+  if (c === "h264" || c.startsWith("avc")) return "H.264";
+  if (c === "hevc" || c === "h265" || c.startsWith("hev") || c.startsWith("hvc"))
+    return "HEVC";
+  if (c === "av1" || c.startsWith("av01")) return "AV1";
+  if (c === "vp9" || c.startsWith("vp09")) return "VP9";
+  return c.toUpperCase();
 }
 
 function buildVideoLabel({ height, fps, hasAudio, t, isBest = false }) {
@@ -33,8 +45,8 @@ export function buildFormatOptions(preview, t) {
   if (!preview) {
     return {
       options: [
-        { id: "best", label: t("downloader.formatAutoBest"), isAudio: false },
-        { id: "mp3", label: t("downloader.formatAudioOnly"), isAudio: true },
+        { id: "best", label: t("downloader.formatAutoBest"), isAudio: false, detail: null },
+        { id: "mp3", label: t("downloader.formatAudioOnly"), isAudio: true, detail: null },
       ],
       isSingleOption: false,
     };
@@ -42,6 +54,14 @@ export function buildFormatOptions(preview, t) {
 
   const hasAudio = preview.audioAvailable === true;
   const highFps = preview.fps && preview.fps >= 50 ? preview.fps : null;
+  const detailByHeight = new Map();
+  if (Array.isArray(preview.qualityDetails)) {
+    for (const d of preview.qualityDetails) {
+      if (d && typeof d.height === "number" && !detailByHeight.has(d.height)) {
+        detailByHeight.set(d.height, d);
+      }
+    }
+  }
 
   const uniqueHeights = [];
   if (Array.isArray(preview.qualities)) {
@@ -58,6 +78,8 @@ export function buildFormatOptions(preview, t) {
     (typeof preview.height === "number" && preview.height >= 144
       ? preview.height
       : null);
+  const topDetail = topHeight ? detailByHeight.get(topHeight) || null : null;
+  const topFps = topDetail?.fps && topDetail.fps >= 50 ? topDetail.fps : highFps;
 
   const options = [
     {
@@ -65,7 +87,7 @@ export function buildFormatOptions(preview, t) {
       label: topHeight
         ? buildVideoLabel({
             height: topHeight,
-            fps: highFps,
+            fps: topFps,
             hasAudio,
             t,
             isBest: preview.platform === "youtube",
@@ -74,14 +96,18 @@ export function buildFormatOptions(preview, t) {
         ? `${t("downloader.formatOriginalBest")} · ${t("downloader.formatWithAudio")}`
         : t("downloader.formatOriginalBest"),
       isAudio: false,
+      detail: topDetail,
     },
   ];
 
   for (const h of uniqueHeights.slice(1)) {
+    const detail = detailByHeight.get(h) || null;
+    const tierFps = detail?.fps && detail.fps >= 50 ? detail.fps : highFps;
     options.push({
       id: `${h}p`,
-      label: buildVideoLabel({ height: h, fps: highFps, hasAudio, t }),
+      label: buildVideoLabel({ height: h, fps: tierFps, hasAudio, t }),
       isAudio: false,
+      detail,
     });
   }
 
@@ -90,6 +116,7 @@ export function buildFormatOptions(preview, t) {
       id: "mp3",
       label: t("downloader.formatAudioOnly"),
       isAudio: true,
+      detail: null,
     });
   }
 

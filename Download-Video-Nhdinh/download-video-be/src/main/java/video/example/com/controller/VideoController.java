@@ -79,7 +79,10 @@ public class VideoController {
         return p == Platform.CAPCUT ? capCut.probe(clean) : ytDlp.probe(p, clean);
     }
 
-    public record DownloadTarget(Platform platform, String cleanUrl, Quality quality) {
+    public record DownloadTarget(Platform platform, String cleanUrl, Quality quality, boolean originalCodec) {
+        public DownloadTarget(Platform platform, String cleanUrl, Quality quality) {
+            this(platform, cleanUrl, quality, false);
+        }
     }
 
     @FunctionalInterface
@@ -202,7 +205,8 @@ public class VideoController {
 
         try {
             DownloadTarget target = targetResolver.resolve();
-            jobRef.set(jobs.submit(target.platform(), target.cleanUrl(), target.quality(), listener));
+            jobRef.set(jobs.submit(target.platform(), target.cleanUrl(), target.quality(),
+                    target.originalCodec(), listener));
         } catch (ApiException e) {
             listener.onError(e.getMessage());
         } catch (Exception e) {

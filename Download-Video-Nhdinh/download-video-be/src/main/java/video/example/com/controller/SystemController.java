@@ -63,6 +63,7 @@ public class SystemController {
         m.put("ytDlp", ytDlp.version());
         m.put("ffmpeg", ytDlp.ffmpegAvailable());
         m.put("h264Encoder", ytDlp.h264Encoder());
+        m.put("hevcEncoder", ytDlp.hevcEncoder());
         m.put("active", jobs.activeCount());
         m.put("queued", jobs.queuedCount());
         m.put("maxConcurrent", props.safeMaxConcurrent());
