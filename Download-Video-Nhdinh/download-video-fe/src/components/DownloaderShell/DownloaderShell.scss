@@ -84,12 +84,13 @@
   align-items: start;
 
   @media (max-width: 920px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 // Left: Flat 2D Precision Control Console
 .ts-dl-console {
+  min-width: 0;
   padding: clamp(18px, 2.8vw, 26px);
 }
 
@@ -127,25 +128,40 @@
   }
 }
 
-.ts-dl-label {
-  display: block;
+.ts-dl-label-row {
   margin-bottom: 9px;
+}
+
+.ts-dl-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--ts-mono);
   font-size: 12px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: var(--ts-text-2);
+}
+
+.ts-dl-step-pill {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--ts-accent-soft);
+  color: var(--ts-label);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 .ts-dl-input-wrap {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 6px 6px 14px;
+  padding: 6px 6px 6px 13px;
   border-radius: 13px;
   background: var(--ts-sunk);
-  border: 1px solid var(--ts-border-strong);
+  border: 1.5px solid var(--ts-border-strong);
   box-shadow: var(--ts-well-shadow);
   transition: border-color 0.16s var(--ts-ease),
     box-shadow 0.16s var(--ts-ease),
@@ -157,6 +173,11 @@
     box-shadow: 0 0 0 3px var(--ts-accent-soft);
   }
 
+  &.is-valid {
+    border-color: var(--ts-success);
+    background: var(--ts-surface);
+  }
+
   &.is-invalid {
     border-color: var(--ts-error);
     box-shadow: 0 0 0 3px var(--ts-error-bg);
@@ -165,7 +186,7 @@
   input {
     flex: 1;
     min-width: 0;
-    height: 40px;
+    height: 42px;
     border: 0;
     background: transparent;
     color: var(--ts-text);
@@ -177,6 +198,13 @@
       color: var(--ts-text-3);
     }
   }
+}
+
+.ts-dl-input-icon {
+  color: var(--ts-text-3);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
 }
 
 .ts-dl-clear {
@@ -197,10 +225,10 @@
 }
 
 .ts-dl-paste {
-  height: 36px;
-  padding: 0 12px;
+  height: 38px;
+  padding: 0 13px;
   border-radius: 9px;
-  border: 1px solid var(--ts-hair);
+  border: 1px solid var(--ts-border-strong);
   background: var(--ts-surface);
   color: var(--ts-text);
   font-family: var(--ts-sans);
@@ -211,19 +239,49 @@
   gap: 6px;
   cursor: pointer;
   flex-shrink: 0;
-  box-shadow: inset 0 1px 0 var(--ts-bevel-top);
+  box-shadow: inset 0 1px 0 var(--ts-bevel-top),
+    0 2px 4px -2px rgba(20, 19, 17, 0.14);
   transition: background-color 0.14s var(--ts-ease),
     border-color 0.14s var(--ts-ease);
 
   &:hover:not(:disabled) {
     background: var(--ts-surface-hover);
-    border-color: var(--ts-border-strong);
+    border-color: var(--ts-accent);
   }
 
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
   }
+}
+
+// Live Non-Blocking Input Feedback
+.ts-dl-live-ready {
+  margin: 10px 0 0;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: var(--ts-success-bg);
+  color: var(--ts-success);
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ts-dl-live-switch {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ts-warn-bg);
+  color: var(--ts-warn);
+  font-size: 13.5px;
+  font-weight: 500;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
 }
 
 .ts-dl-quality {
@@ -245,6 +303,11 @@
 
 .ts-dl-quality-tabs {
   max-width: 100%;
+
+  @media (max-width: 640px) {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
 }
 
 .ts-dl-actions {
@@ -253,20 +316,93 @@
   flex-wrap: wrap;
   gap: 10px;
 
-  @media (max-width: 480px) {
-    .ts-btn {
+  .ts-dl-primary-cta {
+    min-width: 164px;
+  }
+
+  @media (max-width: 520px) {
+    .ts-dl-primary-cta {
+      width: 100%;
+      min-height: 48px;
+      font-size: 15px;
+    }
+
+    .ts-dl-secondary-cta,
+    .ts-btn-ghost {
       flex: 1 1 calc(50% - 5px);
     }
   }
 }
 
+// Inline Live Preview Activity Card
+.ts-dl-activity {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: var(--ts-r-inner);
+  background: var(--ts-sunk);
+  border: 1px solid var(--ts-border-strong);
+  box-shadow: var(--ts-well-shadow);
+}
+
+.ts-dl-activity-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.ts-dl-activity-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  color: var(--ts-text);
+  min-width: 0;
+
+  strong,
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.ts-dl-activity-sub {
+  margin: 9px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ts-text-2);
+}
+
+.ts-live-pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ts-accent);
+  box-shadow: 0 0 0 3px var(--ts-accent-soft);
+  flex-shrink: 0;
+  animation: tsPulse 1.3s ease-in-out infinite;
+}
+
+@keyframes tsPulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+
 // Progress & Pipeline Stepper
 .ts-dl-progress {
-  margin-top: 20px;
+  margin-top: 18px;
   padding: 15px 16px;
   border-radius: var(--ts-r-inner);
   background: var(--ts-sunk);
-  border: 1px solid var(--ts-hair);
+  border: 1px solid var(--ts-border-strong);
   box-shadow: var(--ts-well-shadow);
 }
 
@@ -282,11 +418,29 @@
   strong {
     font-family: var(--ts-mono);
     color: var(--ts-text);
+    white-space: nowrap;
   }
 }
 
+.ts-dl-progress-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ts-dl-elapsed {
+  font-family: var(--ts-mono);
+  font-size: 11.5px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-hair);
+  color: var(--ts-text-2);
+}
+
 .ts-dl-bar {
-  height: 8px;
+  height: 9px;
   border-radius: 99px;
   background: var(--ts-hair);
   overflow: hidden;
@@ -301,6 +455,17 @@
     &.is-indeterminate {
       width: 38%;
       animation: tsIndeterminate 1.2s ease-in-out infinite;
+    }
+
+    &.is-active-processing {
+      background-image: linear-gradient(
+        110deg,
+        var(--ts-accent) 0%,
+        rgba(255, 255, 255, 0.36) 50%,
+        var(--ts-accent) 100%
+      );
+      background-size: 200% 100%;
+      animation: tsShimmer 1.3s linear infinite;
     }
   }
 }
@@ -342,9 +507,11 @@
 
     &.is-done {
       color: var(--ts-success);
+      font-weight: 600;
 
       .ts-dl-step-dot {
         background: var(--ts-success);
+        color: #ffffff;
       }
     }
   }
@@ -355,10 +522,12 @@
 }
 
 .ts-dl-step-dot {
-  width: 7px;
-  height: 7px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: var(--ts-border-strong);
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
 }
 
@@ -372,11 +541,18 @@
   color: var(--ts-text-2);
 }
 
-// Alerts
+.ts-dl-stage-hint {
+  margin: 9px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ts-text-2);
+}
+
+// Actionable Alerts
 .ts-dl-alert {
   margin-top: 16px;
-  padding: 12px 14px;
-  border-radius: 11px;
+  padding: 13px 15px;
+  border-radius: 12px;
   font-size: 14px;
   line-height: 1.5;
   display: flex;
@@ -392,6 +568,7 @@
 .ts-dl-alert-error {
   background: var(--ts-error-bg);
   color: var(--ts-error);
+  border: 1px solid rgba(185, 28, 28, 0.22);
 }
 
 .ts-dl-alert-success {
@@ -402,6 +579,23 @@
 .ts-dl-alert-body {
   display: flex;
   flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ts-dl-alert-title {
+  font-weight: 600;
+}
+
+.ts-dl-alert-hint {
+  font-size: 12.5px;
+  opacity: 0.88;
+}
+
+.ts-dl-alert-actions {
+  margin-top: 5px;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -415,9 +609,11 @@
   background: var(--ts-surface);
   color: var(--ts-text);
   border: 1px solid var(--ts-border-strong);
+  font-family: var(--ts-sans);
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
+  cursor: pointer;
   box-shadow: var(--ts-depth-1);
 
   &:hover {
@@ -425,17 +621,31 @@
   }
 }
 
-// Ready File Result Card
+// Unmistakable Completed Result Card
 .ts-dl-result {
-  margin-top: 18px;
-  padding: 16px;
-  border-radius: var(--ts-r-inner);
+  margin-top: 20px;
+  padding: 18px;
+  border-radius: var(--ts-r-card);
   background: var(--ts-surface);
-  border: 1px solid var(--ts-border-strong);
+  border: 1.5px solid var(--ts-success);
   box-shadow: var(--ts-depth-2);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 13px;
+}
+
+.ts-dl-result-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ts-dl-result-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .ts-dl-result-info {
@@ -445,15 +655,24 @@
   min-width: 0;
 }
 
+.ts-dl-result-thumb {
+  width: 56px;
+  height: 42px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--ts-hair);
+  flex-shrink: 0;
+}
+
 .ts-dl-result-icon {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
   background: var(--ts-success-bg);
   color: var(--ts-success);
   display: grid;
   place-items: center;
-  font-size: 17px;
+  font-size: 18px;
   flex-shrink: 0;
 }
 
@@ -477,19 +696,53 @@
   }
 }
 
+.ts-dl-result-hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ts-text-2);
+}
+
+.ts-dl-result-primary {
+  display: flex;
+}
+
+.ts-dl-save-cta {
+  width: 100%;
+  min-height: 48px;
+}
+
 .ts-dl-result-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+
+  @media (max-width: 480px) {
+    .ts-btn {
+      flex: 1 1 auto;
+    }
+  }
 }
 
-// Right Column: Sticky 3D Optical Monitor
+// Right Column: Sticky Restrained 3D Optical Monitor
 .ts-dl-monitor-col {
   min-width: 0;
 
   @media (min-width: 921px) {
     position: sticky;
     top: 84px;
+  }
+
+  @media (max-width: 920px) {
+    &.is-standby {
+      .ts-standby-viewport {
+        display: none;
+      }
+
+      .ts-standby-text {
+        margin-top: 0;
+      }
+    }
   }
 }
 
@@ -769,7 +1022,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ts-live-pulse,
   .ts-dl-bar span.is-indeterminate,
+  .ts-dl-bar span.is-active-processing,
   .ts-skel-box {
     animation: none;
   }

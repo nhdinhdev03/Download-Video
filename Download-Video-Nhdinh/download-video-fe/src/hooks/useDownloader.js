@@ -9,7 +9,10 @@ import {
   PLATFORM_LABELS,
 } from "../utils/validateUrl";
 
-export function useDownloader(platform) {
+const PREVIEW_TIMEOUT_MS = 45000;
+
+export function useDownloader(platform, options = {}) {
+  const { rule = "", onServerIssue } = options;
   const { search } = useLocation();
   const { t } = useI18n();
   const platformName = PLATFORM_LABELS[platform] || platform;
@@ -22,34 +25,44 @@ export function useDownloader(platform) {
   const [progress, setProgress] = useState(null);
   const [speed, setSpeed] = useState("");
   const [eta, setEta] = useState("");
+  const [elapsedSec, setElapsedSec] = useState(0);
   const [preview, setPreview] = useState(null);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
+  const [errorInfo, setErrorInfo] = useState(null);
   const [wrongPlatform, setWrongPlatform] = useState(null);
   const [notice, setNotice] = useState("");
   const [copied, setCopied] = useState(false);
 
   const requestRef = useRef(null);
+  const previewTimerRef = useRef(null);
   const streamRef = useRef(null);
   const inputRef = useRef(null);
   const copyTimerRef = useRef(null);
+  const startedAtRef = useRef(0);
   const tRef = useRef(t);
   tRef.current = t;
+  const onServerIssueRef = useRef(onServerIssue);
+  onServerIssueRef.current = onServerIssue;
 
   const busy = phase !== "idle";
 
-  const friendlyFetchError = useCallback((err, fallback) => {
-    const msg = err?.message || "";
-    if (
-      !msg ||
-      /failed to fetch|networkerror|load failed|fetch failed/i.test(msg)
-    ) {
-      return tRef.current("downloader.errors.network");
-    }
-    return msg || fallback;
-  }, []);
+  // Live elapsed timer while previewing or downloading so the UI never looks frozen
+  useEffect(() => {
+    if (!busy) return undefined;
+    startedAtRef.current = Date.now();
+    setElapsedSec(0);
+    const id = setInterval(() => {
+      setElapsedSec(Math.floor((Date.now() - startedAtRef.current) / 1000));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [busy]);
 
   const cancelActive = useCallback(() => {
+    if (previewTimerRef.current) {
+      clearTimeout(previewTimerRef.current);
+      previewTimerRef.current = null;
+    }
     requestRef.current?.abort();
     requestRef.current = null;
     streamRef.current?.close();
@@ -58,11 +71,12 @@ export function useDownloader(platform) {
 
   useEffect(() => {
     return () => {
+      cancelActive();
       if (copyTimerRef.current) {
         clearTimeout(copyTimerRef.current);
       }
     };
-  }, []);
+  }, [cancelActive]);
 
   const reset = useCallback(
     (nextUrl = "") => {
@@ -75,15 +89,24 @@ export function useDownloader(platform) {
       setProgress(null);
       setSpeed("");
       setEta("");
+      setElapsedSec(0);
       setPreview(null);
       setResult(null);
       setError("");
+      setErrorInfo(null);
       setWrongPlatform(null);
       setNotice("");
       setCopied(false);
     },
     [cancelActive]
   );
+
+  const clearResultOnly = useCallback(() => {
+    setResult(null);
+    setNotice("");
+    setError("");
+    setErrorInfo(null);
+  }, []);
 
   const cancelDownload = useCallback(() => {
     cancelActive();
@@ -93,21 +116,49 @@ export function useDownloader(platform) {
     setProgress(null);
     setSpeed("");
     setEta("");
+    setError("");
+    setErrorInfo(null);
     setNotice(tRef.current("downloader.notices.cancelled"));
   }, [cancelActive]);
 
   const validateForPlatform = useCallback(
-    (rawValue) => {
-      const cleaned = extractUrl(rawValue);
-      if (!cleaned) {
+    (rawValue, action = "download") => {
+      const trimmed = (rawValue || "").trim();
+      if (!trimmed) {
         setWrongPlatform(null);
-        setError(
-          tRef.current("downloader.errors.invalidUrl", {
-            platform: platformName,
-          })
-        );
+        const msg = tRef.current("downloader.errors.emptyUrl", {
+          platform: platformName,
+        });
+        setError(msg);
+        setErrorInfo({
+          kind: "empty",
+          hint: rule
+            ? tRef.current("downloader.errors.invalidUrlHint", { rule })
+            : "",
+          canRetry: false,
+          lastAction: action,
+        });
         return null;
       }
+
+      const cleaned = extractUrl(trimmed);
+      if (!cleaned) {
+        setWrongPlatform(null);
+        const msg = tRef.current("downloader.errors.invalidUrl", {
+          platform: platformName,
+        });
+        setError(msg);
+        setErrorInfo({
+          kind: "invalid",
+          hint: rule
+            ? tRef.current("downloader.errors.invalidUrlHint", { rule })
+            : "",
+          canRetry: false,
+          lastAction: action,
+        });
+        return null;
+      }
+
       if (!isValidPlatformUrl(platform, cleaned)) {
         const detected = detectPlatform(cleaned);
         if (detected && detected !== platform) {
@@ -123,6 +174,12 @@ export function useDownloader(platform) {
               expected: platformName,
             })
           );
+          setErrorInfo({
+            kind: "wrong_platform",
+            hint: "",
+            canRetry: false,
+            lastAction: action,
+          });
         } else {
           setWrongPlatform(null);
           setError(
@@ -130,13 +187,24 @@ export function useDownloader(platform) {
               platform: platformName,
             })
           );
+          setErrorInfo({
+            kind: "invalid",
+            hint: rule
+              ? tRef.current("downloader.errors.invalidUrlHint", { rule })
+              : "",
+            canRetry: false,
+            lastAction: action,
+          });
         }
         return null;
       }
+
       setWrongPlatform(null);
+      setError("");
+      setErrorInfo(null);
       return cleaned;
     },
-    [platform, platformName]
+    [platform, platformName, rule]
   );
 
   const loadPreview = useCallback(
@@ -144,14 +212,21 @@ export function useDownloader(platform) {
       const cleaned = extractUrl(rawValue);
       reset(cleaned || (rawValue || "").trim());
 
-      const validUrl = validateForPlatform(rawValue);
+      const validUrl = validateForPlatform(rawValue, "preview");
       if (!validUrl) {
+        inputRef.current?.focus();
         return;
       }
 
       const controller = new AbortController();
+      let timedOut = false;
       requestRef.current = controller;
       setPhase("preview");
+
+      previewTimerRef.current = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, PREVIEW_TIMEOUT_MS);
 
       try {
         const res = await fetch(`${API_BASE}/${platform}/preview`, {
@@ -162,9 +237,11 @@ export function useDownloader(platform) {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          throw new Error(
+          const err = new Error(
             data.error || tRef.current("downloader.errors.previewFallback")
           );
+          err.isServerError = true;
+          throw err;
         }
         if (!controller.signal.aborted) {
           const thumbProxy = data.thumbnail
@@ -187,28 +264,59 @@ export function useDownloader(platform) {
           setQuality("best");
         }
       } catch (err) {
-        if (!controller.signal.aborted) {
-          setError(
-            friendlyFetchError(
-              err,
-              tRef.current("downloader.errors.previewDefault")
-            )
-          );
+        if (timedOut) {
+          setError(tRef.current("downloader.errors.timeout"));
+          setErrorInfo({
+            kind: "timeout",
+            hint: tRef.current("downloader.errors.serverHint"),
+            canRetry: true,
+            lastAction: "preview",
+          });
+        } else if (!controller.signal.aborted) {
+          const msg = err?.message || "";
+          const isNetwork =
+            !err?.isServerError &&
+            (!msg ||
+              /failed to fetch|networkerror|load failed|fetch failed/i.test(
+                msg
+              ));
+          if (isNetwork) {
+            onServerIssueRef.current?.();
+            setError(tRef.current("downloader.errors.network"));
+            setErrorInfo({
+              kind: "network",
+              hint: tRef.current("downloader.errors.networkHint"),
+              canRetry: true,
+              lastAction: "preview",
+            });
+          } else {
+            setError(msg || tRef.current("downloader.errors.previewDefault"));
+            setErrorInfo({
+              kind: "server",
+              hint: tRef.current("downloader.errors.serverHint"),
+              canRetry: true,
+              lastAction: "preview",
+            });
+          }
         }
       } finally {
+        if (previewTimerRef.current) {
+          clearTimeout(previewTimerRef.current);
+          previewTimerRef.current = null;
+        }
         if (requestRef.current === controller) {
           requestRef.current = null;
           setPhase("idle");
         }
       }
     },
-    [platform, platformName, reset, validateForPlatform, friendlyFetchError]
+    [platform, platformName, reset, validateForPlatform]
   );
 
   const download = useCallback(
     (overrideQuality) => {
       const targetQuality = overrideQuality || quality || "best";
-      const validUrl = validateForPlatform(url);
+      const validUrl = validateForPlatform(url, "download");
       if (!validUrl) {
         inputRef.current?.focus();
         return;
@@ -216,6 +324,7 @@ export function useDownloader(platform) {
       if (streamRef.current) return;
 
       setError("");
+      setErrorInfo(null);
       setWrongPlatform(null);
       setNotice("");
       setResult(null);
@@ -274,6 +383,10 @@ export function useDownloader(platform) {
             if (msg.speed) setSpeed(msg.speed);
             if (msg.eta) setEta(msg.eta);
           } else if (msg.type === "done") {
+            const durationSec = Math.max(
+              1,
+              Math.round((Date.now() - startedAtRef.current) / 1000)
+            );
             setProgress(100);
             setStage("done");
             setStageLabel(tRef.current("downloader.stages.done"));
@@ -282,7 +395,13 @@ export function useDownloader(platform) {
               ? msg.downloadUrl
               : `${API_ORIGIN}${msg.downloadUrl}`;
             const fileName = msg.filename || `${platform}-video.mp4`;
-            setResult({ href, file: fileName, size: msg.size ?? null });
+            setResult({
+              href,
+              file: fileName,
+              size: msg.size ?? null,
+              quality: targetQuality,
+              elapsedSec: durationSec,
+            });
 
             const anchor = document.createElement("a");
             anchor.href = href;
@@ -299,6 +418,12 @@ export function useDownloader(platform) {
             setError(
               msg.message || tRef.current("downloader.errors.serverFallback")
             );
+            setErrorInfo({
+              kind: "server",
+              hint: tRef.current("downloader.errors.serverHint"),
+              canRetry: true,
+              lastAction: "download",
+            });
           }
         };
 
@@ -306,16 +431,37 @@ export function useDownloader(platform) {
           if (streamRef.current !== source || finished) return;
           closeStream();
           setStage("");
+          onServerIssueRef.current?.();
           setError(tRef.current("downloader.errors.streamLost"));
+          setErrorInfo({
+            kind: "network",
+            hint: tRef.current("downloader.errors.networkHint"),
+            canRetry: true,
+            lastAction: "download",
+          });
         };
       } catch {
         closeStream();
         setStage("");
         setError(tRef.current("downloader.errors.streamOpenFailed"));
+        setErrorInfo({
+          kind: "network",
+          hint: tRef.current("downloader.errors.networkHint"),
+          canRetry: true,
+          lastAction: "download",
+        });
       }
     },
     [platform, quality, url, validateForPlatform]
   );
+
+  const retryLastAction = useCallback(() => {
+    if (errorInfo?.lastAction === "preview") {
+      loadPreview(url);
+    } else {
+      download();
+    }
+  }, [errorInfo, loadPreview, download, url]);
 
   // Auto-handle ?url=... passed from Home quick-paste bar or cross-platform redirect
   useEffect(() => {
@@ -335,9 +481,21 @@ export function useDownloader(platform) {
         reset(extractUrl(text) || text);
       } else {
         setError(tRef.current("downloader.errors.clipboardEmpty"));
+        setErrorInfo({
+          kind: "empty",
+          hint: "",
+          canRetry: false,
+          lastAction: "download",
+        });
       }
     } catch {
       setError(tRef.current("downloader.errors.clipboardDenied"));
+      setErrorInfo({
+        kind: "empty",
+        hint: "",
+        canRetry: false,
+        lastAction: "download",
+      });
     }
     inputRef.current?.focus();
   }, [reset]);
@@ -348,6 +506,7 @@ export function useDownloader(platform) {
     try {
       await navigator.clipboard.writeText(toCopy);
       setError("");
+      setErrorInfo(null);
       setCopied(true);
       setNotice(tRef.current("downloader.notices.copied"));
       if (copyTimerRef.current) {
@@ -373,17 +532,21 @@ export function useDownloader(platform) {
     progress,
     speed,
     eta,
+    elapsedSec,
     preview,
     result,
     error,
+    errorInfo,
     wrongPlatform,
     notice,
     copied,
     inputRef,
     reset,
+    clearResultOnly,
     loadPreview,
     download,
     cancelDownload,
+    retryLastAction,
     paste,
     copy,
   };

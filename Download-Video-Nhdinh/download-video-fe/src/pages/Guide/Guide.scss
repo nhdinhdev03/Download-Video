@@ -270,6 +270,13 @@
 // Step 3 Quality Demo
 .ts-quality-demo {
   margin-top: 16px;
+
+  @media (max-width: 640px) {
+    .ts-tabs {
+      flex-wrap: wrap;
+      overflow-x: visible;
+    }
+  }
 }
 
 .ts-quality-note {

@@ -1,17 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   FaArrowRight,
   FaCheck,
+  FaCheckCircle,
   FaClock,
   FaDownload,
   FaExclamationCircle,
   FaEye,
   FaFileVideo,
   FaHdd,
+  FaLink,
   FaMusic,
   FaPaste,
   FaRedo,
   FaRegCopy,
+  FaSlidersH,
   FaSpinner,
   FaStopCircle,
   FaSyncAlt,
@@ -21,7 +24,14 @@ import {
 import { Link, NavLink } from "react-router-dom";
 import { PLATFORMS_LIST } from "../../config/platforms";
 import { useI18n } from "../../i18n/I18nContext";
-import { formatDuration, formatFileSize } from "../../utils/validateUrl";
+import {
+  detectPlatform,
+  extractUrl,
+  formatDuration,
+  formatFileSize,
+  isValidPlatformUrl,
+  PLATFORM_LABELS,
+} from "../../utils/validateUrl";
 import SpatialSurface from "../SpatialSurface/SpatialSurface";
 import "./DownloaderShell.scss";
 
@@ -41,6 +51,13 @@ function getPipelineStepIndex(stage) {
     default:
       return 0;
   }
+}
+
+function formatElapsed(seconds) {
+  const safe = Math.max(0, Math.floor(seconds || 0));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
 }
 
 export default function DownloaderShell({
@@ -67,7 +84,9 @@ export default function DownloaderShell({
   progress,
   speed,
   eta,
+  elapsedSec = 0,
   error,
+  errorInfo,
   wrongPlatform,
   notice,
   result,
@@ -79,21 +98,53 @@ export default function DownloaderShell({
   onDownload,
   onCancelDownload,
   onPreview,
+  onRetry,
+  onClearResultOnly,
   onReset,
   onCopy,
 }) {
   const { t } = useI18n();
   const [thumbFailed, setThumbFailed] = useState(false);
+  const resultRef = useRef(null);
+  const qualityGroupRef = useRef(null);
 
   useEffect(() => {
     setThumbFailed(false);
   }, [preview?.image]);
+
+  // Smoothly scroll completed result card into view so mobile & desktop users see it immediately
+  useEffect(() => {
+    if (result && typeof resultRef.current?.scrollIntoView === "function") {
+      resultRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    }
+  }, [result]);
 
   const isDownloading = phase === "download";
   const isPreviewing = phase === "preview";
   const roundedProgress =
     progress !== null && Number.isFinite(progress)
       ? Math.max(0, Math.min(100, Math.round(progress)))
+      : null;
+
+  // Live non-blocking URL check while typing/pasting
+  const cleanedUrl = extractUrl(url);
+  const liveValid = Boolean(
+    cleanedUrl && isValidPlatformUrl(platformId, cleanedUrl)
+  );
+  const liveDetected =
+    !liveValid && cleanedUrl ? detectPlatform(cleanedUrl) : null;
+  const liveWrongPlatform =
+    liveDetected && liveDetected !== platformId
+      ? {
+          id: liveDetected,
+          name: PLATFORM_LABELS[liveDetected] || liveDetected,
+          route: `/download/${liveDetected}?url=${encodeURIComponent(
+            cleanedUrl
+          )}`,
+        }
       : null;
 
   const highFps = preview?.fps && preview.fps >= 50 ? preview.fps : null;
@@ -133,6 +184,19 @@ export default function DownloaderShell({
     t("downloader.stepDone"),
   ];
   const activeStepIdx = getPipelineStepIndex(stage);
+  const isPostProcessingStage =
+    stage === "cleaning" || stage === "processing" || stage === "transcoding";
+
+  let stageReassurance = "";
+  if (stage === "cleaning") {
+    stageReassurance = t("downloader.stageHintCleaning");
+  } else if (stage === "transcoding") {
+    stageReassurance = t("downloader.stageHintTranscoding");
+  } else if (stage === "processing") {
+    stageReassurance = t("downloader.stageHintProcessing");
+  } else if (elapsedSec >= 12) {
+    stageReassurance = t("downloader.stageHintSlow");
+  }
 
   const healthStatus = serverHealth?.status || "online";
   const hwEncoder = serverHealth?.info?.h264Encoder;
@@ -225,16 +289,29 @@ export default function DownloaderShell({
             noValidate
             onSubmit={(event) => {
               event.preventDefault();
-              if (!busy) onPreview();
+              if (!busy) onDownload();
             }}
           >
-            <label htmlFor="ts-dl-url" className="ts-dl-label">
-              {t("downloader.urlLabel", { platform: platformName })}
-            </label>
+            <div className="ts-dl-label-row">
+              <label htmlFor="ts-dl-url" className="ts-dl-label">
+                <span className="ts-dl-step-pill">
+                  {t("downloader.urlStepBadge")}
+                </span>
+                <span>
+                  {t("downloader.urlLabel", { platform: platformName })}
+                </span>
+              </label>
+            </div>
 
             <div
-              className={"ts-dl-input-wrap" + (error ? " is-invalid" : "")}
+              className={
+                "ts-dl-input-wrap" +
+                (error ? " is-invalid" : liveValid ? " is-valid" : "")
+              }
             >
+              <span className="ts-dl-input-icon" aria-hidden="true">
+                <FaLink size={13} />
+              </span>
               <input
                 id="ts-dl-url"
                 ref={inputRef}
@@ -269,9 +346,40 @@ export default function DownloaderShell({
               </button>
             </div>
 
+            {/* Live Non-Blocking Input Feedback (Only when idle and no error/result) */}
+            {!error && !busy && !result && liveValid && (
+              <p className="ts-dl-live-ready">
+                <FaCheckCircle size={12} aria-hidden="true" />
+                <span>
+                  {t("downloader.pasteHintReady", { platform: platformName })}
+                </span>
+              </p>
+            )}
+
+            {!error && !busy && !result && liveWrongPlatform && (
+              <div className="ts-dl-live-switch">
+                <span>
+                  {t("downloader.liveWrongPlatform", {
+                    detected: liveWrongPlatform.name,
+                  })}
+                </span>
+                <Link
+                  to={liveWrongPlatform.route}
+                  className="ts-dl-switch-btn"
+                >
+                  <span>
+                    {t("downloader.switchPlatformCta", {
+                      platform: liveWrongPlatform.name,
+                    })}
+                  </span>
+                  <FaArrowRight size={11} aria-hidden="true" />
+                </Link>
+              </div>
+            )}
+
             {/* Quality Selector */}
             {onQualityChange && (
-              <div className="ts-dl-quality">
+              <div className="ts-dl-quality" ref={qualityGroupRef}>
                 <span className="ts-dl-quality-label">
                   {t("downloader.qualityLabel")}
                 </span>
@@ -300,12 +408,12 @@ export default function DownloaderShell({
               </div>
             )}
 
+            {/* Clear Primary vs Secondary Actions */}
             <div className="ts-dl-actions">
               <button
-                type="button"
-                className="ts-btn ts-btn-lg ts-btn-accent"
+                type="submit"
+                className="ts-btn ts-btn-lg ts-btn-accent ts-dl-primary-cta"
                 disabled={busy}
-                onClick={() => onDownload()}
               >
                 {isDownloading ? (
                   <FaSpinner className="ts-spin" aria-hidden="true" />
@@ -320,9 +428,10 @@ export default function DownloaderShell({
               </button>
 
               <button
-                type="submit"
-                className="ts-btn ts-btn-lg ts-btn-dark"
+                type="button"
+                className="ts-btn ts-btn-lg ts-btn-light ts-dl-secondary-cta"
                 disabled={busy}
+                onClick={onPreview}
               >
                 {isPreviewing ? (
                   <FaSpinner className="ts-spin" aria-hidden="true" />
@@ -336,7 +445,7 @@ export default function DownloaderShell({
                 </span>
               </button>
 
-              {isDownloading && onCancelDownload && (
+              {(isDownloading || isPreviewing) && onCancelDownload && (
                 <button
                   type="button"
                   className="ts-btn ts-btn-lg ts-btn-ghost"
@@ -347,11 +456,10 @@ export default function DownloaderShell({
                 </button>
               )}
 
-              {!isDownloading && (preview || result) && (
+              {!busy && (preview || result) && (
                 <button
                   type="button"
                   className="ts-btn ts-btn-lg ts-btn-ghost"
-                  disabled={busy}
                   onClick={onReset}
                 >
                   <FaRedo size={13} aria-hidden="true" />
@@ -361,16 +469,53 @@ export default function DownloaderShell({
             </div>
           </form>
 
-          {/* Realtime Progress Bar & Pipeline Stepper */}
+          {/* Inline Live Preview Activity Card (visible above fold on desktop & mobile) */}
+          {isPreviewing && (
+            <div className="ts-dl-activity" role="status" aria-live="polite">
+              <div className="ts-dl-activity-head">
+                <div className="ts-dl-activity-title">
+                  <span className="ts-live-pulse" aria-hidden="true" />
+                  <strong>
+                    {t("downloader.previewBusyTitle", {
+                      platform: platformName,
+                    })}
+                  </strong>
+                </div>
+                <span className="ts-chip">
+                  {t("downloader.elapsedLabel", {
+                    time: formatElapsed(elapsedSec),
+                  })}
+                </span>
+              </div>
+              <div className="ts-dl-bar" aria-hidden="true">
+                <span className="is-indeterminate" />
+              </div>
+              <p className="ts-dl-activity-sub">
+                {elapsedSec >= 12
+                  ? t("downloader.stageHintSlow")
+                  : t("downloader.previewBusySub")}
+              </p>
+            </div>
+          )}
+
+          {/* Realtime SSE Progress Bar & Pipeline Stepper */}
           {isDownloading && (
             <div className="ts-dl-progress" role="status" aria-live="polite">
               <div className="ts-dl-progress-head">
-                <span>{stageLabel || t("downloader.preparingFallback")}</span>
-                <strong>
-                  {roundedProgress !== null && roundedProgress > 0
-                    ? `${roundedProgress}%`
-                    : t("downloader.connecting")}
-                </strong>
+                <div className="ts-dl-activity-title">
+                  <span className="ts-live-pulse" aria-hidden="true" />
+                  <span>{stageLabel || t("downloader.preparingFallback")}</span>
+                </div>
+                <div className="ts-dl-progress-right">
+                  <span className="ts-dl-elapsed">
+                    {formatElapsed(elapsedSec)}
+                  </span>
+                  <strong>
+                    {roundedProgress !== null && roundedProgress > 0
+                      ? `${roundedProgress}%`
+                      : t("downloader.connecting")}
+                  </strong>
+                </div>
               </div>
               <div
                 className="ts-dl-bar"
@@ -382,9 +527,10 @@ export default function DownloaderShell({
               >
                 <span
                   className={
-                    roundedProgress === null || roundedProgress === 0
+                    (roundedProgress === null || roundedProgress === 0
                       ? "is-indeterminate"
-                      : ""
+                      : "") +
+                    (isPostProcessingStage ? " is-active-processing" : "")
                   }
                   style={
                     roundedProgress !== null && roundedProgress > 0
@@ -408,7 +554,9 @@ export default function DownloaderShell({
                         : ""
                     }
                   >
-                    <span className="ts-dl-step-dot" aria-hidden="true" />
+                    <span className="ts-dl-step-dot" aria-hidden="true">
+                      {idx < activeStepIdx && <FaCheck size={7} />}
+                    </span>
                     <span>{label}</span>
                   </li>
                 ))}
@@ -421,32 +569,70 @@ export default function DownloaderShell({
                   {eta && <span>{t("downloader.etaLabel", { eta })}</span>}
                 </div>
               )}
+              {stageReassurance && (
+                <p className="ts-dl-stage-hint">{stageReassurance}</p>
+              )}
             </div>
           )}
 
-          {/* Error Alert (with optional 1-click cross-platform switch) */}
+          {/* Clear, Actionable Error Card */}
           {error && (
             <div className="ts-dl-alert ts-dl-alert-error" role="alert">
               <FaExclamationCircle aria-hidden="true" />
               <div className="ts-dl-alert-body">
-                <span>{error}</span>
-                {wrongPlatform && (
-                  <Link to={wrongPlatform.route} className="ts-dl-switch-btn">
-                    <span>
-                      {t("downloader.switchPlatformCta", {
-                        platform: wrongPlatform.name,
-                      })}
-                    </span>
-                    <FaArrowRight size={11} aria-hidden="true" />
-                  </Link>
+                <strong className="ts-dl-alert-title">{error}</strong>
+                {errorInfo?.hint && (
+                  <span className="ts-dl-alert-hint">{errorInfo.hint}</span>
                 )}
+                <div className="ts-dl-alert-actions">
+                  {wrongPlatform && (
+                    <Link to={wrongPlatform.route} className="ts-dl-switch-btn">
+                      <span>
+                        {t("downloader.switchPlatformCta", {
+                          platform: wrongPlatform.name,
+                        })}
+                      </span>
+                      <FaArrowRight size={11} aria-hidden="true" />
+                    </Link>
+                  )}
+                  {errorInfo?.canRetry && onRetry && (
+                    <button
+                      type="button"
+                      className="ts-dl-switch-btn"
+                      onClick={onRetry}
+                    >
+                      <FaSyncAlt size={11} aria-hidden="true" />
+                      <span>{t("downloader.retryAction")}</span>
+                    </button>
+                  )}
+                  {errorInfo?.kind === "empty" && (
+                    <button
+                      type="button"
+                      className="ts-dl-switch-btn"
+                      onClick={onPaste}
+                    >
+                      <FaPaste size={11} aria-hidden="true" />
+                      <span>{t("downloader.paste")}</span>
+                    </button>
+                  )}
+                  {errorInfo?.kind === "invalid" && url && (
+                    <button
+                      type="button"
+                      className="ts-dl-switch-btn"
+                      onClick={onClear}
+                    >
+                      <FaTimes size={11} aria-hidden="true" />
+                      <span>{t("downloader.clearUrl")}</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           )}
 
-          {/* Success / Status Notice */}
+          {/* Status Notice (shown for cancel / copy; hidden when Result Card is already visible) */}
           <div role="status" aria-live="polite">
-            {notice && (
+            {notice && !result && (
               <div className="ts-dl-alert ts-dl-alert-success">
                 <FaCheck aria-hidden="true" />
                 <span>{notice}</span>
@@ -454,13 +640,50 @@ export default function DownloaderShell({
             )}
           </div>
 
-          {/* Ready File Download Card */}
+          {/* Unmistakable Completed Result Card */}
           {result && (
-            <div className="ts-dl-result">
-              <div className="ts-dl-result-info">
-                <span className="ts-dl-result-icon" aria-hidden="true">
-                  <FaFileVideo />
+            <div
+              ref={resultRef}
+              className="ts-dl-result ts-fade-up"
+              role="region"
+              aria-label={t("downloader.resultBadge")}
+            >
+              <div className="ts-dl-result-top">
+                <span className="ts-chip ts-chip-success">
+                  <FaCheckCircle size={11} aria-hidden="true" />
+                  {t("downloader.resultBadge")}
                 </span>
+                <div className="ts-dl-result-badges">
+                  {result.quality && (
+                    <span className="ts-chip">
+                      {result.quality === "best"
+                        ? t("downloader.qualityBest")
+                        : result.quality.toUpperCase()}
+                    </span>
+                  )}
+                  {result.elapsedSec > 0 && (
+                    <span className="ts-chip">
+                      {t("downloader.resultDuration", {
+                        time: formatElapsed(result.elapsedSec),
+                      })}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="ts-dl-result-info">
+                {showThumb ? (
+                  <img
+                    src={preview.image}
+                    alt=""
+                    className="ts-dl-result-thumb"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <span className="ts-dl-result-icon" aria-hidden="true">
+                    <FaFileVideo />
+                  </span>
+                )}
                 <div className="ts-dl-result-text">
                   <strong title={result.file}>{result.file}</strong>
                   <span>
@@ -469,9 +692,14 @@ export default function DownloaderShell({
                   </span>
                 </div>
               </div>
-              <div className="ts-dl-result-actions">
+
+              <p className="ts-dl-result-hint">
+                {t("downloader.resultSaveHint")}
+              </p>
+
+              <div className="ts-dl-result-primary">
                 <a
-                  className="ts-btn ts-btn-dark"
+                  className="ts-btn ts-btn-lg ts-btn-success ts-dl-save-cta"
                   href={result.href}
                   download={result.file || undefined}
                   rel="noreferrer"
@@ -482,26 +710,72 @@ export default function DownloaderShell({
                     {resultSizeStr ? ` (${resultSizeStr})` : ""} ↗
                   </span>
                 </a>
+              </div>
+
+              <div className="ts-dl-result-actions">
                 <button
                   type="button"
-                  className="ts-btn ts-btn-ghost"
+                  className="ts-btn ts-btn-light"
                   onClick={onReset}
                 >
                   <FaRedo size={12} aria-hidden="true" />
                   <span>{t("downloader.downloadAnother")}</span>
                 </button>
+                {onClearResultOnly && (
+                  <button
+                    type="button"
+                    className="ts-btn ts-btn-ghost"
+                    onClick={() => {
+                      onClearResultOnly();
+                      if (
+                        typeof qualityGroupRef.current?.scrollIntoView ===
+                        "function"
+                      ) {
+                        qualityGroupRef.current.scrollIntoView({
+                          behavior: "smooth",
+                          block: "nearest",
+                        });
+                      }
+                    }}
+                  >
+                    <FaSlidersH size={12} aria-hidden="true" />
+                    <span>{t("downloader.pickOtherQuality")}</span>
+                  </button>
+                )}
+                {onCopy && (
+                  <button
+                    type="button"
+                    className="ts-btn ts-btn-ghost"
+                    onClick={onCopy}
+                  >
+                    {copied ? (
+                      <FaCheck size={12} aria-hidden="true" />
+                    ) : (
+                      <FaRegCopy size={12} aria-hidden="true" />
+                    )}
+                    <span>
+                      {copied
+                        ? t("downloader.copied")
+                        : t("downloader.copyLink")}
+                    </span>
+                  </button>
+                )}
               </div>
             </div>
           )}
         </section>
 
-        {/* Right Column: 3D Optical Preview / Standby Monitor */}
+        {/* Right Column: Restrained 3D Optical Preview / Standby Monitor */}
         <aside
-          className="ts-dl-monitor-col"
+          className={
+            "ts-dl-monitor-col" +
+            (!preview && !isPreviewing ? " is-standby" : "")
+          }
           aria-label={t("downloader.monitorAria")}
         >
           <SpatialSurface
-            maxTilt={3.5}
+            maxTilt={2.5}
+            disabled={busy}
             glare
             className="ts-surface ts-dl-monitor"
           >

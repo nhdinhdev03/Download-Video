@@ -278,6 +278,27 @@ const vi = {
     supportedFormats: "Định dạng hỗ trợ",
     quickTipLabel: "Mẹo nhanh:",
     viewDetailedGuide: "Xem hướng dẫn chi tiết",
+    urlStepBadge: "Bước 1",
+    pasteHintReady: "Link {platform} hợp lệ — sẵn sàng tải hoặc xem trước.",
+    liveWrongPlatform: "Đây là link {detected} — bấm để chuyển sang đúng trình tải.",
+    elapsedLabel: "Đã chạy {time}",
+    previewBusyTitle: "Đang phân tích liên kết {platform}…",
+    previewBusySub:
+      "Đang đọc tiêu đề, ảnh thu nhỏ, độ phân giải và FPS từ máy chủ.",
+    stageHintCleaning:
+      "Đang phân tích khung hình và xóa logo CapCut… thường mất vài giây.",
+    stageHintTranscoding:
+      "Đang tối ưu video sang chuẩn H.264 phát mượt mọi thiết bị…",
+    stageHintProcessing:
+      "Đang ghép luồng hình ảnh và âm thanh thành tệp MP4 hoàn chỉnh…",
+    stageHintSlow:
+      "Video chất lượng cao hoặc dung lượng lớn có thể cần thêm vài giây — hệ thống vẫn đang xử lý.",
+    resultBadge: "Tải thành công",
+    resultDuration: "Hoàn tất trong {time}",
+    resultSaveHint:
+      "Nếu trình duyệt chưa tự tải xuống, hãy bấm nút bên dưới để lưu tệp về máy.",
+    pickOtherQuality: "Đổi chất lượng",
+    retryAction: "Thử lại",
     stages: {
       queued: "Đang xếp hàng xử lý…",
       fetching: "Đang kết nối tới nền tảng…",
@@ -289,6 +310,15 @@ const vi = {
       fallback: "Đang xử lý video…",
     },
     errors: {
+      emptyUrl:
+        "Bạn chưa dán liên kết. Hãy sao chép link video {platform} rồi bấm nút Dán.",
+      invalidUrlHint: "Định dạng hỗ trợ: {rule}",
+      timeout:
+        "Máy chủ phản hồi quá lâu. Nền tảng nguồn có thể đang chậm — hãy thử lại.",
+      networkHint:
+        "Kiểm tra backend (cổng 8081) hoặc kết nối mạng của bạn rồi bấm Thử lại.",
+      serverHint:
+        "Hãy đảm bảo video ở chế độ Công khai, chưa bị xóa, hoặc thử chọn chất lượng thấp hơn.",
       network:
         "Không kết nối được tới máy chủ. Hãy kiểm tra backend đang chạy và thử lại.",
       invalidUrl: "Hãy nhập đúng liên kết video từ {platform}.",

@@ -8,8 +8,11 @@ export default function PlatformDownloader({ platformId }) {
   const meta = PLATFORM_MAP[platformId];
   const { dict } = useI18n();
   const loc = dict.platforms?.[platformId] || {};
-  const dl = useDownloader(platformId);
   const serverHealth = useServerHealth();
+  const dl = useDownloader(platformId, {
+    rule: meta.rule,
+    onServerIssue: serverHealth.retry,
+  });
 
   return (
     <DownloaderShell
@@ -36,7 +39,9 @@ export default function PlatformDownloader({ platformId }) {
       progress={dl.progress}
       speed={dl.speed}
       eta={dl.eta}
+      elapsedSec={dl.elapsedSec}
       error={dl.error}
+      errorInfo={dl.errorInfo}
       wrongPlatform={dl.wrongPlatform}
       notice={dl.notice}
       result={dl.result}
@@ -51,6 +56,8 @@ export default function PlatformDownloader({ platformId }) {
       onDownload={dl.download}
       onCancelDownload={dl.cancelDownload}
       onPreview={() => dl.loadPreview(dl.url)}
+      onRetry={dl.retryLastAction}
+      onClearResultOnly={dl.clearResultOnly}
       onReset={() => {
         dl.reset("");
         dl.inputRef.current?.focus();
