@@ -65,7 +65,7 @@
 
 .ts-nav {
   pointer-events: auto;
-  width: min(860px, calc(100% - 24px));
+  width: min(880px, calc(100% - 24px));
   height: 52px;
   margin-inline: auto;
   padding: 0 7px 0 14px;
@@ -147,7 +147,7 @@
     }
   }
 
-  @media (max-width: 760px) {
+  @media (max-width: 820px) {
     display: none;
   }
 }
@@ -211,7 +211,7 @@
 .ts-menu-btn {
   display: none;
 
-  @media (max-width: 760px) {
+  @media (max-width: 820px) {
     display: grid;
   }
 }
@@ -371,7 +371,7 @@
   backdrop-filter: blur(4px);
   pointer-events: auto;
 
-  @media (min-width: 761px) {
+  @media (min-width: 821px) {
     display: none;
   }
 }
@@ -397,7 +397,7 @@
       0 24px 48px -16px rgba(17, 19, 34, 0.25);
   }
 
-  @media (min-width: 761px) {
+  @media (min-width: 821px) {
     display: none;
   }
 }

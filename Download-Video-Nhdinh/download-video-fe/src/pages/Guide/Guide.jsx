@@ -1,15 +1,12 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   FaArrowRight,
   FaCheck,
-  FaCut,
   FaExclamationTriangle,
-  FaFacebook,
-  FaInstagram,
   FaRegCopy,
-  FaTiktok,
 } from "react-icons/fa";
 import { Link } from "react-router-dom";
+import { PLATFORMS_LIST } from "../../config/platforms";
 import "./Guide.scss";
 
 const TOC_ITEMS = [
@@ -20,65 +17,88 @@ const TOC_ITEMS = [
   { id: "luu-y", label: "Lưu ý & bản quyền" },
 ];
 
-const SAMPLE_LINK = "https://www.tiktok.com/@creator/video/7392018472910293";
-
 const QUALITIES = [
-  { id: "sd", label: "360p · Nhẹ", note: "Tiết kiệm dung lượng cho mạng yếu" },
-  { id: "hd", label: "720p HD", note: "Cân bằng giữa độ nét và tốc độ tải" },
+  {
+    id: "best",
+    label: "Tốt nhất · 4K/120fps",
+    note: "Tự động chọn độ phân giải và FPS cao nhất từ nguồn, chuyển mã H.264 mượt mọi thiết bị.",
+  },
   {
     id: "fhd",
     label: "1080p Full HD",
-    note: "Chất lượng gốc sắc nét nhất từ nền tảng",
-  },
-];
-
-const SUPPORTED = [
-  {
-    name: "TikTok",
-    slug: "tiktok",
-    Icon: FaTiktok,
-    rule: "tiktok.com · vm.tiktok.com",
-    desc: "Video ngắn công khai, hỗ trợ xem trước trực tiếp.",
+    note: "Sắc nét, cân đối dung lượng, giữ nguyên tốc độ khung hình gốc.",
   },
   {
-    name: "Facebook",
-    slug: "facebook",
-    Icon: FaFacebook,
-    rule: "facebook.com/watch · fb.watch",
-    desc: "Video Watch, Reels và bài đăng công khai.",
+    id: "hd",
+    label: "720p HD",
+    note: "Tải nhanh và nhẹ bộ nhớ hơn cho điện thoại hoặc mạng di động.",
   },
   {
-    name: "Instagram",
-    slug: "instagram",
-    Icon: FaInstagram,
-    rule: "instagram.com/reel/ · /p/",
-    desc: "Instagram Reels & bài đăng video công khai chất lượng cao.",
-  },
-  {
-    name: "CapCut",
-    slug: "capcut",
-    Icon: FaCut,
-    rule: "capcut.com/tv2/ · /template-detail/",
-    desc: "Tải video mẫu CapCut gốc sạch không dính logo / watermark.",
+    id: "mp3",
+    label: "MP3 âm thanh",
+    note: "Tách riêng nhạc nền / âm thanh chất lượng cao định dạng MP3.",
   },
 ];
 
 export default function Guide() {
+  const [samplePlatform, setSamplePlatform] = useState("tiktok");
   const [copied, setCopied] = useState(false);
-  const [selectedQuality, setSelectedQuality] = useState("fhd");
+  const [copyError, setCopyError] = useState("");
+  const [selectedQuality, setSelectedQuality] = useState("best");
+  const [activeSection, setActiveSection] = useState(TOC_ITEMS[0].id);
+  const copyTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return undefined;
+    const sections = TOC_ITEMS.map((item) => document.getElementById(item.id))
+      .filter(Boolean);
+    if (!sections.length) return undefined;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length > 0) {
+          setActiveSection(visible[0].target.id);
+        }
+      },
+      { rootMargin: "-96px 0px -55% 0px", threshold: 0.1 }
+    );
+    sections.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  const currentSample =
+    PLATFORMS_LIST.find((p) => p.id === samplePlatform) || PLATFORMS_LIST[0];
 
   async function handleCopySample() {
     try {
-      await navigator.clipboard.writeText(SAMPLE_LINK);
+      await navigator.clipboard.writeText(currentSample.sampleUrl);
+      setCopyError("");
       setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 1800);
     } catch {
-      /* Clipboard unavailable */
+      setCopyError("Trình duyệt chưa cho phép sao chép tự động.");
     }
   }
 
   const activeQuality =
-    QUALITIES.find((q) => q.id === selectedQuality) || QUALITIES[2];
+    QUALITIES.find((q) => q.id === selectedQuality) || QUALITIES[0];
 
   return (
     <div className="ts-wrap ts-guide-page ts-fade-up">
@@ -86,8 +106,9 @@ export default function Guide() {
         <p className="ts-eyebrow">Hướng dẫn sử dụng</p>
         <h1>Cách tải video về máy trong 3 bước</h1>
         <p className="ts-lede">
-          Quy trình gọn nhẹ dùng chung cho TikTok, Facebook và Instagram Reels —
-          không cần cài đặt ứng dụng hay đăng nhập tài khoản.
+          Quy trình gọn nhẹ dùng chung cho TikTok, Facebook, Instagram Reels và
+          CapCut không logo — không cần cài đặt ứng dụng hay đăng nhập tài
+          khoản.
         </p>
       </header>
 
@@ -106,8 +127,31 @@ export default function Guide() {
               <em>Công khai</em>.
             </p>
 
+            <div
+              className="ts-tabs ts-sample-tabs"
+              role="tablist"
+              aria-label="Chọn mẫu liên kết theo nền tảng"
+            >
+              {PLATFORMS_LIST.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={samplePlatform === p.id}
+                  className="ts-tab"
+                  onClick={() => {
+                    setSamplePlatform(p.id);
+                    setCopied(false);
+                    setCopyError("");
+                  }}
+                >
+                  {p.name}
+                </button>
+              ))}
+            </div>
+
             <div className="ts-code-copy">
-              <code>{SAMPLE_LINK}</code>
+              <code>{currentSample.sampleUrl}</code>
               <button
                 type="button"
                 className="ts-code-copy-btn"
@@ -118,6 +162,11 @@ export default function Guide() {
                 <span>{copied ? "Đã chép" : "Chép mẫu"}</span>
               </button>
             </div>
+            {copyError && (
+              <p className="ts-copy-hint" role="alert">
+                {copyError}
+              </p>
+            )}
           </section>
 
           <section id="buoc-2" className="ts-surface ts-guide-card">
@@ -127,14 +176,14 @@ export default function Guide() {
             </div>
             <p>
               Bạn có thể dán trực tiếp link vào{" "}
-              <Link to="/">thanh tìm nhanh ở trang chủ</Link> để hệ thống tự nhận
-              diện nền tảng, hoặc mở thẳng trang tải tương ứng rồi bấm{" "}
+              <Link to="/">thanh tìm nhanh ở trang chủ</Link> để hệ thống tự
+              nhận diện nền tảng, hoặc mở thẳng trang tải tương ứng rồi bấm{" "}
               <strong>Dán</strong> và <strong>Xem trước</strong>.
             </p>
 
             <div className="ts-demo-box" aria-hidden="true">
               <div className="ts-demo-input">
-                <span>https://www.facebook.com/watch?v=...</span>
+                <span>https://www.capcut.com/tv2/ZSsgNg1gc/</span>
                 <span className="ts-demo-btn">Xem trước</span>
               </div>
             </div>
@@ -147,8 +196,9 @@ export default function Guide() {
             </div>
             <p>
               Nhấn <strong>Tải video</strong> và theo dõi thanh tiến trình thời
-              gian thực. Khi hoàn tất 100%, trình duyệt sẽ tự động lưu tệp MP4
-              hoặc hiển thị nút <strong>Lưu tệp về máy</strong>.
+              gian thực. Với CapCut, hệ thống tự động nhận diện và xóa logo góc
+              trên GPU; khi hoàn tất 100%, trình duyệt sẽ tự lưu tệp MP4 hoặc
+              hiện nút <strong>Lưu tệp về máy</strong>.
             </p>
 
             <div className="ts-quality-demo">
@@ -182,19 +232,15 @@ export default function Guide() {
             <p>Chọn nhanh công cụ bạn cần bên dưới để bắt đầu ngay:</p>
 
             <div className="ts-guide-platforms">
-              {SUPPORTED.map(({ name, slug, Icon, rule, desc }) => (
-                <Link
-                  key={slug}
-                  to={`/download/${slug}`}
-                  className="ts-guide-plat-item"
-                >
-                  <span className={`ts-dl-badge ts-dl-badge-${slug}`}>
+              {PLATFORMS_LIST.map(({ id, name, route, Icon, rule, shortDesc }) => (
+                <Link key={id} to={route} className="ts-guide-plat-item">
+                  <span className={`ts-dl-badge ts-dl-badge-${id}`}>
                     <Icon />
                   </span>
                   <div className="ts-guide-plat-text">
                     <strong>{name}</strong>
                     <code>{rule}</code>
-                    <p>{desc}</p>
+                    <p>{shortDesc}</p>
                   </div>
                   <FaArrowRight className="ts-guide-plat-arrow" size={13} />
                 </Link>
@@ -233,7 +279,15 @@ export default function Guide() {
             <ul>
               {TOC_ITEMS.map((item) => (
                 <li key={item.id}>
-                  <a href={`#${item.id}`}>{item.label}</a>
+                  <a
+                    href={`#${item.id}`}
+                    className={activeSection === item.id ? "is-active" : ""}
+                    aria-current={
+                      activeSection === item.id ? "location" : undefined
+                    }
+                  >
+                    {item.label}
+                  </a>
                 </li>
               ))}
             </ul>

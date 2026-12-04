@@ -12,8 +12,12 @@ export const PLATFORM_LABELS = {
   capcut: "CapCut",
 };
 
+const BARE_PLATFORM_URL_RE =
+  /(?:^|\s)((?:[a-z0-9-]+\.)*(?:tiktok\.com|facebook\.com|fb\.watch|fb\.com|instagram\.com|instagr\.am|capcut\.com)\/\S*)/i;
+
 /**
- * Extracts the first http(s) URL from raw input (handles mobile share captions cleanly).
+ * Extracts the first http(s) URL (or bare supported platform link) from raw input
+ * and strips trailing share-caption punctuation.
  */
 export function extractUrl(raw) {
   if (!raw || typeof raw !== "string") return "";
@@ -21,7 +25,15 @@ export function extractUrl(raw) {
   if (!trimmed) return "";
 
   const match = trimmed.match(/https?:\/\/\S+/i);
-  const candidate = match ? match[0] : trimmed;
+  let candidate = "";
+  if (match) {
+    candidate = match[0];
+  } else {
+    const bare = trimmed.match(BARE_PLATFORM_URL_RE);
+    candidate = bare ? `https://${bare[1]}` : trimmed;
+  }
+
+  candidate = candidate.replace(/[,;.)\]"'<>!?]+$/, "");
 
   try {
     const parsed = new URL(candidate);
@@ -71,7 +83,11 @@ export function detectPlatform(raw) {
 }
 
 export function formatDuration(seconds) {
-  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds <= 0) {
+  if (
+    typeof seconds !== "number" ||
+    !Number.isFinite(seconds) ||
+    seconds <= 0
+  ) {
     return "";
   }
   const total = Math.round(seconds);

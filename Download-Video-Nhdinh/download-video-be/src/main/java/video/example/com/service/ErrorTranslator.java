@@ -22,7 +22,7 @@ public final class ErrorTranslator {
             return "Link này không phải link video được hỗ trợ. Hãy mở video, bấm Chia sẻ và sao chép lại link.";
         }
         if (o.contains("sign in to confirm") || o.contains("not a bot")) {
-            return "YouTube đang yêu cầu xác minh. Quản trị viên cần cấu hình cookies cho máy chủ, rồi thử lại.";
+            return "Nền tảng đang yêu cầu xác minh. Quản trị viên cần cấu hình cookies cho máy chủ, rồi thử lại.";
         }
         if (o.contains("private video") || o.contains("video is private") || o.contains("this account is private")
                 || o.contains("content isn't available") && o.contains("private")) {

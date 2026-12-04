@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -54,8 +55,15 @@ public class CapCutWatermarkCleaner {
      * Returns an empty list if no persistent corner watermark is found.
      */
     public List<WatermarkRegion> detect(Path videoFile) {
+        return detect(videoFile, p -> {
+        });
+    }
+
+    public List<WatermarkRegion> detect(Path videoFile, Consumer<Process> processSink) {
+        Consumer<Process> sink = processSink != null ? processSink : p -> {
+        };
         try {
-            VideoMeta meta = probeMeta(videoFile);
+            VideoMeta meta = probeMeta(videoFile, sink);
             if (meta == null || meta.width() < 160 || meta.height() < 160 || meta.durationSec() < 2.0) {
                 return List.of();
             }
@@ -65,7 +73,7 @@ public class CapCutWatermarkCleaner {
             double sampleFps = meta.durationSec() <= 45.0 ? 2.0
                     : Math.max(0.5, 90.0 / meta.durationSec());
 
-            List<byte[]> frames = extractGrayFrames(videoFile, anaW, anaH, sampleFps);
+            List<byte[]> frames = extractGrayFrames(videoFile, anaW, anaH, sampleFps, sink);
             if (frames.size() < 4) {
                 return List.of();
             }
@@ -312,10 +320,11 @@ public class CapCutWatermarkCleaner {
 
     // ---------------------------------------------------------------- ffmpeg helpers
 
-    private VideoMeta probeMeta(Path file) throws IOException, InterruptedException {
+    private VideoMeta probeMeta(Path file, Consumer<Process> processSink) throws IOException, InterruptedException {
         ProcessBuilder pb = new ProcessBuilder(ytDlpService.ffmpegBin(), "-hide_banner", "-i", file.toString());
         pb.redirectErrorStream(true);
         Process p = pb.start();
+        processSink.accept(p);
         p.getOutputStream().close();
         CompletableFuture<String> out = CompletableFuture.supplyAsync(() -> readAllText(p.getInputStream()));
         if (!p.waitFor(10, TimeUnit.SECONDS)) {
@@ -346,7 +355,7 @@ public class CapCutWatermarkCleaner {
         return new VideoMeta(width, height, duration);
     }
 
-    private List<byte[]> extractGrayFrames(Path file, int w, int h, double fps)
+    private List<byte[]> extractGrayFrames(Path file, int w, int h, double fps, Consumer<Process> processSink)
             throws IOException, InterruptedException {
         String vf = String.format(Locale.ROOT, "fps=%.4f,scale=%d:%d,format=gray", fps, w, h);
         ProcessBuilder pb = new ProcessBuilder(
@@ -356,6 +365,7 @@ public class CapCutWatermarkCleaner {
                 "-f", "rawvideo", "-");
         pb.redirectErrorStream(false);
         Process p = pb.start();
+        processSink.accept(p);
         p.getOutputStream().close();
         CompletableFuture<String> errDrain = CompletableFuture.supplyAsync(() -> readAllText(p.getErrorStream()));
 
@@ -369,6 +379,9 @@ public class CapCutWatermarkCleaner {
                 }
                 frames.add(buf);
             }
+        }
+        if (frames.size() >= 120 && p.isAlive()) {
+            YtDlpService.destroyTree(p);
         }
         if (!p.waitFor(20, TimeUnit.SECONDS)) {
             YtDlpService.destroyTree(p);

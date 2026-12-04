@@ -1,6 +1,7 @@
 {
-  "short_name": "React App",
-  "name": "Create React App Sample",
+  "short_name": "Nhdinh",
+  "name": "Nhdinh Downloader",
+  "description": "Tải video nhanh, miễn phí, chất lượng cao từ TikTok, Facebook, Instagram và CapCut không logo.",
   "icons": [
     {
       "src": "favicon.ico",
@@ -9,7 +10,7 @@
     },
     {
       "src": "logo192.jpg",
-      "type": "image/jpg",
+      "type": "image/jpeg",
       "sizes": "192x192"
     },
     {
@@ -20,6 +21,6 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#000000",
-  "background_color": "#ffffff"
+  "theme_color": "#070a19",
+  "background_color": "#f4f6fc"
 }

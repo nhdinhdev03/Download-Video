@@ -15,12 +15,12 @@ export default defineConfig({
       },
       includeAssets: ["favicon.ico", "logo192.jpg", "logo512.png"],
       manifest: {
-        name: "Nhdinh Downloader Pro",
-        short_name: "Downloader Pro",
+        name: "Nhdinh Downloader",
+        short_name: "Nhdinh",
         description:
-          "Tải video nhanh, miễn phí từ Facebook, Instagram, TikTok và nhiều nền tảng khác.",
-        theme_color: "#140a05",
-        background_color: "#f8f4ee",
+          "Tải video nhanh, miễn phí, chất lượng cao từ TikTok, Facebook, Instagram và CapCut không logo.",
+        theme_color: "#070a19",
+        background_color: "#f4f6fc",
         display: "standalone",
         icons: [
           {

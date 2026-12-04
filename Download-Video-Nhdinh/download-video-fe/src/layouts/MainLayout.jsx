@@ -53,6 +53,15 @@ export const PALETTES = [
   },
 ];
 
+const ROUTE_TITLES = {
+  "/": "Nhdinh Downloader — Tải video TikTok, Facebook, Instagram, CapCut",
+  "/download/tiktok": "Tải video TikTok — Nhdinh Downloader",
+  "/download/facebook": "Tải video Facebook — Nhdinh Downloader",
+  "/download/instagram": "Tải video Instagram — Nhdinh Downloader",
+  "/download/capcut": "Tải video CapCut không logo — Nhdinh Downloader",
+  "/guide": "Hướng dẫn sử dụng — Nhdinh Downloader",
+};
+
 const VALID_PALETTE_IDS = new Set(PALETTES.map((p) => p.id));
 
 export default function MainLayout({ children }) {
@@ -111,11 +120,14 @@ export default function MainLayout({ children }) {
     }
   }, [palette, activePalette]);
 
-  // Scroll to top & close menus on route change
+  // Scroll to top, update page title & close menus on route change
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
     setMenuOpen(false);
     setPaletteOpen(false);
+    document.title =
+      ROUTE_TITLES[location.pathname] ||
+      "Không tìm thấy trang — Nhdinh Downloader";
   }, [location.pathname]);
 
   // Adaptive navbar surface when scrolling past hero on homepage
@@ -134,7 +146,7 @@ export default function MainLayout({ children }) {
 
   // Auto-close mobile drawer on resize, Escape key, or outside click for palette popover
   useEffect(() => {
-    const mq = window.matchMedia?.("(min-width: 761px)");
+    const mq = window.matchMedia?.("(min-width: 821px)");
     const handleMedia = (e) => {
       if (e.matches) setMenuOpen(false);
     };

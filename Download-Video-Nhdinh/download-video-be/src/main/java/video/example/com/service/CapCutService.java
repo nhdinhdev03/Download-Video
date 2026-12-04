@@ -5,12 +5,12 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +27,7 @@ import org.springframework.stereotype.Service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import video.example.com.config.DownloaderProperties;
 import video.example.com.model.ApiException;
 import video.example.com.model.Platform;
 import video.example.com.model.Quality;
@@ -52,27 +53,32 @@ public class CapCutService {
 
     private static final long CACHE_MS = 10 * 60 * 1000L;
     private static final int CACHE_MAX = 200;
+    private static final int MAX_HTML_BYTES = 5 * 1024 * 1024;
+    private static final long DEFAULT_MAX_FILESIZE = 2L * 1024 * 1024 * 1024;
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(12))
-            .followRedirects(HttpClient.Redirect.NORMAL)
+            .followRedirects(HttpClient.Redirect.NEVER)
             .build();
 
     private final ObjectMapper mapper;
     private final YtDlpService ytDlpService;
     private final CapCutWatermarkCleaner watermarkCleaner;
+    private final DownloaderProperties props;
     private final Map<String, CachedTemplate> cache = new ConcurrentHashMap<>();
 
-    private record CapCutTemplate(VideoInfo info, String videoUrl) {
+    public record CapCutTemplate(VideoInfo info, String videoUrl) {
     }
 
     private record CachedTemplate(CapCutTemplate template, long at) {
     }
 
-    public CapCutService(ObjectMapper mapper, YtDlpService ytDlpService, CapCutWatermarkCleaner watermarkCleaner) {
+    public CapCutService(ObjectMapper mapper, YtDlpService ytDlpService,
+            CapCutWatermarkCleaner watermarkCleaner, DownloaderProperties props) {
         this.mapper = mapper;
         this.ytDlpService = ytDlpService;
         this.watermarkCleaner = watermarkCleaner;
+        this.props = props;
     }
 
     public VideoInfo probe(String url) {
@@ -95,12 +101,20 @@ public class CapCutService {
         }
         if (ytDlpService.ffmpegAvailable()) {
             listener.onStage("cleaning");
-            List<CapCutWatermarkCleaner.WatermarkRegion> regions = watermarkCleaner.detect(rawFile);
+            List<CapCutWatermarkCleaner.WatermarkRegion> regions = watermarkCleaner.detect(rawFile, processSink);
+            String scaleFilter = (quality.height() > 0 && tpl.info().height() != null
+                    && tpl.info().height() > quality.height())
+                    ? "scale=-2:'min(ih," + quality.height() + ")'"
+                    : null;
             if (!regions.isEmpty()) {
                 String delogoFilter = regions.stream()
                         .map(CapCutWatermarkCleaner.WatermarkRegion::toDelogoFilter)
                         .collect(Collectors.joining(","));
-                return ytDlpService.transcodeToH264(rawFile, delogoFilter, listener, processSink);
+                String combined = scaleFilter != null ? delogoFilter + "," + scaleFilter : delogoFilter;
+                return ytDlpService.transcodeToH264(rawFile, combined, listener, processSink);
+            }
+            if (scaleFilter != null) {
+                return ytDlpService.transcodeToH264(rawFile, scaleFilter, listener, processSink);
             }
             return ytDlpService.ensureH264Compatible(rawFile, listener, processSink);
         }
@@ -115,23 +129,34 @@ public class CapCutService {
             return cached.template();
         }
         try {
-            HttpRequest req = HttpRequest.newBuilder(URI.create(url))
-                    .timeout(Duration.ofSeconds(20))
-                    .header("User-Agent", USER_AGENT)
-                    .header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
-                    .header("Accept-Language", "vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7")
-                    .GET()
-                    .build();
-            HttpResponse<String> res = HTTP.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            if (res.statusCode() != 200 || res.body() == null || res.body().isBlank()) {
+            HttpResponse<InputStream> res = UrlSafety.sendFollowingSafeRedirects(
+                    HTTP,
+                    URI.create(url),
+                    Platform.CAPCUT.hosts(),
+                    Duration.ofSeconds(20),
+                    Map.of(
+                            "User-Agent", USER_AGENT,
+                            "Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                            "Accept-Language", "vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7"),
+                    5);
+            String html;
+            try (InputStream in = res.body()) {
+                if (res.statusCode() != 200) {
+                    throw new ApiException(422, "Không mở được liên kết CapCut này. Hãy kiểm tra lại link mẫu.");
+                }
+                byte[] bytes = in.readNBytes(MAX_HTML_BYTES + 1);
+                if (bytes.length == 0 || bytes.length > MAX_HTML_BYTES) {
+                    throw new ApiException(422, "Không mở được liên kết CapCut này. Hãy kiểm tra lại link mẫu.");
+                }
+                html = new String(bytes, StandardCharsets.UTF_8);
+            }
+            if (html.isBlank()) {
                 throw new ApiException(422, "Không mở được liên kết CapCut này. Hãy kiểm tra lại link mẫu.");
             }
             String finalUrl = res.uri() != null ? res.uri().toString() : url;
             String expectedId = extractTemplateId(finalUrl);
-            CapCutTemplate tpl = parseTemplateFromHtml(res.body(), expectedId, finalUrl);
-            if (cache.size() > CACHE_MAX) {
-                cache.clear();
-            }
+            CapCutTemplate tpl = parseTemplateFromHtml(html, expectedId, finalUrl);
+            pruneCache();
             cache.put(url, new CachedTemplate(tpl, System.currentTimeMillis()));
             return tpl;
         } catch (ApiException e) {
@@ -140,12 +165,27 @@ public class CapCutService {
             Thread.currentThread().interrupt();
             throw new ApiException(503, "Máy chủ đang dừng. Hãy thử lại sau.");
         } catch (Exception e) {
-            log.warn("CapCut probe failed for {}: {}", url, e.getMessage());
+            log.warn("CapCut probe failed for {}: {}", UrlSafety.redactForLog(url), e.getMessage());
             throw new ApiException(422, "Không lấy được video từ link CapCut này. Hãy dùng link mẫu CapCut công khai.");
         }
     }
 
-    CapCutTemplate parseTemplateFromHtml(String html, String expectedId, String finalUrl) throws IOException {
+    private void pruneCache() {
+        long cutoff = System.currentTimeMillis() - CACHE_MS;
+        cache.entrySet().removeIf(e -> e.getValue().at() < cutoff);
+        while (cache.size() >= CACHE_MAX) {
+            String oldestKey = cache.entrySet().stream()
+                    .min(Comparator.comparingLong(e -> e.getValue().at()))
+                    .map(Map.Entry::getKey)
+                    .orElse(null);
+            if (oldestKey == null) {
+                break;
+            }
+            cache.remove(oldestKey);
+        }
+    }
+
+    public CapCutTemplate parseTemplateFromHtml(String html, String expectedId, String finalUrl) throws IOException {
         JsonNode found = findInScript(html, ROUTER_DATA_PATTERN, expectedId);
         if (found == null) {
             found = findInScript(html, SSR_DATA_PATTERN, expectedId);
@@ -155,8 +195,13 @@ public class CapCutService {
         }
 
         String videoUrl = firstText(found, "videoUrl", "video_url", "contentUrl");
-        if (videoUrl == null || !videoUrl.startsWith("http")) {
+        if (videoUrl == null || !videoUrl.startsWith("https://")) {
             throw new ApiException(422, "Không tìm thấy nguồn video sạch trong mẫu CapCut này.");
+        }
+        try {
+            UrlSafety.validatePublicHttps(videoUrl, null);
+        } catch (ApiException e) {
+            throw new ApiException(422, "Không tìm thấy nguồn video hợp lệ trong mẫu CapCut này.");
         }
 
         String id = firstText(found, "templateId", "template_id");
@@ -186,9 +231,14 @@ public class CapCutService {
         Integer height = intOrNull(found, "videoHeight", "video_height", "height");
 
         Double duration = null;
-        Long durMs = longOrNull(found, "templateDuration", "duration");
-        if (durMs != null && durMs > 0) {
-            duration = durMs > 1000 ? durMs / 1000.0 : durMs.doubleValue();
+        Long tplDurMs = longOrNull(found, "templateDuration");
+        if (tplDurMs != null && tplDurMs > 0) {
+            duration = tplDurMs / 1000.0;
+        } else {
+            Long dur = longOrNull(found, "duration");
+            if (dur != null && dur > 0) {
+                duration = dur > 1000 ? dur / 1000.0 : dur.doubleValue();
+            }
         }
 
         List<Integer> qualities = height != null && height >= 144
@@ -260,43 +310,59 @@ public class CapCutService {
 
     private void downloadStream(String videoUrl, Path target, DownloadListener listener)
             throws IOException, InterruptedException {
-        HttpRequest req = HttpRequest.newBuilder(URI.create(videoUrl))
-                .timeout(Duration.ofMinutes(5))
-                .header("User-Agent", USER_AGENT)
-                .header("Referer", "https://www.capcut.com/")
-                .GET()
-                .build();
-        HttpResponse<InputStream> res = HTTP.send(req, HttpResponse.BodyHandlers.ofInputStream());
-        if (res.statusCode() < 200 || res.statusCode() >= 300) {
-            throw new YtDlpService.DownloadFailedException(
-                    "Máy chủ CapCut từ chối tải video (HTTP " + res.statusCode() + "). Hãy thử lại.");
-        }
+        long maxBytes = UrlSafety.parseFilesizeBytes(props.maxFilesize(), DEFAULT_MAX_FILESIZE);
+        HttpResponse<InputStream> res = UrlSafety.sendFollowingSafeRedirects(
+                HTTP,
+                URI.create(videoUrl),
+                null,
+                Duration.ofMinutes(5),
+                Map.of(
+                        "User-Agent", USER_AGENT,
+                        "Referer", "https://www.capcut.com/"),
+                5);
 
-        long total = res.headers().firstValueAsLong("content-length").orElse(-1L);
-        long downloaded = 0L;
-        long startNs = System.nanoTime();
-        int lastPct = -1;
+        try (InputStream in = res.body()) {
+            if (res.statusCode() < 200 || res.statusCode() >= 300) {
+                throw new YtDlpService.DownloadFailedException(
+                        "Máy chủ CapCut từ chối tải video (HTTP " + res.statusCode() + "). Hãy thử lại.");
+            }
 
-        try (InputStream in = res.body(); OutputStream out = Files.newOutputStream(target)) {
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = in.read(buf)) != -1) {
-                if (Thread.currentThread().isInterrupted()) {
-                    throw new InterruptedException("cancelled");
-                }
-                out.write(buf, 0, n);
-                downloaded += n;
-                if (total > 0) {
-                    int pct = Math.min(99, (int) ((downloaded * 100L) / total));
-                    if (pct > lastPct) {
-                        lastPct = pct;
-                        double elapsedSec = Math.max(0.1, (System.nanoTime() - startNs) / 1_000_000_000.0);
-                        double bps = downloaded / elapsedSec;
-                        String speed = formatSpeed(bps);
-                        String eta = bps > 0 ? formatEta((long) ((total - downloaded) / bps)) : null;
-                        listener.onProgress(pct, speed, eta);
+            long total = res.headers().firstValueAsLong("content-length").orElse(-1L);
+            if (total > maxBytes) {
+                throw new YtDlpService.DownloadFailedException(ErrorTranslator.translate("max-filesize"));
+            }
+
+            long downloaded = 0L;
+            long startNs = System.nanoTime();
+            int lastPct = -1;
+
+            try (OutputStream out = Files.newOutputStream(target)) {
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) != -1) {
+                    if (Thread.currentThread().isInterrupted()) {
+                        throw new InterruptedException("cancelled");
+                    }
+                    downloaded += n;
+                    if (downloaded > maxBytes) {
+                        throw new YtDlpService.DownloadFailedException(ErrorTranslator.translate("max-filesize"));
+                    }
+                    out.write(buf, 0, n);
+                    if (total > 0) {
+                        int pct = Math.min(99, (int) ((downloaded * 100L) / total));
+                        if (pct > lastPct) {
+                            lastPct = pct;
+                            double elapsedSec = Math.max(0.1, (System.nanoTime() - startNs) / 1_000_000_000.0);
+                            double bps = downloaded / elapsedSec;
+                            String speed = formatSpeed(bps);
+                            String eta = bps > 0 ? formatEta((long) ((total - downloaded) / bps)) : null;
+                            listener.onProgress(pct, speed, eta);
+                        }
                     }
                 }
+            } catch (IOException | InterruptedException e) {
+                Files.deleteIfExists(target);
+                throw e;
             }
         }
 

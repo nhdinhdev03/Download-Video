@@ -89,7 +89,11 @@ public class DownloadJobService {
             jobs.remove(id);
             throw new ApiException(503, "Máy chủ đang bận với nhiều lượt tải. Hãy thử lại sau ít phút.");
         }
-        listener.onStage("queued");
+        synchronized (job) {
+            if (!job.started) {
+                listener.onStage("queued");
+            }
+        }
         return job;
     }
 
@@ -99,6 +103,9 @@ public class DownloadJobService {
             return;
         }
         job.workerThread = Thread.currentThread();
+        synchronized (job) {
+            job.started = true;
+        }
         listener.onStage("fetching");
         ScheduledFuture<?> timeout = watchdog.schedule(() -> {
             job.timedOut = true;
@@ -111,11 +118,13 @@ public class DownloadJobService {
             if (job.cancelled) {
                 throw new IOException("cancelled");
             }
+            long size = Files.size(file);
             job.file = file;
+            job.finishedAt = Instant.now();
             job.finished = true;
             listener.onProgress(100, null, null);
-            listener.onDone(job.id, file, Files.size(file));
-            log.info("Ready {} ({} bytes) from {}", file.getFileName(), Files.size(file), url);
+            listener.onDone(job.id, file, size);
+            log.info("Ready {} ({} bytes) from {}", file.getFileName(), size, UrlSafety.redactForLog(url));
         } catch (Exception e) {
             if (e instanceof InterruptedException) {
                 Thread.currentThread().interrupt();
@@ -123,6 +132,7 @@ public class DownloadJobService {
             if (job.timedOut) {
                 fail(job, listener, "Video tải quá lâu nên đã bị dừng. Hãy chọn chất lượng thấp hơn rồi thử lại.");
             } else if (job.cancelled) {
+                job.finishedAt = Instant.now();
                 job.finished = true;
                 discard(job);
             } else if (e instanceof YtDlpService.DownloadFailedException || e instanceof ApiException) {
@@ -130,7 +140,7 @@ public class DownloadJobService {
             } else if (e instanceof InterruptedException) {
                 fail(job, listener, "Máy chủ đang dừng. Hãy thử lại sau.");
             } else {
-                log.error("Download error for {}", url, e);
+                log.error("Download error for {}", UrlSafety.redactForLog(url), e);
                 fail(job, listener, ErrorTranslator.GENERIC);
             }
         } finally {
@@ -141,6 +151,7 @@ public class DownloadJobService {
     }
 
     private void fail(Job job, DownloadListener listener, String message) {
+        job.finishedAt = Instant.now();
         job.finished = true;
         if (!job.cancelled || job.timedOut) {
             listener.onError(message);
@@ -173,7 +184,8 @@ public class DownloadJobService {
         Duration ttl = Duration.ofMinutes(Math.max(1, props.fileTtlMinutes()));
         Instant cutoff = Instant.now().minus(ttl);
         jobs.values().removeIf(job -> {
-            boolean expired = job.finished && job.createdAt.isBefore(cutoff);
+            Instant ref = job.finishedAt != null ? job.finishedAt : job.createdAt;
+            boolean expired = job.finished && ref.isBefore(cutoff);
             if (expired) {
                 deleteQuietly(job.dir);
             }
@@ -234,6 +246,8 @@ public class DownloadJobService {
         private final String id;
         private final Path dir;
         private final Instant createdAt = Instant.now();
+        private volatile Instant finishedAt;
+        private boolean started;
         private volatile Thread workerThread;
         private volatile Process process;
         private volatile Path file;

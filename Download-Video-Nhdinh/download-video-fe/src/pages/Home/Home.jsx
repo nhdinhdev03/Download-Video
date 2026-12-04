@@ -1,119 +1,23 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   FaArrowRight,
   FaBolt,
   FaCheckCircle,
-  FaCut,
   FaDownload,
   FaEye,
-  FaFacebook,
-  FaInstagram,
   FaLink,
   FaPaste,
   FaShieldAlt,
-  FaTiktok,
+  FaTimes,
 } from "react-icons/fa";
 import { Link, useNavigate } from "react-router-dom";
-import { detectPlatform, extractUrl } from "../../utils/validateUrl";
+import { PLATFORMS_LIST } from "../../config/platforms";
+import {
+  detectPlatform,
+  extractUrl,
+  PLATFORM_LABELS,
+} from "../../utils/validateUrl";
 import "./Home.scss";
-
-const SHOWCASE_TABS = [
-  {
-    id: "tiktok",
-    label: "TikTok",
-    icon: FaTiktok,
-    badge: "Sẵn sàng",
-    title: "Tải video TikTok sắc nét, xem trước trực tiếp",
-    desc: "Hỗ trợ mọi liên kết video ngắn từ tiktok.com và vm.tiktok.com. Tự động nhúng trình phát xem trước và theo dõi tiến trình tải từng phần trăm.",
-    sample: "https://www.tiktok.com/@creator/video/7392018472...",
-    route: "/download/tiktok",
-    cta: "Mở trình tải TikTok",
-    accent: "#1a0e08",
-    highlights: ["Chất lượng gốc", "Xem trước trực tiếp", "Tiến trình SSE"],
-    previewTitle: "Morning espresso pour · 1080p",
-    previewMeta: "TikTok · MP4 · 14.2 MB",
-    previewProgress: 100,
-  },
-  {
-    id: "facebook",
-    label: "Facebook",
-    icon: FaFacebook,
-    badge: "Sẵn sàng",
-    title: "Lưu video Facebook & Reels công khai cực nhanh",
-    desc: "Dán link từ facebook.com hoặc fb.watch để xem trước trực tiếp và tải tệp MP4 chất lượng cao về máy tính hoặc điện thoại.",
-    sample: "https://www.facebook.com/watch?v=1029384756...",
-    route: "/download/facebook",
-    cta: "Mở trình tải Facebook",
-    accent: "#1877f2",
-    highlights: ["Video & Reels", "Hỗ trợ fb.watch", "Lưu trực tiếp MP4"],
-    previewTitle: "Thiết kế giao diện tối giản · HD",
-    previewMeta: "Facebook Watch · MP4 · 28.6 MB",
-    previewProgress: 84,
-  },
-  {
-    id: "instagram",
-    label: "Instagram",
-    icon: FaInstagram,
-    badge: "Sẵn sàng",
-    title: "Tải Instagram Reels & bài đăng video gọn nhẹ",
-    desc: "Hỗ trợ liên kết /reel/, /reels/, /p/ và instagr.am — chọn độ phân giải HD hoặc tách âm thanh MP3 mượt mà.",
-    sample: "https://www.instagram.com/reel/Cx92Kf8pLqR/",
-    route: "/download/instagram",
-    cta: "Mở trình tải Instagram",
-    accent: "#c13584",
-    highlights: ["Reels & Video", "HD & MP3", "Tốc độ cao"],
-    previewTitle: "Cinematic travel reel · 60fps",
-    previewMeta: "Instagram Reel · MP4 · 9.8 MB",
-    previewProgress: 92,
-  },
-  {
-    id: "capcut",
-    label: "CapCut",
-    icon: FaCut,
-    badge: "Không logo",
-    title: "Tải video mẫu CapCut sạch, không dính watermark",
-    desc: "Dán link mẫu từ capcut.com/tv2/ hoặc /template-detail/ để lấy video gốc sạch không logo, tự động tối ưu H.264 phát mượt mọi thiết bị.",
-    sample: "https://www.capcut.com/tv2/ZSsgNg1gc/",
-    route: "/download/capcut",
-    cta: "Mở trình tải CapCut",
-    accent: "#0d9488",
-    highlights: ["Không logo / Watermark", "H.264 mượt mọi máy", "Tách MP3"],
-    previewTitle: "Trend 4k QUALITI · Không logo",
-    previewMeta: "CapCut Template · MP4 · H.264",
-    previewProgress: 100,
-  },
-];
-
-const PLATFORMS = [
-  {
-    name: "TikTok",
-    slug: "tiktok",
-    Icon: FaTiktok,
-    desc: "Video ngắn từ tiktok.com, vt.tiktok.com, vm.tiktok.com với tùy chọn HD và MP3.",
-    tag: "Sẵn sàng",
-  },
-  {
-    name: "Facebook",
-    slug: "facebook",
-    Icon: FaFacebook,
-    desc: "Video Watch, Reels, bài đăng công khai và link rút gọn fb.watch / share/r.",
-    tag: "Sẵn sàng",
-  },
-  {
-    name: "Instagram",
-    slug: "instagram",
-    Icon: FaInstagram,
-    desc: "Reels, bài đăng video (/p/, /reel/) và instagr.am chất lượng cao.",
-    tag: "Sẵn sàng",
-  },
-  {
-    name: "CapCut",
-    slug: "capcut",
-    Icon: FaCut,
-    desc: "Video mẫu CapCut sạch không logo/watermark từ link /tv2/ và /template-detail/.",
-    tag: "Không logo",
-  },
-];
 
 const FEATURES = [
   {
@@ -127,7 +31,7 @@ const FEATURES = [
     icon: FaEye,
     eyebrow: "02 · Xem trước rõ ràng",
     title: "Kiểm tra đúng video trước khi lưu về máy",
-    desc: "Phát thử video hoặc xem ảnh thu nhỏ kèm tiêu đề ngay trên trang, tránh tải nhầm liên kết hoặc video không khả dụng.",
+    desc: "Xem trước ảnh thu nhỏ, tiêu đề, độ phân giải và FPS ngay trên trang để tránh tải nhầm liên kết.",
     chip: "Live Preview",
   },
   {
@@ -171,16 +75,20 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState("tiktok");
   const [quickUrl, setQuickUrl] = useState("");
   const [quickHint, setQuickHint] = useState("");
+  const tabRefs = useRef([]);
 
   const currentTab =
-    SHOWCASE_TABS.find((t) => t.id === activeTab) || SHOWCASE_TABS[0];
-  const ActiveIcon = currentTab.icon;
+    PLATFORMS_LIST.find((t) => t.id === activeTab) || PLATFORMS_LIST[0];
+  const ActiveIcon = currentTab.Icon;
+  const detectedPlatform = detectPlatform(quickUrl);
 
   function handleQuickSubmit(e) {
     e.preventDefault();
     const trimmed = quickUrl.trim();
     if (!trimmed) {
-      setQuickHint("Hãy dán liên kết TikTok, Facebook, Instagram hoặc CapCut.");
+      setQuickHint(
+        "Hãy dán liên kết TikTok, Facebook, Instagram hoặc CapCut."
+      );
       return;
     }
     const target = detectPlatformRoute(trimmed);
@@ -207,16 +115,37 @@ export default function Home() {
         setQuickHint("");
         navigate(target);
       } else {
-        setQuickHint("Đã dán liên kết — hãy kiểm tra đúng link TikTok, Facebook hoặc Instagram.");
+        setQuickHint(
+          "Đã dán liên kết — hãy kiểm tra đúng link TikTok, Facebook, Instagram hoặc CapCut."
+        );
       }
     } catch {
       setQuickHint("Hãy dán trực tiếp liên kết vào ô nhập phía trên.");
     }
   }
 
+  function handleTabKeyDown(e, index) {
+    const count = PLATFORMS_LIST.length;
+    let nextIndex = -1;
+    if (e.key === "ArrowRight") {
+      nextIndex = (index + 1) % count;
+    } else if (e.key === "ArrowLeft") {
+      nextIndex = (index - 1 + count) % count;
+    } else if (e.key === "Home") {
+      nextIndex = 0;
+    } else if (e.key === "End") {
+      nextIndex = count - 1;
+    }
+    if (nextIndex >= 0) {
+      e.preventDefault();
+      setActiveTab(PLATFORMS_LIST[nextIndex].id);
+      tabRefs.current[nextIndex]?.focus();
+    }
+  }
+
   return (
     <div className="ts-home">
-      {/* Espresso-to-Burnt-Orange Hero */}
+      {/* Dynamic Multi-Tone Hero */}
       <section className="ts-hero" aria-labelledby="ts-hero-title">
         <div className="ts-hero-sun" aria-hidden="true" />
         <div className="ts-wrap ts-hero-inner">
@@ -265,6 +194,20 @@ export default function Home() {
                   autoComplete="off"
                   spellCheck={false}
                 />
+                {quickUrl && (
+                  <button
+                    type="button"
+                    className="ts-quick-clear"
+                    onClick={() => {
+                      setQuickUrl("");
+                      setQuickHint("");
+                    }}
+                    title="Xóa liên kết"
+                    aria-label="Xóa liên kết"
+                  >
+                    <FaTimes size={12} />
+                  </button>
+                )}
                 <button
                   type="button"
                   className="ts-quick-paste"
@@ -286,6 +229,20 @@ export default function Home() {
               </Link>
             </div>
 
+            {detectedPlatform && !quickHint && (
+              <p className="ts-quick-detected" role="status" aria-live="polite">
+                <FaCheckCircle size={12} aria-hidden="true" />
+                <span>
+                  Đã nhận diện:{" "}
+                  <strong>
+                    {PLATFORM_LABELS[detectedPlatform]}
+                    {detectedPlatform === "capcut" ? " (Không logo)" : ""}
+                  </strong>{" "}
+                  — nhấn <b>Tải</b> để mở ngay
+                </span>
+              </p>
+            )}
+
             {quickHint && (
               <p className="ts-quick-hint" role="alert">
                 {quickHint}
@@ -300,18 +257,23 @@ export default function Home() {
               role="tablist"
               aria-label="Xem trước các nền tảng"
             >
-              {SHOWCASE_TABS.map((tab) => (
+              {PLATFORMS_LIST.map((tab, idx) => (
                 <button
                   key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
                   type="button"
                   role="tab"
                   id={`tab-${tab.id}`}
                   aria-selected={activeTab === tab.id}
                   aria-controls={`panel-${tab.id}`}
+                  tabIndex={activeTab === tab.id ? 0 : -1}
                   className="ts-tab"
                   onClick={() => setActiveTab(tab.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
                 >
-                  {tab.label}
+                  {tab.name}
                 </button>
               ))}
             </div>
@@ -328,31 +290,24 @@ export default function Home() {
                   <div className="ts-stage-head">
                     <span
                       className="ts-stage-icon"
-                      style={{ background: currentTab.accent }}
+                      style={{ background: currentTab.showcase.accent }}
                     >
                       <ActiveIcon />
                     </span>
-                    <span
-                      className={
-                        "ts-chip " +
-                        (currentTab.id === "upcoming"
-                          ? "ts-chip-accent"
-                          : "ts-chip-success")
-                      }
-                    >
+                    <span className="ts-chip ts-chip-success">
                       {currentTab.badge}
                     </span>
                   </div>
 
-                  <h2>{currentTab.title}</h2>
-                  <p>{currentTab.desc}</p>
+                  <h2>{currentTab.showcase.title}</h2>
+                  <p>{currentTab.showcase.desc}</p>
 
                   <div className="ts-stage-sample">
-                    <code>{currentTab.sample}</code>
+                    <code>{currentTab.showcase.sample}</code>
                   </div>
 
                   <div className="ts-stage-tags">
-                    {currentTab.highlights.map((item) => (
+                    {currentTab.showcase.highlights.map((item) => (
                       <span key={item} className="ts-chip">
                         <FaCheckCircle size={10} aria-hidden="true" />
                         {item}
@@ -362,7 +317,7 @@ export default function Home() {
 
                   <div className="ts-stage-cta">
                     <Link to={currentTab.route} className="ts-btn ts-btn-dark">
-                      {currentTab.cta}
+                      {currentTab.showcase.cta}
                       <FaArrowRight size={13} aria-hidden="true" />
                     </Link>
                   </div>
@@ -376,25 +331,27 @@ export default function Home() {
                         <i />
                         <i />
                       </span>
-                      <span className="ts-mock-pill">{currentTab.label}</span>
+                      <span className="ts-mock-pill">{currentTab.name}</span>
                     </div>
                     <div className="ts-mock-screen">
                       <div className="ts-mock-play">
                         <FaDownload />
                       </div>
                       <div className="ts-mock-caption">
-                        <strong>{currentTab.previewTitle}</strong>
-                        <span>{currentTab.previewMeta}</span>
+                        <strong>{currentTab.showcase.previewTitle}</strong>
+                        <span>{currentTab.showcase.previewMeta}</span>
                       </div>
                     </div>
                     <div className="ts-mock-meter">
                       <div className="ts-mock-meter-head">
                         <span>Trạng thái máy chủ</span>
-                        <strong>{currentTab.previewProgress}%</strong>
+                        <strong>{currentTab.showcase.previewProgress}%</strong>
                       </div>
                       <div className="ts-mock-bar">
                         <span
-                          style={{ width: `${currentTab.previewProgress}%` }}
+                          style={{
+                            width: `${currentTab.showcase.previewProgress}%`,
+                          }}
                         />
                       </div>
                     </div>
@@ -425,20 +382,16 @@ export default function Home() {
           </div>
 
           <div className="ts-cells">
-            {PLATFORMS.map(({ name, slug, Icon, desc, tag }) => (
-              <Link
-                key={slug}
-                to={`/download/${slug}`}
-                className={`ts-cell ts-cell-${slug}`}
-              >
+            {PLATFORMS_LIST.map(({ id, name, route, Icon, shortDesc, badge }) => (
+              <Link key={id} to={route} className={`ts-cell ts-cell-${id}`}>
                 <div className="ts-cell-top">
                   <span className="ts-cell-icon">
                     <Icon />
                   </span>
-                  <span className="ts-chip ts-chip-success">{tag}</span>
+                  <span className="ts-chip ts-chip-success">{badge}</span>
                 </div>
                 <h3>{name}</h3>
-                <p>{desc}</p>
+                <p>{shortDesc}</p>
                 <span className="ts-cell-more">
                   Mở công cụ <FaArrowRight size={11} aria-hidden="true" />
                 </span>
