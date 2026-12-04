@@ -3,7 +3,7 @@
   base = "download-video-fe"
   
   # Directory that contains the built files to deploy
-  publish = "download-video-fe/build"
+  publish = "download-video-fe/dist"
   
   # Build command
   command = "npm run build"

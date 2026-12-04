@@ -135,9 +135,27 @@
   }
 }
 
+// Sample Platform Switcher Tabs
+.ts-sample-tabs {
+  margin-top: 16px;
+  flex-wrap: wrap;
+
+  .ts-tab {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+}
+
+.ts-copy-hint {
+  margin-top: 8px !important;
+  font-size: 13px !important;
+  color: var(--ts-error) !important;
+}
+
 // Deep Copyable Link Pill (Adapts to active palette)
 .ts-code-copy {
-  margin-top: 18px;
+  margin-top: 10px;
   min-height: 50px;
   padding: 6px 6px 6px 14px;
   border-radius: 12px;
@@ -322,9 +340,11 @@
 // Sticky Right TOC
 .ts-guide-toc {
   min-width: 0;
+  align-self: stretch;
 
   @media (max-width: 900px) {
     order: -1;
+    align-self: auto;
   }
 }
 
@@ -358,6 +378,12 @@
       &:hover {
         background: var(--ts-sunk);
         color: var(--ts-text);
+      }
+
+      &.is-active {
+        background: var(--ts-accent-soft);
+        color: var(--ts-label);
+        font-weight: 600;
       }
     }
   }

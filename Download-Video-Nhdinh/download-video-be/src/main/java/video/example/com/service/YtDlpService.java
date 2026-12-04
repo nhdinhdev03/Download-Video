@@ -7,6 +7,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -70,7 +71,7 @@ public class YtDlpService {
     }
 
     @PostConstruct
-    void detectTools() {
+    synchronized void detectTools() {
         ytDlpVersion = runQuick(List.of(props.ytDlpPath(), "--version"));
         ffmpegAvailable = runQuick(List.of(ffmpegBin(), "-version")) != null;
         if (ytDlpVersion == null) {
@@ -160,13 +161,11 @@ public class YtDlpService {
             String out = stdout.get(5, TimeUnit.SECONDS);
             String err = stderr.get(5, TimeUnit.SECONDS);
             if (process.exitValue() != 0 || out.isBlank()) {
-                log.warn("Preview failed for {}: {}", url, ErrorTranslator.lastErrorLine(err));
+                log.warn("Preview failed for {}: {}", UrlSafety.redactForLog(url), ErrorTranslator.lastErrorLine(err));
                 throw new ApiException(422, ErrorTranslator.translate(err));
             }
             VideoInfo info = toVideoInfo(platform, mapper.readTree(out));
-            if (probeCache.size() > PROBE_CACHE_MAX) {
-                probeCache.clear();
-            }
+            pruneProbeCache();
             probeCache.put(cacheKey, new CachedInfo(info, System.currentTimeMillis()));
             return info;
         } catch (ApiException e) {
@@ -175,12 +174,27 @@ public class YtDlpService {
             Thread.currentThread().interrupt();
             throw new ApiException(503, "Máy chủ đang dừng. Hãy thử lại sau.");
         } catch (Exception e) {
-            log.error("Preview error for {}", url, e);
+            log.error("Preview error for {}", UrlSafety.redactForLog(url), e);
             throw new ApiException(500, ErrorTranslator.GENERIC);
         } finally {
             if (process != null && process.isAlive()) {
                 destroyTree(process);
             }
+        }
+    }
+
+    private void pruneProbeCache() {
+        long cutoff = System.currentTimeMillis() - PROBE_CACHE_MS;
+        probeCache.entrySet().removeIf(e -> e.getValue().at() < cutoff);
+        while (probeCache.size() >= PROBE_CACHE_MAX) {
+            String oldestKey = probeCache.entrySet().stream()
+                    .min(Comparator.comparingLong(e -> e.getValue().at()))
+                    .map(Map.Entry::getKey)
+                    .orElse(null);
+            if (oldestKey == null) {
+                break;
+            }
+            probeCache.remove(oldestKey);
         }
     }
 
@@ -213,12 +227,19 @@ public class YtDlpService {
         TreeSet<Integer> heights = new TreeSet<>(Comparator.reverseOrder());
         boolean audio = false;
         double maxFps = node.path("fps").isNumber() ? node.path("fps").asDouble(0) : 0;
+        int bestH = 0;
+        int bestW = 0;
         for (JsonNode f : node.path("formats")) {
             String vcodec = text(f, "vcodec");
             String acodec = text(f, "acodec");
             int h = f.path("height").asInt(0);
+            int w = f.path("width").asInt(0);
             if (h >= 144 && !"none".equals(vcodec)) {
                 heights.add(normaliseHeight(h));
+                if (h > bestH) {
+                    bestH = h;
+                    bestW = w;
+                }
                 if (f.path("fps").isNumber()) {
                     maxFps = Math.max(maxFps, f.path("fps").asDouble(0));
                 }
@@ -231,6 +252,14 @@ public class YtDlpService {
             audio = true;
         }
         Integer fps = maxFps > 0 ? (int) Math.round(maxFps) : null;
+        Integer nodeW = node.path("width").isNumber() ? node.path("width").asInt() : null;
+        Integer nodeH = node.path("height").isNumber() ? node.path("height").asInt() : null;
+        if (bestH > 0 && (nodeH == null || bestH > nodeH)) {
+            nodeH = bestH;
+            if (bestW > 0) {
+                nodeW = bestW;
+            }
+        }
 
         Long size = longOrNull(node, "filesize");
         if (size == null) {
@@ -257,8 +286,8 @@ public class YtDlpService {
                 firstNonBlank(text(node, "uploader"), text(node, "channel"), text(node, "uploader_id")),
                 thumbnail,
                 node.path("duration").isNumber() ? node.path("duration").asDouble() : null,
-                node.path("width").isNumber() ? node.path("width").asInt() : null,
-                node.path("height").isNumber() ? node.path("height").asInt() : null,
+                nodeW,
+                nodeH,
                 fps,
                 size,
                 new ArrayList<>(heights),
@@ -352,13 +381,13 @@ public class YtDlpService {
         int exit = process.waitFor();
         String output = String.join("\n", tail);
         if (exit != 0) {
-            log.warn("yt-dlp exit {} for {}: {}", exit, url, ErrorTranslator.lastErrorLine(output));
+            log.warn("yt-dlp exit {} for {}: {}", exit, UrlSafety.redactForLog(url), ErrorTranslator.lastErrorLine(output));
             throw new DownloadFailedException(ErrorTranslator.translate(output));
         }
 
         Path file = reported != null && Files.isRegularFile(reported) ? reported : findOutput(dir);
         if (file == null) {
-            log.warn("yt-dlp finished without a file for {}: {}", url, ErrorTranslator.lastErrorLine(output));
+            log.warn("yt-dlp finished without a file for {}: {}", UrlSafety.redactForLog(url), ErrorTranslator.lastErrorLine(output));
             throw new DownloadFailedException(output.toLowerCase().contains("max-filesize")
                     ? ErrorTranslator.translate("max-filesize")
                     : ErrorTranslator.GENERIC);
@@ -413,13 +442,15 @@ public class YtDlpService {
             Files.deleteIfExists(out);
             ok = runH264Transcode("libx264", file, out, extraVideoFilter, copyAudio, processSink);
         }
-        if (!ok || !Files.isRegularFile(out)) {
+        if (!ok || !Files.isRegularFile(out) || Files.size(out) == 0) {
             Files.deleteIfExists(out);
             return file;
         }
-        Files.deleteIfExists(file);
         Path finalPath = file.resolveSibling(baseName + ".mp4");
-        Files.move(out, finalPath);
+        if (!finalPath.equals(file)) {
+            Files.deleteIfExists(file);
+        }
+        Files.move(out, finalPath, StandardCopyOption.REPLACE_EXISTING);
         return finalPath;
     }
 

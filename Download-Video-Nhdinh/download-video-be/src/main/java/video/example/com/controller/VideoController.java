@@ -2,12 +2,15 @@ package video.example.com.controller;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,13 +47,15 @@ import video.example.com.service.YtDlpService;
  * <li>GET /api/{platform}/download/stream?url=&quality=: server-sent progress, ends with the file id</li>
  * <li>GET /api/files/{id}: the finished file</li>
  * </ul>
- * {platform} is facebook, instagram, tiktok, youtube, twitter, or auto (detected from the link).
+ * {platform} is facebook, instagram, tiktok, capcut, or auto (detected from the link).
  */
 @RestController
 @RequestMapping("/api")
 public class VideoController {
 
     private static final Logger log = LoggerFactory.getLogger(VideoController.class);
+    private static final Pattern BARE_PLATFORM_URL = Pattern.compile(
+            "(?i)\\b((?:[a-z0-9-]+\\.)*(?:tiktok\\.com|facebook\\.com|fb\\.watch|fb\\.com|instagram\\.com|instagr\\.am|capcut\\.com)/\\S*)");
 
     private final YtDlpService ytDlp;
     private final CapCutService capCut;
@@ -98,6 +103,8 @@ public class VideoController {
         emitter.onError(e -> cancel.run());
 
         DownloadListener listener = new DownloadListener() {
+            private final Object sendLock = new Object();
+
             @Override
             public void onStage(String stage) {
                 send(Map.of("type", "stage", "stage", stage));
@@ -136,20 +143,28 @@ public class VideoController {
             }
 
             private void send(Map<String, ?> data) {
-                if (closed.get()) {
-                    return;
-                }
-                try {
-                    emitter.send(SseEmitter.event().data(data, MediaType.APPLICATION_JSON));
-                } catch (IOException | IllegalStateException e) {
-                    // The browser went away: stop the work it no longer waits for.
-                    cancel.run();
+                synchronized (sendLock) {
+                    if (closed.get()) {
+                        return;
+                    }
+                    try {
+                        emitter.send(SseEmitter.event().data(data, MediaType.APPLICATION_JSON));
+                    } catch (IOException | IllegalStateException e) {
+                        // The browser went away: stop the work it no longer waits for.
+                        cancel.run();
+                    }
                 }
             }
 
             private void finish() {
-                if (closed.compareAndSet(false, true)) {
-                    emitter.complete();
+                synchronized (sendLock) {
+                    if (closed.compareAndSet(false, true)) {
+                        try {
+                            emitter.complete();
+                        } catch (IllegalStateException ignored) {
+                            // already completed
+                        }
+                    }
                 }
             }
         };
@@ -178,16 +193,21 @@ public class VideoController {
         ContentDisposition disposition = ContentDisposition.attachment()
                 .filename(name, StandardCharsets.UTF_8)
                 .build();
-        return ResponseEntity.ok()
+        ResponseEntity.BodyBuilder builder = ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                 .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
-                .contentType(mediaTypeFor(name))
-                .body(new FileSystemResource(file));
+                .contentType(mediaTypeFor(name));
+        try {
+            builder.contentLength(Files.size(file));
+        } catch (IOException ignored) {
+            // Spring will stream without explicit length if unavailable
+        }
+        return builder.body(new FileSystemResource(file));
     }
 
     // ---------------------------------------------------------------- helpers
 
-    static String cleanUrl(String url) {
+    public static String cleanUrl(String url) {
         if (url == null || url.isBlank()) {
             throw new ApiException(400, "Hãy dán link video vào ô nhập.");
         }
@@ -198,10 +218,16 @@ public class VideoController {
         if (startS >= 0 && (start < 0 || startS < start)) {
             start = startS;
         }
-        if (start < 0) {
-            throw new ApiException(400, "Link phải bắt đầu bằng https://");
+        if (start >= 0) {
+            u = u.substring(start).split("\\s+")[0];
+        } else {
+            Matcher bare = BARE_PLATFORM_URL.matcher(u);
+            if (!bare.find()) {
+                throw new ApiException(400, "Link phải bắt đầu bằng https://");
+            }
+            u = "https://" + bare.group(1);
         }
-        u = u.substring(start).split("\\s+")[0];
+        u = u.replaceAll("[,;.)\\]\"'<>!?]+$", "");
         if (u.length() > Platform.MAX_URL_LENGTH) {
             throw new ApiException(400, "Link quá dài.");
         }

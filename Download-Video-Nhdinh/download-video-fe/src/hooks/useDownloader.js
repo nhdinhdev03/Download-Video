@@ -1,23 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { API_BASE, API_ORIGIN } from "../utils/api";
 import {
+  detectPlatform,
   extractUrl,
   isValidPlatformUrl,
   PLATFORM_LABELS,
 } from "../utils/validateUrl";
-
-const { hostname, protocol } = window.location;
-const isLocalHost =
-  /^(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/.test(
-    hostname
-  );
-
-const API_BASE = (
-  process.env.REACT_APP_API_BASE ||
-  (isLocalHost ? `${protocol}//${hostname}:8081/api` : "/api")
-).replace(/\/$/, "");
-
-const API_ORIGIN = API_BASE.replace(/\/api$/, "");
 
 const STAGE_LABELS = {
   queued: "Đang xếp hàng xử lý…",
@@ -28,6 +17,17 @@ const STAGE_LABELS = {
   transcoding: "Đang chuyển mã H.264 tương thích mọi thiết bị…",
 };
 
+function friendlyFetchError(err, fallback) {
+  const msg = err?.message || "";
+  if (
+    !msg ||
+    /failed to fetch|networkerror|load failed|fetch failed/i.test(msg)
+  ) {
+    return "Không kết nối được tới máy chủ. Hãy kiểm tra backend đang chạy và thử lại.";
+  }
+  return msg || fallback;
+}
+
 export function useDownloader(platform) {
   const { search } = useLocation();
   const platformName = PLATFORM_LABELS[platform] || platform;
@@ -35,6 +35,7 @@ export function useDownloader(platform) {
   const [url, setUrl] = useState("");
   const [quality, setQuality] = useState("best");
   const [phase, setPhase] = useState("idle");
+  const [stage, setStage] = useState("");
   const [stageLabel, setStageLabel] = useState("");
   const [progress, setProgress] = useState(null);
   const [speed, setSpeed] = useState("");
@@ -42,12 +43,14 @@ export function useDownloader(platform) {
   const [preview, setPreview] = useState(null);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
+  const [wrongPlatform, setWrongPlatform] = useState(null);
   const [notice, setNotice] = useState("");
   const [copied, setCopied] = useState(false);
 
   const requestRef = useRef(null);
   const streamRef = useRef(null);
   const inputRef = useRef(null);
+  const copyTimerRef = useRef(null);
 
   const busy = phase !== "idle";
 
@@ -58,12 +61,21 @@ export function useDownloader(platform) {
     streamRef.current = null;
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
   const reset = useCallback(
     (nextUrl = "") => {
       cancelActive();
       setUrl(nextUrl);
       setQuality("best");
       setPhase("idle");
+      setStage("");
       setStageLabel("");
       setProgress(null);
       setSpeed("");
@@ -71,6 +83,7 @@ export function useDownloader(platform) {
       setPreview(null);
       setResult(null);
       setError("");
+      setWrongPlatform(null);
       setNotice("");
       setCopied(false);
     },
@@ -80,6 +93,7 @@ export function useDownloader(platform) {
   const cancelDownload = useCallback(() => {
     cancelActive();
     setPhase("idle");
+    setStage("");
     setStageLabel("");
     setProgress(null);
     setSpeed("");
@@ -87,13 +101,45 @@ export function useDownloader(platform) {
     setNotice("Đã hủy lượt tải.");
   }, [cancelActive]);
 
+  const validateForPlatform = useCallback(
+    (rawValue) => {
+      const cleaned = extractUrl(rawValue);
+      if (!cleaned) {
+        setWrongPlatform(null);
+        setError(`Hãy nhập đúng liên kết video từ ${platformName}.`);
+        return null;
+      }
+      if (!isValidPlatformUrl(platform, cleaned)) {
+        const detected = detectPlatform(cleaned);
+        if (detected && detected !== platform) {
+          const detectedName = PLATFORM_LABELS[detected] || detected;
+          setWrongPlatform({
+            id: detected,
+            name: detectedName,
+            route: `/download/${detected}?url=${encodeURIComponent(cleaned)}`,
+          });
+          setError(
+            `Đây là liên kết ${detectedName}, không phải ${platformName}.`
+          );
+        } else {
+          setWrongPlatform(null);
+          setError(`Hãy nhập đúng liên kết video từ ${platformName}.`);
+        }
+        return null;
+      }
+      setWrongPlatform(null);
+      return cleaned;
+    },
+    [platform, platformName]
+  );
+
   const loadPreview = useCallback(
     async (rawValue) => {
       const cleaned = extractUrl(rawValue);
       reset(cleaned || (rawValue || "").trim());
 
-      if (!cleaned || !isValidPlatformUrl(platform, cleaned)) {
-        setError(`Hãy nhập đúng liên kết video từ ${platformName}.`);
+      const validUrl = validateForPlatform(rawValue);
+      if (!validUrl) {
         return;
       }
 
@@ -105,7 +151,7 @@ export function useDownloader(platform) {
         const res = await fetch(`${API_BASE}/${platform}/preview`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: cleaned }),
+          body: JSON.stringify({ url: validUrl }),
           signal: controller.signal,
         });
         const data = await res.json().catch(() => ({}));
@@ -128,13 +174,13 @@ export function useDownloader(platform) {
             filesize: data.filesize ?? null,
             qualities: Array.isArray(data.qualities) ? data.qualities : [],
             audioAvailable: Boolean(data.audioAvailable),
-            webpageUrl: data.webpageUrl || cleaned,
+            webpageUrl: data.webpageUrl || validUrl,
           });
           setQuality("best");
         }
       } catch (err) {
         if (!controller.signal.aborted) {
-          setError(err?.message || "Không lấy được bản xem trước.");
+          setError(friendlyFetchError(err, "Không lấy được bản xem trước."));
         }
       } finally {
         if (requestRef.current === controller) {
@@ -143,26 +189,27 @@ export function useDownloader(platform) {
         }
       }
     },
-    [platform, platformName, reset]
+    [platform, platformName, reset, validateForPlatform]
   );
 
   const download = useCallback(
     (overrideQuality) => {
       const targetQuality = overrideQuality || quality || "best";
-      const cleaned = extractUrl(url);
-      if (!cleaned || !isValidPlatformUrl(platform, cleaned)) {
-        setError(`Hãy nhập đúng liên kết video từ ${platformName}.`);
+      const validUrl = validateForPlatform(url);
+      if (!validUrl) {
         inputRef.current?.focus();
         return;
       }
       if (streamRef.current) return;
 
       setError("");
+      setWrongPlatform(null);
       setNotice("");
       setResult(null);
       setProgress(0);
       setSpeed("");
       setEta("");
+      setStage("queued");
       setStageLabel(STAGE_LABELS.queued);
       setPhase("download");
 
@@ -179,10 +226,9 @@ export function useDownloader(platform) {
       }
 
       try {
-        const streamUrl =
-          `${API_BASE}/${platform}/download/stream?url=${encodeURIComponent(
-            cleaned
-          )}&quality=${encodeURIComponent(targetQuality)}`;
+        const streamUrl = `${API_BASE}/${platform}/download/stream?url=${encodeURIComponent(
+          validUrl
+        )}&quality=${encodeURIComponent(targetQuality)}`;
         source = new EventSource(streamUrl);
         streamRef.current = source;
 
@@ -196,15 +242,20 @@ export function useDownloader(platform) {
           }
 
           if (msg.type === "stage") {
+            setStage(msg.stage || "");
             setStageLabel(STAGE_LABELS[msg.stage] || "Đang xử lý video…");
           } else if (msg.type === "progress") {
-            if (typeof msg.percent === "number" && Number.isFinite(msg.percent)) {
+            if (
+              typeof msg.percent === "number" &&
+              Number.isFinite(msg.percent)
+            ) {
               setProgress(Math.max(0, Math.min(100, msg.percent)));
             }
             if (msg.speed) setSpeed(msg.speed);
             if (msg.eta) setEta(msg.eta);
           } else if (msg.type === "done") {
             setProgress(100);
+            setStage("done");
             setStageLabel("Hoàn tất!");
             closeStream();
             const href = msg.downloadUrl?.startsWith("http")
@@ -226,6 +277,7 @@ export function useDownloader(platform) {
             );
           } else if (msg.type === "error") {
             closeStream();
+            setStage("");
             setError(msg.message || "Máy chủ chưa xử lý được video này.");
           }
         };
@@ -233,17 +285,21 @@ export function useDownloader(platform) {
         source.onerror = () => {
           if (streamRef.current !== source || finished) return;
           closeStream();
-          setError("Mất kết nối với máy chủ. Hãy kiểm tra backend và thử lại.");
+          setStage("");
+          setError(
+            "Mất kết nối với máy chủ. Hãy kiểm tra backend đang chạy và thử lại."
+          );
         };
       } catch {
         closeStream();
+        setStage("");
         setError("Không mở được kết nối tải video.");
       }
     },
-    [platform, platformName, quality, url]
+    [platform, quality, url, validateForPlatform]
   );
 
-  // Auto-handle ?url=... passed from Home quick-paste bar
+  // Auto-handle ?url=... passed from Home quick-paste bar or cross-platform redirect
   useEffect(() => {
     const shared = new URLSearchParams(search).get("url");
     if (shared) {
@@ -276,7 +332,13 @@ export function useDownloader(platform) {
       setError("");
       setCopied(true);
       setNotice("Đã sao chép liên kết video.");
-      setTimeout(() => setCopied(false), 1800);
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = setTimeout(() => {
+        setCopied(false);
+        copyTimerRef.current = null;
+      }, 1800);
     } catch {
       setError("Trình duyệt chưa cho phép sao chép.");
     }
@@ -288,6 +350,7 @@ export function useDownloader(platform) {
     setQuality,
     phase,
     busy,
+    stage,
     stageLabel,
     progress,
     speed,
@@ -295,6 +358,7 @@ export function useDownloader(platform) {
     preview,
     result,
     error,
+    wrongPlatform,
     notice,
     copied,
     inputRef,

@@ -1,49 +1,45 @@
+import { useEffect, useState } from "react";
 import {
   FaArrowRight,
   FaCheck,
   FaClock,
-  FaCut,
   FaDownload,
   FaExclamationCircle,
   FaEye,
-  FaFacebook,
+  FaFileVideo,
   FaHdd,
-  FaInstagram,
   FaMusic,
   FaPaste,
   FaRedo,
   FaRegCopy,
   FaSpinner,
   FaStopCircle,
-  FaTiktok,
+  FaSyncAlt,
   FaTimes,
   FaUser,
 } from "react-icons/fa";
 import { Link, NavLink } from "react-router-dom";
+import { PLATFORMS_LIST } from "../../config/platforms";
 import { formatDuration, formatFileSize } from "../../utils/validateUrl";
 import "./DownloaderShell.scss";
 
-const PLATFORM_TABS = [
-  { id: "tiktok", label: "TikTok", to: "/download/tiktok", Icon: FaTiktok },
-  {
-    id: "facebook",
-    label: "Facebook",
-    to: "/download/facebook",
-    Icon: FaFacebook,
-  },
-  {
-    id: "instagram",
-    label: "Instagram",
-    to: "/download/instagram",
-    Icon: FaInstagram,
-  },
-  {
-    id: "capcut",
-    label: "CapCut",
-    to: "/download/capcut",
-    Icon: FaCut,
-  },
-];
+function getPipelineStepIndex(stage) {
+  switch (stage) {
+    case "queued":
+    case "fetching":
+      return 0;
+    case "downloading":
+      return 1;
+    case "cleaning":
+    case "processing":
+    case "transcoding":
+      return 2;
+    case "done":
+      return 3;
+    default:
+      return 0;
+  }
+}
 
 export default function DownloaderShell({
   platformId,
@@ -53,17 +49,20 @@ export default function DownloaderShell({
   subtitle,
   placeholder,
   tip,
+  serverHealth,
   url,
   quality = "best",
   onQualityChange,
   inputRef,
   busy,
   phase,
+  stage = "",
   stageLabel,
   progress,
   speed,
   eta,
   error,
+  wrongPlatform,
   notice,
   result,
   preview,
@@ -77,6 +76,12 @@ export default function DownloaderShell({
   onReset,
   onCopy,
 }) {
+  const [thumbFailed, setThumbFailed] = useState(false);
+
+  useEffect(() => {
+    setThumbFailed(false);
+  }, [preview?.image]);
+
   const isDownloading = phase === "download";
   const isPreviewing = phase === "preview";
   const roundedProgress =
@@ -108,6 +113,20 @@ export default function DownloaderShell({
   const durationStr = formatDuration(preview?.duration);
   const sizeStr = formatFileSize(preview?.filesize);
   const resultSizeStr = formatFileSize(result?.size);
+  const showThumb = Boolean(preview?.image) && !thumbFailed;
+
+  const pipelineSteps = [
+    "Kết nối",
+    "Tải xuống",
+    platformId === "capcut" ? "Xóa logo" : "Xử lý",
+    "Hoàn tất",
+  ];
+  const activeStepIdx = getPipelineStepIndex(stage);
+
+  const healthStatus = serverHealth?.status || "online";
+  const hwEncoder = serverHealth?.info?.h264Encoder;
+  const isGpuEncoder =
+    hwEncoder && hwEncoder !== "libx264" && hwEncoder !== "unknown";
 
   return (
     <div
@@ -119,16 +138,16 @@ export default function DownloaderShell({
       {/* Platform Switcher Tabs */}
       <div className="ts-dl-switcher">
         <nav className="ts-tabs" aria-label="Chuyển đổi nền tảng">
-          {PLATFORM_TABS.map(({ id, label, to, Icon: TabIcon }) => (
+          {PLATFORMS_LIST.map(({ id, name, route, Icon: TabIcon }) => (
             <NavLink
               key={id}
-              to={to}
+              to={route}
               className={({ isActive }) =>
                 "ts-tab" + (isActive ? " is-active" : "")
               }
             >
               <TabIcon size={13} aria-hidden="true" />
-              <span>{label}</span>
+              <span>{name}</span>
             </NavLink>
           ))}
         </nav>
@@ -140,7 +159,27 @@ export default function DownloaderShell({
           <span className={`ts-dl-badge ts-dl-badge-${platformId}`}>
             <Icon />
           </span>
-          <span className="ts-chip ts-chip-success">Sẵn sàng</span>
+          {healthStatus === "online" && (
+            <span className="ts-chip ts-chip-success ts-dl-status-chip">
+              <span className="ts-status-dot is-online" aria-hidden="true" />
+              Sẵn sàng{isGpuEncoder ? " · GPU H.264" : ""}
+            </span>
+          )}
+          {healthStatus === "checking" && (
+            <span className="ts-chip ts-dl-status-chip">Đang kiểm tra…</span>
+          )}
+          {healthStatus === "degraded" && (
+            <span className="ts-chip ts-chip-warn ts-dl-status-chip">
+              <span className="ts-status-dot is-warn" aria-hidden="true" />
+              Thiếu yt-dlp
+            </span>
+          )}
+          {healthStatus === "offline" && (
+            <span className="ts-chip ts-chip-error ts-dl-status-chip">
+              <span className="ts-status-dot is-offline" aria-hidden="true" />
+              Máy chủ ngoại tuyến
+            </span>
+          )}
         </div>
         <h1>{title}</h1>
         <p>{subtitle}</p>
@@ -148,6 +187,25 @@ export default function DownloaderShell({
 
       {/* Main Input Card */}
       <section className="ts-surface ts-dl-card" aria-label={title}>
+        {(healthStatus === "offline" || healthStatus === "degraded") &&
+          serverHealth?.retry && (
+            <div className="ts-dl-health-banner" role="status">
+              <span>
+                {healthStatus === "degraded"
+                  ? "Backend đang chạy nhưng chưa tìm thấy yt-dlp."
+                  : "Chưa kết nối được tới backend (cổng 8081). Hãy khởi chạy máy chủ rồi thử lại."}
+              </span>
+              <button
+                type="button"
+                className="ts-dl-retry-btn"
+                onClick={serverHealth.retry}
+              >
+                <FaSyncAlt size={11} aria-hidden="true" />
+                <span>Thử lại</span>
+              </button>
+            </div>
+          )}
+
         <form
           noValidate
           onSubmit={(event) => {
@@ -159,13 +217,16 @@ export default function DownloaderShell({
             Liên kết video {platformName}
           </label>
 
-          <div className="ts-dl-input-wrap">
+          <div
+            className={"ts-dl-input-wrap" + (error ? " is-invalid" : "")}
+          >
             <input
               id="ts-dl-url"
               ref={inputRef}
               type="url"
               value={url}
               readOnly={isDownloading}
+              aria-invalid={Boolean(error)}
               onChange={(event) => onUrlChange(event.target.value)}
               autoComplete="off"
               spellCheck={false}
@@ -275,7 +336,7 @@ export default function DownloaderShell({
           </div>
         </form>
 
-        {/* Realtime Progress Bar */}
+        {/* Realtime Progress Bar & Pipeline Stepper */}
         {isDownloading && (
           <div className="ts-dl-progress" role="status" aria-live="polite">
             <div className="ts-dl-progress-head">
@@ -286,7 +347,14 @@ export default function DownloaderShell({
                   : "Đang kết nối"}
               </strong>
             </div>
-            <div className="ts-dl-bar">
+            <div
+              className="ts-dl-bar"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={roundedProgress ?? 0}
+              aria-label={stageLabel || "Tiến trình tải video"}
+            >
               <span
                 className={
                   roundedProgress === null || roundedProgress === 0
@@ -300,6 +368,23 @@ export default function DownloaderShell({
                 }
               />
             </div>
+            <ol className="ts-dl-steps" aria-label="Các bước xử lý">
+              {pipelineSteps.map((label, idx) => (
+                <li
+                  key={label}
+                  className={
+                    idx < activeStepIdx
+                      ? "is-done"
+                      : idx === activeStepIdx
+                      ? "is-active"
+                      : ""
+                  }
+                >
+                  <span className="ts-dl-step-dot" aria-hidden="true" />
+                  <span>{label}</span>
+                </li>
+              ))}
+            </ol>
             {(speed || eta) && (
               <div className="ts-dl-progress-meta">
                 {speed && <span>Tốc độ: {speed}</span>}
@@ -309,11 +394,22 @@ export default function DownloaderShell({
           </div>
         )}
 
-        {/* Error Alert */}
+        {/* Error Alert (with optional 1-click cross-platform switch) */}
         {error && (
           <div className="ts-dl-alert ts-dl-alert-error" role="alert">
             <FaExclamationCircle aria-hidden="true" />
-            <span>{error}</span>
+            <div className="ts-dl-alert-body">
+              <span>{error}</span>
+              {wrongPlatform && (
+                <Link
+                  to={wrongPlatform.route}
+                  className="ts-dl-switch-btn"
+                >
+                  <span>Chuyển sang trình tải {wrongPlatform.name}</span>
+                  <FaArrowRight size={11} aria-hidden="true" />
+                </Link>
+              )}
+            </div>
           </div>
         )}
 
@@ -327,23 +423,67 @@ export default function DownloaderShell({
           )}
         </div>
 
-        {/* Ready File Download Link */}
+        {/* Ready File Download Card */}
         {result && (
           <div className="ts-dl-result">
-            <a
-              className="ts-btn ts-btn-dark"
-              href={result.href}
-              download={result.file || undefined}
-              rel="noreferrer"
-            >
-              <FaDownload aria-hidden="true" />
-              <span>
-                Lưu tệp về máy{resultSizeStr ? ` (${resultSizeStr})` : ""} ↗
+            <div className="ts-dl-result-info">
+              <span className="ts-dl-result-icon" aria-hidden="true">
+                <FaFileVideo />
               </span>
-            </a>
+              <div className="ts-dl-result-text">
+                <strong title={result.file}>{result.file}</strong>
+                <span>
+                  Tệp đã sẵn sàng{resultSizeStr ? ` · ${resultSizeStr}` : ""}
+                </span>
+              </div>
+            </div>
+            <div className="ts-dl-result-actions">
+              <a
+                className="ts-btn ts-btn-dark"
+                href={result.href}
+                download={result.file || undefined}
+                rel="noreferrer"
+              >
+                <FaDownload aria-hidden="true" />
+                <span>
+                  Lưu tệp về máy{resultSizeStr ? ` (${resultSizeStr})` : ""} ↗
+                </span>
+              </a>
+              <button
+                type="button"
+                className="ts-btn ts-btn-ghost"
+                onClick={onReset}
+              >
+                <FaRedo size={12} aria-hidden="true" />
+                <span>Tải video khác</span>
+              </button>
+            </div>
           </div>
         )}
       </section>
+
+      {/* Preview Loading Skeleton */}
+      {isPreviewing && !preview && (
+        <section
+          className="ts-surface ts-dl-preview ts-dl-skeleton"
+          aria-label="Đang tải bản xem trước"
+          aria-busy="true"
+        >
+          <div className="ts-dl-preview-grid">
+            <div className="ts-skel-box ts-skel-thumb" />
+            <div className="ts-skel-info">
+              <div className="ts-skel-box ts-skel-eyebrow" />
+              <div className="ts-skel-box ts-skel-title" />
+              <div className="ts-skel-box ts-skel-title short" />
+              <div className="ts-skel-chips">
+                <div className="ts-skel-box ts-skel-chip" />
+                <div className="ts-skel-box ts-skel-chip" />
+                <div className="ts-skel-box ts-skel-chip" />
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Rich VideoInfo Preview Card */}
       {preview && (
@@ -351,15 +491,17 @@ export default function DownloaderShell({
           className="ts-surface ts-dl-preview ts-fade-up"
           aria-label="Bản xem trước video"
         >
-          <div className="ts-dl-preview-grid">
-            {preview.image && (
+          <div
+            className={
+              "ts-dl-preview-grid" + (!showThumb ? " is-no-thumb" : "")
+            }
+          >
+            {showThumb && (
               <div className="ts-dl-thumb-wrap">
                 <img
                   src={preview.image}
                   alt={preview.title || `Video ${platformName}`}
-                  onError={(e) => {
-                    e.currentTarget.parentElement.hidden = true;
-                  }}
+                  onError={() => setThumbFailed(true)}
                 />
                 {durationStr && (
                   <span className="ts-dl-duration">{durationStr}</span>

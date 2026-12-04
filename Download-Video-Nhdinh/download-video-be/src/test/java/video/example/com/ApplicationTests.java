@@ -1,6 +1,7 @@
 package video.example.com;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -9,10 +10,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import video.example.com.controller.VideoController;
+import video.example.com.model.ApiException;
 import video.example.com.model.Platform;
 import video.example.com.model.Quality;
 import video.example.com.service.CapCutService;
 import video.example.com.service.CapCutWatermarkCleaner;
+import video.example.com.service.UrlSafety;
 import video.example.com.service.YtDlpService;
 
 @SpringBootTest(classes = Application.class)
@@ -20,6 +24,9 @@ class ApplicationTests {
 
     @Autowired
     private YtDlpService ytDlpService;
+
+    @Autowired
+    private CapCutService capCutService;
 
     @Test
     void contextLoads() {
@@ -86,5 +93,46 @@ class ApplicationTests {
     void formatsWatermarkDelogoFilter() {
         var r = new CapCutWatermarkCleaner.WatermarkRegion(1040, 16, 224, 60, 0.0, 9.75);
         assertEquals("delogo=x=1040:y=16:w=224:h=60:enable='between(t,0.00,9.75)'", r.toDelogoFilter());
+    }
+
+    @Test
+    void urlSafetyRedactsLogsParsesSizesAndBlocksPrivateTargets() {
+        assertEquals("https://www.instagram.com/reel/abc/?<redacted>",
+                UrlSafety.redactForLog("https://www.instagram.com/reel/abc/?igsh=secret123&fbclid=xyz"));
+        assertEquals("https://www.capcut.com/tv2/ZSsgNg1gc/",
+                UrlSafety.redactForLog("https://www.capcut.com/tv2/ZSsgNg1gc/"));
+
+        assertEquals(2L * 1024 * 1024 * 1024, UrlSafety.parseFilesizeBytes("2G", 100L));
+        assertEquals(500L * 1024 * 1024, UrlSafety.parseFilesizeBytes("500MB", 100L));
+        assertEquals(128L * 1024, UrlSafety.parseFilesizeBytes("128K", 100L));
+        assertEquals(999L, UrlSafety.parseFilesizeBytes("invalid", 999L));
+
+        assertThrows(ApiException.class, () -> UrlSafety.validatePublicHttps("http://www.capcut.com/x", null));
+        assertThrows(ApiException.class, () -> UrlSafety.validatePublicHttps("https://127.0.0.1/test.png", null));
+        assertThrows(ApiException.class, () -> UrlSafety.validatePublicHttps("https://localhost/test.png", null));
+        assertThrows(ApiException.class,
+                () -> UrlSafety.validatePublicHttps("https://example.com/a.png", List.of("capcut.com")));
+    }
+
+    @Test
+    void cleansShareCaptionsTrailingPunctuationAndBareLinks() {
+        assertEquals("https://vt.tiktok.com/ZS123/",
+                VideoController.cleanUrl("Xem nhé https://vt.tiktok.com/ZS123/! hay lắm"));
+        assertEquals("https://www.capcut.com/tv2/ZSsgNg1gc/",
+                VideoController.cleanUrl("www.capcut.com/tv2/ZSsgNg1gc/"));
+        assertEquals("https://fb.watch/abc123/",
+                VideoController.cleanUrl("fb.watch/abc123/)."));
+    }
+
+    @Test
+    void parsesCapCutTemplateDurationInMilliseconds() throws Exception {
+        String html = "<script id=\"__MODERN_ROUTER_DATA__\">"
+                + "{\"templateId\":\"999\",\"title\":\"Short Clip\","
+                + "\"videoUrl\":\"https://v16-vod.capcutvod.com/clip.mp4\","
+                + "\"templateDuration\":1000,\"videoWidth\":720,\"videoHeight\":1280}"
+                + "</script>";
+        var tpl = capCutService.parseTemplateFromHtml(html, "999", "https://www.capcut.com/template-detail/999");
+        assertEquals(1.0, tpl.info().duration(), 0.001);
+        assertEquals("Short Clip", tpl.info().title());
     }
 }
