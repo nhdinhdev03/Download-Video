@@ -17,6 +17,7 @@ import RecentDownloads from "../../components/RecentDownloads/RecentDownloads";
 import SpatialSurface from "../../components/SpatialSurface/SpatialSurface";
 import { PLATFORMS_LIST } from "../../config/platforms";
 import { useI18n } from "../../i18n/I18nContext";
+import { getNextTabIndex } from "../../utils/keyboard";
 import {
   detectPlatform,
   extractUrl,
@@ -106,17 +107,7 @@ export default function Home() {
   }
 
   function handleTabKeyDown(e, index) {
-    const count = localizedPlatforms.length;
-    let nextIndex = -1;
-    if (e.key === "ArrowRight") {
-      nextIndex = (index + 1) % count;
-    } else if (e.key === "ArrowLeft") {
-      nextIndex = (index - 1 + count) % count;
-    } else if (e.key === "Home") {
-      nextIndex = 0;
-    } else if (e.key === "End") {
-      nextIndex = count - 1;
-    }
+    const nextIndex = getNextTabIndex(e.key, index, localizedPlatforms.length);
     if (nextIndex >= 0) {
       e.preventDefault();
       setActiveTab(localizedPlatforms[nextIndex].id);
@@ -171,7 +162,7 @@ export default function Home() {
               {quickUrl && (
                 <button
                   type="button"
-                  className="ts-quick-clear"
+                  className="ts-field-clear"
                   onClick={() => {
                     setQuickUrl("");
                     setQuickHintKey("");
@@ -184,7 +175,7 @@ export default function Home() {
               )}
               <button
                 type="button"
-                className="ts-quick-paste"
+                className="ts-field-btn ts-quick-paste"
                 onClick={handleQuickPaste}
                 title={t("home.pasteTitle")}
                 aria-label={t("home.pasteAria")}

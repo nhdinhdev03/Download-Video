@@ -299,6 +299,8 @@
   color: var(--ts-text);
   border: 1px solid var(--ts-border-strong);
   box-shadow: var(--ts-depth-2);
+  transform-origin: top right;
+  animation: tsPopoverIn 0.16s var(--ts-ease-expo) both;
 }
 
 .ts-lang-popover {
@@ -390,6 +392,7 @@
   z-index: 65;
   background: rgba(18, 18, 16, 0.36);
   backdrop-filter: blur(4px);
+  animation: tsBackdropIn 0.16s var(--ts-ease) both;
 
   @media (min-width: 901px) {
     display: none;
@@ -410,6 +413,7 @@
   box-shadow: var(--ts-depth-3);
   max-height: calc(100vh - 88px);
   overflow-y: auto;
+  animation: tsDrawerIn 0.2s var(--ts-ease-expo) both;
 
   @media (min-width: 901px) {
     display: none;
@@ -687,4 +691,23 @@
   letter-spacing: -0.045em;
   line-height: 0.84;
   color: var(--ts-footer-wordmark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-palette-popover,
+  .ts-lang-popover,
+  .ts-drawer-backdrop,
+  .ts-mobile-drawer {
+    animation: none !important;
+  }
+
+  .ts-header,
+  .ts-brand-mark,
+  .ts-icon-btn,
+  .ts-menu-btn,
+  .ts-lang-btn,
+  .ts-foot-ghost,
+  .ts-mobile-swatch {
+    transition: none !important;
+  }
 }

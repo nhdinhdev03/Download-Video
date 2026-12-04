@@ -297,8 +297,26 @@ const vi = {
     resultDuration: "Hoàn tất trong {time}",
     resultSaveHint:
       "Nếu trình duyệt chưa tự tải xuống, hãy bấm nút bên dưới để lưu tệp về máy.",
-    pickOtherQuality: "Đổi chất lượng",
+    pickOtherQuality: "Đổi định dạng",
     retryAction: "Thử lại",
+    formatAutoBest: "MP4 · Tự động tốt nhất",
+    formatAudioOnly: "MP3 · Chỉ âm thanh",
+    formatWithAudio: "Có âm thanh",
+    formatSingleLabel: "Định dạng duy nhất",
+    estimatedSize: "~{size} (ước tính)",
+    stopWaitingBtn: "Ngừng chờ",
+    downloadingBtn: "Đang tải xuống…",
+    pasteAckLoading: "Đã nhận liên kết {platform} — đang lấy thông tin…",
+    aspectPortrait: "Dọc",
+    resultFileReady: "Tệp đã sẵn sàng",
+    resultBrowserStarted: "Đã bắt đầu tải xuống trình duyệt",
+    a11y: {
+      pasteReceived: "Đã nhận liên kết {platform}, đang lấy thông tin video.",
+      previewReady: "Video {title} từ {platform} đã sẵn sàng để tải.",
+      downloadStarted: "Đang chuẩn bị tải video từ máy chủ.",
+      fileReady: "Tệp đã sẵn sàng và trình duyệt đã bắt đầu tải xuống.",
+      stoppedWaiting: "Đã ngừng chờ ở giao diện.",
+    },
     stages: {
       queued: "Đang xếp hàng xử lý…",
       fetching: "Đang kết nối tới nền tảng…",
@@ -327,16 +345,21 @@ const vi = {
       previewDefault: "Không lấy được bản xem trước.",
       serverFallback: "Máy chủ chưa xử lý được video này.",
       streamLost:
-        "Mất kết nối với máy chủ. Hãy kiểm tra backend đang chạy và thử lại.",
+        "Mất kết nối giữa chừng với máy chủ. Liên kết và lựa chọn của bạn vẫn được giữ — hãy bấm Thử lại.",
+      streamStalled:
+        "Kết nối tiến trình bị gián đoạn hoặc thiếu phản hồi cuối từ máy chủ. Hãy bấm Thử lại.",
       streamOpenFailed: "Không mở được kết nối tải video.",
       clipboardEmpty: "Bộ nhớ tạm đang trống.",
       clipboardDenied: "Hãy dán trực tiếp liên kết vào ô nhập.",
       copyDenied: "Trình duyệt chưa cho phép sao chép.",
     },
     notices: {
-      cancelled: "Đã hủy lượt tải.",
+      cancelled: "Đã ngừng chờ tải ở giao diện.",
+      stoppedWaiting:
+        "Đã ngừng chờ tải ở giao diện. Tệp sẽ không tự lưu về máy.",
+      stoppedPreview: "Đã ngừng xem trước ở giao diện.",
       ready:
-        "Video đã sẵn sàng! Nếu trình duyệt chưa tự tải xuống, hãy bấm Lưu tệp về máy.",
+        "Tệp đã sẵn sàng — trình duyệt đã bắt đầu tải xuống. Nếu chưa thấy tệp, hãy bấm Lưu tệp về máy.",
       copied: "Đã sao chép liên kết video.",
     },
   },

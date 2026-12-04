@@ -241,6 +241,10 @@
   }
 }
 
+.ts-route-fallback {
+  min-height: 62vh;
+}
+
 .ts-sr-only {
   position: absolute;
   width: 1px;
@@ -396,8 +400,130 @@
     cursor: not-allowed;
   }
 
+  &.is-copied {
+    background: var(--ts-success-bg);
+    border-color: transparent;
+    color: var(--ts-success);
+  }
+
   svg {
     flex-shrink: 0;
+  }
+}
+
+// Standardized Recessed Field Controls (Clear & Inline Utility Buttons)
+.ts-field-clear {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ts-text-3);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--ts-t-in) var(--ts-ease),
+    color var(--ts-t-in) var(--ts-ease),
+    transform var(--ts-t-in) var(--ts-ease);
+
+  &:hover:not(:disabled) {
+    background: var(--ts-surface-hover);
+    color: var(--ts-text);
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.ts-field-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--ts-border-strong);
+  background: var(--ts-surface);
+  color: var(--ts-text);
+  font-family: var(--ts-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 var(--ts-bevel-top),
+    0 2px 4px -2px rgba(20, 19, 17, 0.14);
+  transition: background-color var(--ts-t-in) var(--ts-ease),
+    border-color var(--ts-t-in) var(--ts-ease),
+    color var(--ts-t-in) var(--ts-ease),
+    transform var(--ts-t-in) var(--ts-ease);
+
+  &:hover:not(:disabled) {
+    background: var(--ts-surface-hover);
+    border-color: var(--ts-accent);
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(1px) scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &.is-copied {
+    background: var(--ts-success-bg);
+    border-color: transparent;
+    color: var(--ts-success);
+    box-shadow: none;
+  }
+}
+
+// Shared Studio Viewfinder Reticle Corners
+.ts-vf-corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: var(--ts-viewport-corner);
+  border-style: solid;
+  border-width: 0;
+  pointer-events: none;
+
+  &.tl {
+    top: 10px;
+    left: 10px;
+    border-top-width: 1.5px;
+    border-left-width: 1.5px;
+  }
+
+  &.tr {
+    top: 10px;
+    right: 10px;
+    border-top-width: 1.5px;
+    border-right-width: 1.5px;
+  }
+
+  &.bl {
+    bottom: 10px;
+    left: 10px;
+    border-bottom-width: 1.5px;
+    border-left-width: 1.5px;
+  }
+
+  &.br {
+    bottom: 10px;
+    right: 10px;
+    border-bottom-width: 1.5px;
+    border-right-width: 1.5px;
   }
 }
 
@@ -697,6 +823,57 @@
   }
 }
 
+@keyframes tsPopoverIn {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, -6px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes tsDrawerIn {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tsBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tsAccordionIn {
+  from {
+    opacity: 0.01;
+    transform: translate3d(0, -4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tsShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
 .ts-fade-up {
   animation: tsFadeUp 0.42s var(--ts-ease-expo) both;
 }
@@ -726,9 +903,11 @@
   }
 
   .ts-btn,
+  .ts-field-clear,
+  .ts-field-btn,
   .ts-surface,
   .ts-tab,
   .ts-dl-badge {
-    transition: none;
+    transition: none !important;
   }
 }

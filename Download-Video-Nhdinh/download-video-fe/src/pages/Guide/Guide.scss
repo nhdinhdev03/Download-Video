@@ -181,6 +181,7 @@
     overflow-x: auto;
     white-space: nowrap;
     scrollbar-width: none;
+    animation: tsAccordionIn 0.16s var(--ts-ease-expo) both;
 
     &::-webkit-scrollbar {
       display: none;
@@ -194,29 +195,8 @@
 }
 
 .ts-code-copy-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
   height: 34px;
-  padding: 0 12px;
-  border-radius: 8px;
-  border: 1px solid var(--ts-hair);
-  background: var(--ts-surface);
-  color: var(--ts-text);
-  font-family: var(--ts-sans);
   font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  flex-shrink: 0;
-  box-shadow: inset 0 1px 0 var(--ts-bevel-top);
-  transition: background-color 0.14s var(--ts-ease),
-    border-color 0.14s var(--ts-ease);
-
-  &:hover {
-    background: var(--ts-surface-hover);
-    border-color: var(--ts-border-strong);
-  }
 }
 
 .ts-copy-hint {
@@ -287,6 +267,7 @@
   border: 1px solid var(--ts-hair);
   font-size: 14px;
   color: var(--ts-text);
+  animation: tsAccordionIn 0.18s var(--ts-ease-expo) both;
 }
 
 // Step 4 2x2 Spatial Platform Cards
@@ -311,7 +292,10 @@
 
   &:hover .ts-guide-plat-arrow {
     color: var(--ts-accent);
-    gap: 9px;
+
+    svg {
+      transform: translateX(3px);
+    }
   }
 }
 
@@ -361,7 +345,11 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--ts-text);
-  transition: color 0.15s var(--ts-ease), gap 0.18s var(--ts-ease);
+  transition: color 0.15s var(--ts-ease);
+
+  svg {
+    transition: transform 0.18s var(--ts-ease);
+  }
 }
 
 // Note Card
@@ -377,5 +365,16 @@
     font-size: 14.5px;
     line-height: 1.62;
     color: var(--ts-text-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-code-copy code,
+  .ts-quality-note {
+    animation: none !important;
+  }
+
+  .ts-guide-plat-arrow svg {
+    transition: none !important;
   }
 }

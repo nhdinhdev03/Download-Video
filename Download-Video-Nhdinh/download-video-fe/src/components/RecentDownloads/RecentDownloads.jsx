@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import {
   FaCheck,
   FaClock,
@@ -9,6 +9,7 @@ import {
 } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { PLATFORM_MAP } from "../../config/platforms";
+import { useClipboardCopy } from "../../hooks/useClipboardCopy";
 import { useRecentDownloads } from "../../hooks/useRecentDownloads";
 import { useI18n } from "../../i18n/I18nContext";
 import {
@@ -44,22 +45,13 @@ function formatReadyTime(timestamp, lang, t) {
   }
 }
 
-export default function RecentDownloads({ onRedownload, className = "" }) {
+function RecentDownloads({ onRedownload, className = "" }) {
   const navigate = useNavigate();
   const { lang, t } = useI18n();
   const { items, removeItem, clearAll } = useRecentDownloads();
-  const [copiedUrl, setCopiedUrl] = useState("");
-  const [copyErrorUrl, setCopyErrorUrl] = useState("");
+  const { copiedKey: copiedUrl, errorKey: copyErrorUrl, copy } =
+    useClipboardCopy();
   const [confirmClear, setConfirmClear] = useState(false);
-  const copyTimerRef = useRef(null);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current) {
-        clearTimeout(copyTimerRef.current);
-      }
-    };
-  }, []);
 
   useEffect(() => {
     if (items.length === 0 && confirmClear) {
@@ -67,22 +59,8 @@ export default function RecentDownloads({ onRedownload, className = "" }) {
     }
   }, [items.length, confirmClear]);
 
-  async function handleCopy(url) {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopyErrorUrl("");
-      setCopiedUrl(url);
-      if (copyTimerRef.current) {
-        clearTimeout(copyTimerRef.current);
-      }
-      copyTimerRef.current = setTimeout(() => {
-        setCopiedUrl("");
-        copyTimerRef.current = null;
-      }, 1800);
-    } catch {
-      setCopiedUrl("");
-      setCopyErrorUrl(url);
-    }
+  function handleCopy(url) {
+    copy(url, url);
   }
 
   function handleRedownloadClick(item) {
@@ -90,8 +68,8 @@ export default function RecentDownloads({ onRedownload, className = "" }) {
       onRedownload(item);
       return;
     }
-    navigate(`/download/${item.platform}`, {
-      state: { autoDownloadUrl: item.url, nonce: Date.now() },
+    navigate(`/download/${item.platform}?url=${encodeURIComponent(item.url)}`, {
+      state: { recentUrl: item.url, nonce: Date.now() },
     });
   }
 
@@ -258,3 +236,5 @@ export default function RecentDownloads({ onRedownload, className = "" }) {
     </section>
   );
 }
+
+export default memo(RecentDownloads);
