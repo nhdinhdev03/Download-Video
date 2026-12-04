@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import App from "./App";
 import {
   detectPlatform,
@@ -49,6 +49,10 @@ describe("validateUrl helpers", () => {
 describe("Nhdinh Downloader UI", () => {
   beforeEach(() => {
     window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   test("defaults to Vietnamese and Light mode even if legacy darkMode key exists", () => {
@@ -179,6 +183,59 @@ describe("Nhdinh Downloader UI", () => {
     expect(
       screen.getAllByText(/capcut\.com\/tv2\/ZSsgNg1gc/i).length
     ).toBeGreaterThan(0);
+  });
+
+  test("shows clear empty-URL and invalid-URL errors with actionable hints", () => {
+    window.history.pushState({}, "", "/download/tiktok");
+    render(React.createElement(App));
+
+    // Empty submit
+    fireEvent.click(screen.getByRole("button", { name: /^Tải video$/i }));
+    const emptyAlert = screen.getByRole("alert");
+    expect(emptyAlert).toHaveTextContent(/Bạn chưa dán liên kết/i);
+
+    // Invalid domain submit
+    const input = screen.getByLabelText(/Liên kết video TikTok/i);
+    fireEvent.change(input, { target: { value: "https://example.com/foo" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Tải video$/i }));
+    const invalidAlert = screen.getByRole("alert");
+    expect(invalidAlert).toHaveTextContent(
+      /Hãy nhập đúng liên kết video từ TikTok/i
+    );
+    expect(invalidAlert).toHaveTextContent(/tiktok\.com/i);
+  });
+
+  test("shows live inline switch banner before submit and inline preview progress with Cancel", () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(() => new Promise(() => {}));
+
+    window.history.pushState({}, "", "/download/tiktok");
+    render(React.createElement(App));
+
+    const input = screen.getByLabelText(/Liên kết video TikTok/i);
+    // Live wrong-platform detection before submit
+    fireEvent.change(input, {
+      target: { value: "https://www.capcut.com/tv2/ZSsgNg1gc/" },
+    });
+    expect(
+      screen.getByRole("link", { name: /Chuyển sang trình tải CapCut/i })
+    ).toBeInTheDocument();
+
+    // Valid TikTok link -> live ready badge -> preview loading activity bar -> cancel
+    fireEvent.change(input, {
+      target: { value: "https://www.tiktok.com/@creator/video/7392018472910293" },
+    });
+    expect(screen.getByText(/Link TikTok hợp lệ/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Xem trước/i }));
+    expect(
+      screen.getByText(/Đang phân tích liên kết TikTok/i)
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Hủy$/i }));
+    expect(screen.getByText(/Đã hủy lượt tải/i)).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalled();
   });
 
   test("renders custom 404 page for unknown routes", () => {

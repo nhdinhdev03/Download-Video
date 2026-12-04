@@ -277,6 +277,28 @@ const en = {
     supportedFormats: "Supported link patterns",
     quickTipLabel: "Quick tip:",
     viewDetailedGuide: "View detailed guide",
+    urlStepBadge: "Step 1",
+    pasteHintReady: "Valid {platform} link — ready to download or preview.",
+    liveWrongPlatform:
+      "This is a {detected} link — click to switch to the right downloader.",
+    elapsedLabel: "Elapsed {time}",
+    previewBusyTitle: "Analyzing {platform} link…",
+    previewBusySub:
+      "Reading title, thumbnail, resolution, and FPS from the server.",
+    stageHintCleaning:
+      "Scanning frames and removing CapCut watermark… usually takes a few seconds.",
+    stageHintTranscoding:
+      "Optimizing video to universal H.264 for smooth playback on all devices…",
+    stageHintProcessing:
+      "Merging video and audio streams into a final MP4 file…",
+    stageHintSlow:
+      "High-resolution or large videos may take a few extra seconds — still processing.",
+    resultBadge: "Download complete",
+    resultDuration: "Finished in {time}",
+    resultSaveHint:
+      "If your browser did not start saving automatically, click below to save the file.",
+    pickOtherQuality: "Change quality",
+    retryAction: "Try again",
     stages: {
       queued: "Queued for processing…",
       fetching: "Connecting to platform…",
@@ -288,6 +310,15 @@ const en = {
       fallback: "Processing video…",
     },
     errors: {
+      emptyUrl:
+        "No link pasted yet. Copy a {platform} video link and click Paste.",
+      invalidUrlHint: "Supported format: {rule}",
+      timeout:
+        "The server took too long to respond. The source platform may be slow — please try again.",
+      networkHint:
+        "Check that the backend (port 8081) or your connection is active, then click Try again.",
+      serverHint:
+        "Make sure the video is Public, has not been deleted, or try a lower quality.",
       network:
         "Unable to connect to server. Please check that the backend is running and try again.",
       invalidUrl: "Please enter a valid {platform} video link.",

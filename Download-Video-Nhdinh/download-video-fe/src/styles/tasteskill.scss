@@ -424,6 +424,28 @@
   }
 }
 
+.ts-btn-success {
+  background: var(--ts-success);
+  color: #ffffff;
+  box-shadow: var(--ts-shadow-btn);
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      filter: brightness(0.94);
+      transform: translateY(-2px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34),
+        inset 0 -2px 0 rgba(0, 0, 0, 0.24),
+        0 6px 14px -4px rgba(12, 122, 83, 0.28),
+        0 14px 26px -12px rgba(12, 122, 83, 0.42);
+    }
+  }
+}
+
+.ts-shell.dark-mode .ts-btn-success {
+  background: #059669;
+  color: #ffffff;
+}
+
 .ts-btn-dark {
   background: var(--ts-ink);
   color: #fcfbf8;

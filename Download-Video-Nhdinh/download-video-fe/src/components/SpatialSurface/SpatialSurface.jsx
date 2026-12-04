@@ -10,12 +10,14 @@ function canUseSpatialTilt() {
 
 /**
  * Lightweight, GPU-composited 3D pointer tilt & specular sheen wrapper.
- * Automatically disables on touch/coarse pointers and under prefers-reduced-motion.
+ * Automatically disables on touch/coarse pointers, under prefers-reduced-motion,
+ * or when `disabled` is true.
  */
 export default function SpatialSurface({
   as: Tag = "div",
   maxTilt = 5,
   glare = true,
+  disabled = false,
   className = "",
   onPointerMove,
   onPointerEnter,
@@ -25,6 +27,20 @@ export default function SpatialSurface({
 }) {
   const ref = useRef(null);
   const rafRef = useRef(null);
+
+  useEffect(() => {
+    if (disabled && ref.current) {
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      ref.current.classList.remove("is-tilting");
+      ref.current.style.setProperty("--rx", "0deg");
+      ref.current.style.setProperty("--ry", "0deg");
+      ref.current.style.setProperty("--mx", "50%");
+      ref.current.style.setProperty("--my", "30%");
+    }
+  }, [disabled]);
 
   useEffect(() => {
     return () => {
@@ -37,6 +53,7 @@ export default function SpatialSurface({
   const handlePointerEnter = useCallback(
     (e) => {
       if (
+        !disabled &&
         ref.current &&
         (e.pointerType === "mouse" || !e.pointerType) &&
         canUseSpatialTilt()
@@ -45,12 +62,13 @@ export default function SpatialSurface({
       }
       onPointerEnter?.(e);
     },
-    [onPointerEnter]
+    [disabled, onPointerEnter]
   );
 
   const handlePointerMove = useCallback(
     (e) => {
       if (
+        !disabled &&
         ref.current &&
         (e.pointerType === "mouse" || !e.pointerType) &&
         canUseSpatialTilt()
@@ -82,7 +100,7 @@ export default function SpatialSurface({
       }
       onPointerMove?.(e);
     },
-    [maxTilt, onPointerMove]
+    [disabled, maxTilt, onPointerMove]
   );
 
   const handlePointerLeave = useCallback(
@@ -105,7 +123,7 @@ export default function SpatialSurface({
 
   const classes = [
     "ts-spatial",
-    glare ? "has-glare" : "",
+    glare && !disabled ? "has-glare" : "",
     className,
   ]
     .filter(Boolean)
