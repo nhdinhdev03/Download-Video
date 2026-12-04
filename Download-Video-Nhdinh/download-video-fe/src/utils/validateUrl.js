@@ -3,6 +3,7 @@ export const PLATFORM_HOSTS = {
   facebook: ["facebook.com", "fb.watch", "fb.com"],
   instagram: ["instagram.com", "instagr.am"],
   capcut: ["capcut.com"],
+  youtube: ["youtube.com", "youtu.be"],
 };
 
 export const PLATFORM_LABELS = {
@@ -10,10 +11,18 @@ export const PLATFORM_LABELS = {
   facebook: "Facebook",
   instagram: "Instagram",
   capcut: "CapCut",
+  youtube: "YouTube",
 };
 
+const YOUTUBE_EXACT_HOSTS = new Set([
+  "youtube.com",
+  "www.youtube.com",
+  "m.youtube.com",
+  "youtu.be",
+]);
+
 const BARE_PLATFORM_URL_RE =
-  /(?:^|\s)((?:[a-z0-9-]+\.)*(?:tiktok\.com|facebook\.com|fb\.watch|fb\.com|instagram\.com|instagr\.am|capcut\.com)\/\S*)/i;
+  /(?:^|\s)((?:[a-z0-9-]+\.)*(?:tiktok\.com|facebook\.com|fb\.watch|fb\.com|instagram\.com|instagr\.am|capcut\.com|youtube\.com|youtu\.be)\/\S*)/i;
 
 /**
  * Extracts the first http(s) URL (or bare supported platform link) from raw input
@@ -55,14 +64,31 @@ function hostMatches(hostname, allowedHosts) {
   return allowedHosts.some((h) => host === h || host.endsWith("." + h));
 }
 
+function isValidYouTubeUrl(parsed) {
+  const host = parsed.hostname.toLowerCase();
+  if (!YOUTUBE_EXACT_HOSTS.has(host)) return false;
+  const path = parsed.pathname || "/";
+  if (host === "youtu.be") {
+    const seg = path.replace(/^\/+/, "").split("/")[0]?.trim();
+    return Boolean(seg);
+  }
+  if (path === "/watch" || path === "/watch/") {
+    return Boolean(parsed.searchParams.get("v")?.trim());
+  }
+  return /^\/(shorts|embed|live)\/[^/]+/i.test(path);
+}
+
 export function isValidPlatformUrl(platform, raw) {
   const allowed = PLATFORM_HOSTS[platform];
   if (!allowed) return false;
   const href = extractUrl(raw);
   if (!href) return false;
   try {
-    const { hostname } = new URL(href);
-    return hostMatches(hostname, allowed);
+    const parsed = new URL(href);
+    if (platform === "youtube") {
+      return isValidYouTubeUrl(parsed);
+    }
+    return hostMatches(parsed.hostname, allowed);
   } catch {
     return false;
   }
@@ -72,9 +98,14 @@ export function detectPlatform(raw) {
   const href = extractUrl(raw);
   if (!href) return null;
   try {
-    const { hostname } = new URL(href);
+    const parsed = new URL(href);
+    const host = parsed.hostname.toLowerCase();
+    if (YOUTUBE_EXACT_HOSTS.has(host)) {
+      return isValidYouTubeUrl(parsed) ? "youtube" : null;
+    }
     for (const [platform, hosts] of Object.entries(PLATFORM_HOSTS)) {
-      if (hostMatches(hostname, hosts)) return platform;
+      if (platform === "youtube") continue;
+      if (hostMatches(host, hosts)) return platform;
     }
   } catch {
     return null;

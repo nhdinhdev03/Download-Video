@@ -198,7 +198,7 @@ public class YtDlpService {
         }
     }
 
-    VideoInfo toVideoInfo(Platform platform, JsonNode root) {
+    public VideoInfo toVideoInfo(Platform platform, JsonNode root) {
         JsonNode node = root;
         if ("playlist".equals(text(root, "_type")) && root.path("entries").isArray()) {
             for (JsonNode entry : root.path("entries")) {
@@ -229,14 +229,22 @@ public class YtDlpService {
         double maxFps = node.path("fps").isNumber() ? node.path("fps").asDouble(0) : 0;
         int bestH = 0;
         int bestW = 0;
+        int bestScore = 0;
         for (JsonNode f : node.path("formats")) {
             String vcodec = text(f, "vcodec");
             String acodec = text(f, "acodec");
             int h = f.path("height").asInt(0);
             int w = f.path("width").asInt(0);
             if (h >= 144 && !"none".equals(vcodec)) {
-                heights.add(normaliseHeight(h));
-                if (h > bestH) {
+                int bucket = platform == Platform.YOUTUBE
+                        ? snapDownHeight(w > 0 ? Math.min(w, h) : h)
+                        : normaliseHeight(h);
+                if (bucket >= 144) {
+                    heights.add(bucket);
+                }
+                int score = platform == Platform.YOUTUBE ? (w > 0 ? Math.min(w, h) : h) : h;
+                if (score > bestScore) {
+                    bestScore = score;
                     bestH = h;
                     bestW = w;
                 }
@@ -306,6 +314,20 @@ public class YtDlpService {
         return 144;
     }
 
+    /**
+     * Strictly maps a YouTube effective resolution to a standard tier that NEVER exceeds the
+     * actual source resolution (prevents advertising higher quality than the source provides).
+     */
+    private static int snapDownHeight(int effectivePx) {
+        int[] steps = { 2160, 1440, 1080, 720, 480, 360, 240, 144 };
+        for (int s : steps) {
+            if (effectivePx >= s) {
+                return s;
+            }
+        }
+        return effectivePx >= 144 ? 144 : 0;
+    }
+
     // ---------------------------------------------------------------- download
 
     /**
@@ -316,10 +338,28 @@ public class YtDlpService {
     public Path download(Platform platform, String url, Quality quality, Path dir, DownloadListener listener,
             Consumer<Process> processSink) throws IOException, InterruptedException {
         ensureAvailable();
+        if (platform == Platform.YOUTUBE && !ffmpegAvailable) {
+            throw new ApiException(503,
+                    "Máy chủ chưa cài FFmpeg nên chưa thể ghép luồng hình ảnh và âm thanh chất lượng cao từ YouTube. "
+                            + "Hãy cài FFmpeg vào PATH hoặc cấu hình downloader.ffmpeg-location rồi thử lại.");
+        }
         Files.createDirectories(dir);
 
+        try {
+            return runYtDlpDownload(platform, url, quality, dir, listener, processSink, null);
+        } catch (MergeContainerException muxErr) {
+            // Direct MP4 stream-copy remux failed on an unusual codec pair: retry lossless MKV remux first
+            log.warn("Direct MP4 remux failed for {} ({}), retrying lossless MKV merge",
+                    UrlSafety.redactForLog(url), muxErr.getMessage());
+            cleanDirTempFiles(dir);
+            return runYtDlpDownload(platform, url, quality, dir, listener, processSink, "mkv");
+        }
+    }
+
+    private Path runYtDlpDownload(Platform platform, String url, Quality quality, Path dir, DownloadListener listener,
+            Consumer<Process> processSink, String overrideMergeFormat) throws IOException, InterruptedException {
         List<String> cmd = baseCommand();
-        cmd.addAll(formatArgs(platform, quality));
+        cmd.addAll(formatArgs(platform, quality, overrideMergeFormat));
         cmd.addAll(List.of(
                 "--newline", "--no-simulate", "--progress", "--no-mtime", "--windows-filenames",
                 "--concurrent-fragments", "4",
@@ -381,6 +421,9 @@ public class YtDlpService {
         int exit = process.waitFor();
         String output = String.join("\n", tail);
         if (exit != 0) {
+            if (platform == Platform.YOUTUBE && overrideMergeFormat == null && isContainerMergeError(output)) {
+                throw new MergeContainerException(ErrorTranslator.lastErrorLine(output));
+            }
             log.warn("yt-dlp exit {} for {}: {}", exit, UrlSafety.redactForLog(url), ErrorTranslator.lastErrorLine(output));
             throw new DownloadFailedException(ErrorTranslator.translate(output));
         }
@@ -393,10 +436,38 @@ public class YtDlpService {
                     : ErrorTranslator.GENERIC);
         }
 
-        if (!quality.isAudio() && ffmpegAvailable) {
+        // Preserve original source quality on YouTube (lossless FFmpeg stream-copy merge without re-encoding).
+        // Keep existing H.264 compatibility transcoding unchanged for TikTok, Facebook, Instagram, CapCut.
+        if (platform != Platform.YOUTUBE && !quality.isAudio() && ffmpegAvailable) {
             file = ensureH264Compatible(file, listener, processSink);
         }
         return file;
+    }
+
+    private static boolean isContainerMergeError(String output) {
+        if (output == null || output.isBlank()) {
+            return false;
+        }
+        String lower = output.toLowerCase();
+        return (lower.contains("ffmpeg") || lower.contains("merger"))
+                && (lower.contains("could not find tag for codec")
+                        || lower.contains("mux")
+                        || lower.contains("invalid argument")
+                        || lower.contains("unable to merge"));
+    }
+
+    private static void cleanDirTempFiles(Path dir) {
+        try (Stream<Path> files = Files.list(dir)) {
+            files.filter(Files::isRegularFile).forEach(p -> {
+                try {
+                    Files.deleteIfExists(p);
+                } catch (IOException ignored) {
+                    // best effort
+                }
+            });
+        } catch (IOException ignored) {
+            // best effort
+        }
     }
 
     private record StreamCodecs(String video, String audio) {
@@ -610,6 +681,10 @@ public class YtDlpService {
     }
 
     public List<String> formatArgs(Platform platform, Quality quality) {
+        return formatArgs(platform, quality, null);
+    }
+
+    public List<String> formatArgs(Platform platform, Quality quality, String overrideMergeFormat) {
         List<String> args = new ArrayList<>();
         if (quality.isAudio()) {
             if (ffmpegAvailable) {
@@ -632,20 +707,26 @@ public class YtDlpService {
         }
 
         // Always select the true highest resolution and highest frame rate (e.g. 1080p60/4K60/120fps)
-        // across all platforms; if the winning stream is AV1/VP9/HEVC, ensureH264Compatible transcodes
-        // it with GPU acceleration while preserving exact native FPS.
+        // across all platforms. For YouTube, preserve exact source quality via direct FFmpeg remux
+        // without re-encoding; for other platforms, ensureH264Compatible runs post-download.
         String selector;
         String sort;
         if (quality.height() > 0) {
             int h = quality.height();
-            selector = "bv*[height<=" + h + "]+ba/b[height<=" + h + "]/b";
+            selector = platform == Platform.YOUTUBE
+                    ? "bv*[height<=" + h + "][width>=height]+ba/bv*[width<=" + h + "][height>width]+ba/bv*[height<="
+                            + h + "]+ba/b[height<=" + h + "]/b"
+                    : "bv*[height<=" + h + "]+ba/b[height<=" + h + "]/b";
             sort = "res:" + h + ",fps,tbr,vcodec:h264,acodec:m4a";
         } else {
             selector = "bv*+ba/b";
             sort = "res,fps,tbr,vcodec:h264,acodec:m4a";
         }
 
-        args.addAll(List.of("-f", selector, "-S", sort, "--merge-output-format", "mp4"));
+        String mergeFormat = (overrideMergeFormat != null && !overrideMergeFormat.isBlank())
+                ? overrideMergeFormat
+                : "mp4";
+        args.addAll(List.of("-f", selector, "-S", sort, "--merge-output-format", mergeFormat));
         return args;
     }
 
@@ -656,7 +737,9 @@ public class YtDlpService {
             detectTools();
         }
         if (ytDlpVersion == null) {
-            throw new ApiException(503, "Máy chủ chưa cài yt-dlp nên chưa tải được video.");
+            throw new ApiException(503,
+                    "Máy chủ chưa cài yt-dlp nên chưa tải được video. Hãy cài đặt yt-dlp (pip install -U yt-dlp) "
+                            + "hoặc cấu hình downloader.yt-dlp-path rồi thử lại.");
         }
     }
 
@@ -748,6 +831,12 @@ public class YtDlpService {
     /** yt-dlp ran but failed; the message is already user-facing. */
     public static class DownloadFailedException extends IOException {
         public DownloadFailedException(String message) {
+            super(message);
+        }
+    }
+
+    private static final class MergeContainerException extends IOException {
+        MergeContainerException(String message) {
             super(message);
         }
     }

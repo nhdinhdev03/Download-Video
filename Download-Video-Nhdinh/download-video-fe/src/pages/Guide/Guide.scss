@@ -290,6 +290,12 @@
   flex-direction: column;
   gap: 12px;
 
+  @media (min-width: 641px) {
+    &:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
   &:hover .ts-guide-plat-arrow {
     color: var(--ts-accent);
 

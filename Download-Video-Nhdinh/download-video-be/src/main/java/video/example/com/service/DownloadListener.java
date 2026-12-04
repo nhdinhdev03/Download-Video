@@ -15,4 +15,8 @@ public interface DownloadListener {
     void onDone(String jobId, Path file, long size);
 
     void onError(String message);
+
+    /** Optional metadata attached to the completion event (e.g. transcoded=true). */
+    default void onMeta(String key, Object value) {
+    }
 }

@@ -123,6 +123,8 @@ export default function DownloaderShell({
   const hwEncoder = serverHealth?.info?.h264Encoder;
   const isGpuEncoder =
     hwEncoder && hwEncoder !== "libx264" && hwEncoder !== "unknown";
+  const missingFfmpeg =
+    healthStatus === "online" && serverHealth?.info?.ffmpeg === false;
 
   const canRetryPrimary = Boolean(error && errorInfo?.canRetry && onRetry);
   const revealKey = preview
@@ -200,12 +202,16 @@ export default function DownloaderShell({
           {announcement}
         </div>
 
-        {(healthStatus === "offline" || healthStatus === "degraded") &&
+        {(healthStatus === "offline" ||
+          healthStatus === "degraded" ||
+          missingFfmpeg) &&
           serverHealth?.retry && (
             <div className="ts-dl-health-banner" role="status">
               <span>
                 {healthStatus === "degraded"
                   ? t("downloader.bannerDegraded")
+                  : missingFfmpeg
+                  ? t("downloader.bannerNoFfmpeg")
                   : t("downloader.bannerOffline")}
               </span>
               <button
@@ -676,6 +682,13 @@ export default function DownloaderShell({
                 )}
               </div>
               <div className="ts-dl-result-badges">
+                {platformId === "youtube" &&
+                  !result.transcoded &&
+                  result.quality !== "mp3" && (
+                    <span className="ts-chip ts-chip-success">
+                      {t("downloader.resultOriginalQualityNote")}
+                    </span>
+                  )}
                 {result.quality && (
                   <span className="ts-chip">
                     {result.quality === "best"
@@ -692,6 +705,12 @@ export default function DownloaderShell({
                 )}
               </div>
             </div>
+
+            {result.transcoded && (
+              <p className="ts-dl-result-hint">
+                {t("downloader.resultTranscodedNote")}
+              </p>
+            )}
 
             <div className="ts-dl-result-info">
               <span className="ts-dl-result-icon" aria-hidden="true">

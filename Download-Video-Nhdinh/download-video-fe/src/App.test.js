@@ -57,7 +57,32 @@ describe("validateUrl helpers", () => {
     expect(detectPlatform("https://www.capcut.com/tv2/ZSsgNg1gc/")).toBe(
       "capcut"
     );
+    expect(detectPlatform("https://youtube.com/watch?v=jNQXAC9IVRw")).toBe(
+      "youtube"
+    );
+    expect(detectPlatform("https://www.youtube.com/watch?v=aqz-KE-bpKQ")).toBe(
+      "youtube"
+    );
+    expect(detectPlatform("https://m.youtube.com/watch?v=aqz-KE-bpKQ")).toBe(
+      "youtube"
+    );
+    expect(detectPlatform("https://youtu.be/jNQXAC9IVRw")).toBe("youtube");
+    expect(detectPlatform("https://www.youtube.com/shorts/abc123XYZ")).toBe(
+      "youtube"
+    );
+    expect(detectPlatform("https://evil-youtube.com/watch?v=123")).toBeNull();
+    expect(detectPlatform("https://www.youtube.com/")).toBeNull();
     expect(detectPlatform("https://example.com/foo")).toBeNull();
+
+    expect(
+      isValidPlatformUrl("youtube", "https://youtu.be/jNQXAC9IVRw")
+    ).toBe(true);
+    expect(
+      isValidPlatformUrl("youtube", "https://www.youtube.com/")
+    ).toBe(false);
+    expect(
+      isValidPlatformUrl("youtube", "https://sub.youtu.be/abc")
+    ).toBe(false);
 
     expect(
       isValidPlatformUrl("facebook", "https://m.facebook.com/reel/123456")
@@ -105,7 +130,7 @@ describe("Nhdinh Downloader UI", () => {
     expect(
       screen.getAllByRole("link", { name: /Mở trình tải TikTok/i }).length
     ).toBeGreaterThan(0);
-    expect(screen.getAllByRole("tab")).toHaveLength(4);
+    expect(screen.getAllByRole("tab")).toHaveLength(5);
 
     const input = screen.getByLabelText(/Dán liên kết video/i);
     fireEvent.change(input, {
@@ -677,6 +702,119 @@ describe("Nhdinh Downloader UI", () => {
         });
       });
       expect(screen.getByText(/StillWorks\.mp4/i)).toBeInTheDocument();
+    } finally {
+      globalThis.EventSource = originalEventSource;
+    }
+  });
+
+  test("YouTube downloader calls dedicated /api/youtube endpoints, never displays higher resolution than source, and warns when FFmpeg is missing", async () => {
+    const originalEventSource = globalThis.EventSource;
+    const { MockEventSource, instances } = makeMockEventSource();
+    globalThis.EventSource = MockEventSource;
+
+    const previewUrls = [];
+    let previewIndex = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      const urlStr = String(input);
+      if (urlStr.includes("/health")) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ ok: true, ytDlp: "2026.11.23", ffmpeg: false }),
+        });
+      }
+      if (urlStr.includes("/api/youtube/preview")) {
+        const body = JSON.parse(init?.body || "{}");
+        previewUrls.push(body.url);
+        previewIndex += 1;
+        if (previewIndex === 1) {
+          // 240p source: MUST NOT display 720p or 1080p
+          return Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve({
+                platform: "youtube",
+                id: "jNQXAC9IVRw",
+                title: "Me at the zoo",
+                uploader: "jawed",
+                thumbnail: "https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg",
+                duration: 19,
+                width: 320,
+                height: 240,
+                fps: 15,
+                qualities: [240, 144],
+                audioAvailable: true,
+                webpageUrl: "https://www.youtube.com/watch?v=jNQXAC9IVRw",
+              }),
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              platform: "youtube",
+              id: "aqz-KE-bpKQ",
+              title: "Big Buck Bunny 60fps 4K",
+              uploader: "Blender",
+              thumbnail: "https://i.ytimg.com/vi/aqz-KE-bpKQ/maxresdefault.jpg",
+              duration: 635,
+              width: 3840,
+              height: 2160,
+              fps: 60,
+              qualities: [2160, 1440, 1080, 720, 480],
+              audioAvailable: true,
+              webpageUrl: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+            }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    });
+
+    try {
+      window.history.pushState({}, "", "/download/youtube");
+      render(React.createElement(App));
+
+      const input = await screen.findByLabelText(/Liên kết video YouTube/i);
+      // Missing FFmpeg banner is visible when /api/health reports ffmpeg: false
+      expect(
+        await screen.findByText(/Máy chủ chưa cài FFmpeg/i)
+      ).toBeInTheDocument();
+
+      // Paste 240p YouTube link
+      fireEvent.paste(input, {
+        clipboardData: { getData: () => "https://youtu.be/jNQXAC9IVRw" },
+      });
+      expect(
+        await screen.findByRole("heading", { name: /Me at the zoo/i })
+      ).toBeInTheDocument();
+      expect(previewUrls).toContain("https://youtu.be/jNQXAC9IVRw");
+      expect(
+        screen.getByRole("radio", { name: /Chất lượng gốc · 240p · Có âm thanh/i })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("radio", { name: /MP4 · 144p · Có âm thanh/i })
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("radio", { name: /720p|1080p/i })).not.toBeInTheDocument();
+
+      // Paste 4K YouTube link -> shows real 4K 60fps + lower options
+      fireEvent.paste(input, {
+        clipboardData: {
+          getData: () => "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+        },
+      });
+      expect(
+        await screen.findByRole("radio", {
+          name: /Chất lượng gốc · 2160p \(4K\) · 60fps · Có âm thanh/i,
+        })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("radio", { name: /MP4 · 1080p · 60fps · Có âm thanh/i })
+      ).toBeInTheDocument();
+
+      // Clicking download targets dedicated /api/youtube/download/stream
+      fireEvent.click(screen.getByRole("button", { name: /^Tải video$/i }));
+      expect(instances).toHaveLength(1);
+      expect(instances[0].url).toContain("/api/youtube/download/stream");
+      expect(instances[0].url).toContain("quality=best");
     } finally {
       globalThis.EventSource = originalEventSource;
     }

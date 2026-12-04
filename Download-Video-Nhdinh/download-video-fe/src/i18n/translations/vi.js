@@ -1,13 +1,14 @@
 const vi = {
   meta: {
     description:
-      "Nhdinh Downloader — Tải video nhanh, miễn phí, chất lượng cao từ TikTok, Facebook, Instagram và CapCut không logo.",
+      "Nhdinh Downloader — Tải video nhanh, miễn phí, chất lượng gốc từ YouTube, TikTok, Facebook, Instagram và CapCut không logo.",
     routeTitles: {
-      home: "Nhdinh Downloader — Tải video TikTok, Facebook, Instagram, CapCut",
+      home: "Nhdinh Downloader — Tải video YouTube, TikTok, Facebook, Instagram, CapCut",
       tiktok: "Tải video TikTok — Nhdinh Downloader",
       facebook: "Tải video Facebook — Nhdinh Downloader",
       instagram: "Tải video Instagram — Nhdinh Downloader",
       capcut: "Tải video CapCut không logo — Nhdinh Downloader",
+      youtube: "Tải video YouTube chất lượng cao nhất — Nhdinh Downloader",
       guide: "Hướng dẫn sử dụng — Nhdinh Downloader",
       notFound: "Không tìm thấy trang — Nhdinh Downloader",
     },
@@ -53,6 +54,7 @@ const vi = {
     facebookLink: "Facebook Watch & Reels",
     instagramLink: "Instagram Reels",
     capcutLink: "CapCut (Không logo)",
+    youtubeLink: "YouTube (Chất lượng gốc 4K)",
     homeLink: "Trang chủ",
     guideLink: "Hướng dẫn sử dụng",
     copyrightLink: "Lưu ý bản quyền",
@@ -134,26 +136,46 @@ const vi = {
         previewMeta: "CapCut Template · MP4 · H.264",
       },
     },
+    youtube: {
+      badge: "Chất lượng gốc",
+      title: "Tải video YouTube chất lượng cao nhất",
+      subtitle:
+        "Dán liên kết youtube.com, m.youtube.com, youtu.be hoặc Shorts để lấy đúng độ phân giải thực tế và ghép hình + tiếng chất lượng gốc qua FFmpeg.",
+      placeholder:
+        "https://www.youtube.com/watch?v=... hoặc https://youtu.be/...",
+      tip: "Hỗ trợ video công khai từ youtube.com, www.youtube.com, m.youtube.com và youtu.be. Giữ nguyên chất lượng nguồn, không chuyển mã làm giảm độ nét.",
+      shortDesc:
+        "Video & Shorts công khai ở độ phân giải gốc cao nhất (4K/2K/1080p/720p), ghép hình & tiếng bằng FFmpeg.",
+      showcase: {
+        title: "Tải video YouTube ở chất lượng gốc cao nhất",
+        desc: "Tự động đọc danh sách độ phân giải thật của video, ghép luồng hình ảnh và âm thanh tốt nhất bằng FFmpeg mà không làm giảm chất lượng.",
+        cta: "Mở trình tải YouTube",
+        highlights: ["Chất lượng gốc 4K/60fps", "Ghép FFmpeg gốc", "Tách MP3"],
+        previewTitle: "Big Buck Bunny · 2160p 60fps",
+        previewMeta: "YouTube · MP4 · Có âm thanh",
+      },
+    },
   },
   home: {
-    heroEyebrow: "4 NỀN TẢNG · 4K/120FPS · H.264",
+    heroEyebrow: "5 NỀN TẢNG · 4K/120FPS · CHẤT LƯỢNG GỐC",
     heroTitleLine1: "Tải video về máy,",
     heroTitleLine2: "giữ trọn độ nét gốc.",
     heroSub:
-      "Dán liên kết TikTok, Facebook, Instagram hoặc CapCut không logo — tự động nhận diện kênh tải, xem trước thông số luồng phát và lưu MP4/MP3 mượt mà.",
+      "Dán liên kết YouTube, TikTok, Facebook, Instagram hoặc CapCut không logo — tự động nhận diện kênh tải, xem trước thông số luồng phát và lưu MP4/MP3 mượt mà.",
     quickLabel: "Dán liên kết video",
-    quickPlaceholder: "Dán link TikTok, Facebook, Instagram, CapCut...",
+    quickPlaceholder: "Dán link YouTube, TikTok, Facebook, Instagram, CapCut...",
     clearUrl: "Xóa liên kết",
     pasteTitle: "Dán từ bộ nhớ tạm",
     pasteAria: "Dán liên kết từ bộ nhớ tạm",
     paste: "Dán",
     go: "Tải",
-    hintEmpty: "Hãy dán liên kết TikTok, Facebook, Instagram hoặc CapCut.",
+    hintEmpty:
+      "Hãy dán liên kết YouTube, TikTok, Facebook, Instagram hoặc CapCut.",
     hintUnsupported:
-      "Chưa nhận diện được nền tảng. Hiện hỗ trợ TikTok, Facebook, Instagram và CapCut.",
+      "Chưa nhận diện được nền tảng. Hiện hỗ trợ YouTube, TikTok, Facebook, Instagram và CapCut.",
     hintClipboardEmpty: "Bộ nhớ tạm đang trống.",
     hintPasteCheck:
-      "Đã dán liên kết — hãy kiểm tra đúng link TikTok, Facebook, Instagram hoặc CapCut.",
+      "Đã dán liên kết — hãy kiểm tra đúng link YouTube, TikTok, Facebook, Instagram hoặc CapCut.",
     hintPasteManual: "Hãy dán trực tiếp liên kết vào ô nhập phía trên.",
     detectedPrefix: "Đã nhận diện:",
     capcutNoLogoSuffix: " (Không logo)",
@@ -230,7 +252,10 @@ const vi = {
     healthChecking: "Đang kiểm tra…",
     healthDegraded: "Thiếu yt-dlp",
     healthOffline: "Máy chủ ngoại tuyến",
-    bannerDegraded: "Backend đang chạy nhưng chưa tìm thấy yt-dlp.",
+    bannerDegraded:
+      "Backend đang chạy nhưng chưa tìm thấy yt-dlp. Hãy cài đặt yt-dlp (pip install -U yt-dlp) rồi thử lại.",
+    bannerNoFfmpeg:
+      "Máy chủ chưa cài FFmpeg nên chưa thể ghép hình + tiếng chất lượng cao (1080p/4K) từ YouTube hoặc tách MP3. Hãy cài FFmpeg rồi khởi động lại máy chủ.",
     bannerOffline:
       "Chưa kết nối được tới backend (cổng 8081). Hãy khởi chạy máy chủ rồi thử lại.",
     retry: "Thử lại",
@@ -299,7 +324,8 @@ const vi = {
       "Nếu trình duyệt chưa tự tải xuống, hãy bấm nút bên dưới để lưu tệp về máy.",
     pickOtherQuality: "Đổi định dạng",
     retryAction: "Thử lại",
-    formatAutoBest: "MP4 · Tự động tốt nhất",
+    formatAutoBest: "Chất lượng gốc / Tốt nhất hiện có",
+    formatOriginalBest: "Chất lượng gốc",
     formatAudioOnly: "MP3 · Chỉ âm thanh",
     formatWithAudio: "Có âm thanh",
     formatSingleLabel: "Định dạng duy nhất",
@@ -310,6 +336,9 @@ const vi = {
     aspectPortrait: "Dọc",
     resultFileReady: "Tệp đã sẵn sàng",
     resultBrowserStarted: "Đã bắt đầu tải xuống trình duyệt",
+    resultOriginalQualityNote: "Giữ nguyên chất lượng gốc",
+    resultTranscodedNote:
+      "Video đã được chuyển mã chất lượng cao bằng FFmpeg vì định dạng nguồn không thể ghép trực tiếp.",
     a11y: {
       pasteReceived: "Đã nhận liên kết {platform}, đang lấy thông tin video.",
       previewReady: "Video {title} từ {platform} đã sẵn sàng để tải.",

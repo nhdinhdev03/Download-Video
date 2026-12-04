@@ -418,6 +418,7 @@ export function useDownloader(platform, options = {}) {
           ? `${API_BASE}/thumbnail?url=${encodeURIComponent(data.thumbnail)}`
           : "";
         const nextPreview = {
+          platform: data.platform || platform,
           id: data.id || "",
           title: data.title || `Video ${platformName}`,
           uploader: data.uploader || "",
@@ -717,6 +718,7 @@ export function useDownloader(platform, options = {}) {
               quality: targetQuality,
               elapsedSec: durationSec,
               browserTriggered: true,
+              transcoded: Boolean(msg.transcoded),
             });
 
             // Record into browser-local recent history strictly when file is confirmed ready

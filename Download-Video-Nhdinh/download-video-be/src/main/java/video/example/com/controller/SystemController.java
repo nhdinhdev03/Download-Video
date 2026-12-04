@@ -38,7 +38,8 @@ public class SystemController {
             "ibyteimg.com", "ibytedtos.com", "muscdn.com", "byteimg.com", "byteoversea.com",
             "bytevcloudapi.com", "faceulv.com",
             "capcut.com", "capcutvod.com", "capcutstatic.com",
-            "fbcdn.net", "fbsbx.com", "cdninstagram.com", "instagram.com");
+            "fbcdn.net", "fbsbx.com", "cdninstagram.com", "instagram.com",
+            "ytimg.com", "ggpht.com", "googleusercontent.com", "youtube.com");
     private static final int MAX_THUMB_BYTES = 8 * 1024 * 1024;
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(8))
