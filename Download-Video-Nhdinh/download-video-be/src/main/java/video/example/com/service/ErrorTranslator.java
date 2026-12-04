@@ -21,6 +21,19 @@ public final class ErrorTranslator {
         if (o.contains("unsupported url")) {
             return "Link này không phải link video được hỗ trợ. Hãy mở video, bấm Chia sẻ và sao chép lại link.";
         }
+        if (o.contains("drm") || o.contains("widevine") || o.contains("members-only")
+                || o.contains("join this channel") || o.contains("requires payment")
+                || o.contains("purchase this video")) {
+            return "Video có bảo vệ bản quyền (DRM), yêu cầu hội viên hoặc trả phí nên không được hỗ trợ.";
+        }
+        if (o.contains("confirm your age") || o.contains("age-restricted")) {
+            return "Video giới hạn độ tuổi trên YouTube và yêu cầu xác minh tài khoản nên không tải được.";
+        }
+        if (o.contains("live event will begin") || o.contains("premieres in")
+                || o.contains("live stream recording is not available")
+                || o.contains("this live event has ended")) {
+            return "Video đang phát trực tiếp hoặc chưa công chiếu nên chưa thể tải.";
+        }
         if (o.contains("sign in to confirm") || o.contains("not a bot")) {
             return "Nền tảng đang yêu cầu xác minh. Quản trị viên cần cấu hình cookies cho máy chủ, rồi thử lại.";
         }
@@ -36,7 +49,8 @@ public final class ErrorTranslator {
                 || o.contains("registered users")) {
             return "Nền tảng yêu cầu đăng nhập để xem video này. Quản trị viên cần cấu hình cookies cho máy chủ.";
         }
-        if (o.contains("not available in your country") || o.contains("geo restrict") || o.contains("geo-restrict")) {
+        if (o.contains("not available in your country") || o.contains("geo restrict") || o.contains("geo-restrict")
+                || o.contains("uploader has not made this video available in your country")) {
             return "Video bị giới hạn theo khu vực, máy chủ không xem được.";
         }
         if (o.contains("no video formats found") || o.contains("there is no video") || o.contains("no video could be found")) {
@@ -46,11 +60,12 @@ public final class ErrorTranslator {
             return "Video vượt quá dung lượng tối đa máy chủ cho phép.";
         }
         if (o.contains("ffmpeg") && (o.contains("not found") || o.contains("not installed"))) {
-            return "Máy chủ thiếu ffmpeg nên không ghép được hình và tiếng. Hãy cài ffmpeg rồi thử lại.";
+            return "Máy chủ thiếu FFmpeg nên không ghép được hình và tiếng. Hãy cài FFmpeg rồi thử lại.";
         }
         if (o.contains("video unavailable") || o.contains("has been removed") || o.contains("http error 404")
-                || o.contains("does not exist") || o.contains("not available") || o.contains("unable to find video")) {
-            return "Video không tồn tại hoặc đã bị xoá.";
+                || o.contains("does not exist") || o.contains("not available") || o.contains("unable to find video")
+                || o.contains("copyright claim") || o.contains("has been terminated")) {
+            return "Video không tồn tại, đã bị xoá hoặc không còn khả dụng.";
         }
         if (o.contains("timed out") || o.contains("timeout")) {
             return "Kết nối tới nền tảng quá chậm. Hãy thử lại.";

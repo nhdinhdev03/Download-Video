@@ -83,10 +83,17 @@ describe("recentHistory storage utility", () => {
       title: "Facebook B",
       readyAt: 3000,
     });
+    addRecentItem({
+      url: "https://youtu.be/jNQXAC9IVRw",
+      platform: "youtube",
+      title: "Me at the zoo",
+      readyAt: 4000,
+    });
 
     removeRecentItem("https://www.capcut.com/tv2/ZSsgNg1gc/");
-    expect(readRecentHistory()).toHaveLength(1);
-    expect(readRecentHistory()[0].platform).toBe("facebook");
+    expect(readRecentHistory()).toHaveLength(2);
+    expect(readRecentHistory()[0].platform).toBe("youtube");
+    expect(readRecentHistory()[1].platform).toBe("facebook");
 
     clearRecentHistory();
     expect(readRecentHistory()).toHaveLength(0);

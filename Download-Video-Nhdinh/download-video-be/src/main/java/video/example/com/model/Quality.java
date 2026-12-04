@@ -7,7 +7,7 @@ import java.util.Locale;
  * AUDIO extracts an MP3 (or the original audio track when ffmpeg is missing).
  */
 public enum Quality {
-    BEST(0), P2160(2160), P1440(1440), P1080(1080), P720(720), P480(480), P360(360), AUDIO(-1);
+    BEST(0), P2160(2160), P1440(1440), P1080(1080), P720(720), P480(480), P360(360), P240(240), P144(144), AUDIO(-1);
 
     private final int height;
 

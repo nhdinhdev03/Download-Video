@@ -1,13 +1,14 @@
 const en = {
   meta: {
     description:
-      "Nhdinh Downloader — Fast, free, high-quality video downloader for TikTok, Facebook, Instagram, and CapCut without watermark.",
+      "Nhdinh Downloader — Fast, free, original-quality video downloader for YouTube, TikTok, Facebook, Instagram, and CapCut without watermark.",
     routeTitles: {
-      home: "Nhdinh Downloader — Download TikTok, Facebook, Instagram & CapCut Videos",
+      home: "Nhdinh Downloader — Download YouTube, TikTok, Facebook, Instagram & CapCut Videos",
       tiktok: "TikTok Video Downloader — Nhdinh Downloader",
       facebook: "Facebook Video Downloader — Nhdinh Downloader",
       instagram: "Instagram Video Downloader — Nhdinh Downloader",
       capcut: "CapCut No-Watermark Downloader — Nhdinh Downloader",
+      youtube: "YouTube Highest-Quality Downloader — Nhdinh Downloader",
       guide: "User Guide — Nhdinh Downloader",
       notFound: "Page Not Found — Nhdinh Downloader",
     },
@@ -53,6 +54,7 @@ const en = {
     facebookLink: "Facebook Watch & Reels",
     instagramLink: "Instagram Reels",
     capcutLink: "CapCut (No watermark)",
+    youtubeLink: "YouTube (Original 4K)",
     homeLink: "Home",
     guideLink: "User guide",
     copyrightLink: "Copyright notice",
@@ -133,26 +135,46 @@ const en = {
         previewMeta: "CapCut Template · MP4 · H.264",
       },
     },
+    youtube: {
+      badge: "Original quality",
+      title: "Download YouTube Videos in Highest Quality",
+      subtitle:
+        "Paste links from youtube.com, m.youtube.com, youtu.be, or Shorts to list real source resolutions and merge best video + audio via FFmpeg.",
+      placeholder:
+        "https://www.youtube.com/watch?v=... or https://youtu.be/...",
+      tip: "Supports public videos from youtube.com, www.youtube.com, m.youtube.com, and youtu.be. Keeps original source quality without lossy transcoding.",
+      shortDesc:
+        "Public videos & Shorts at highest available source quality (4K/2K/1080p/720p), lossless FFmpeg video + audio merge.",
+      showcase: {
+        title: "Download YouTube at true highest available quality",
+        desc: "Reads real available resolutions directly from the source and merges the best video & audio streams with FFmpeg without reducing quality.",
+        cta: "Open YouTube Downloader",
+        highlights: ["Original 4K/60fps", "Lossless FFmpeg merge", "MP3 extract"],
+        previewTitle: "Big Buck Bunny · 2160p 60fps",
+        previewMeta: "YouTube · MP4 · With audio",
+      },
+    },
   },
   home: {
-    heroEyebrow: "4 PLATFORMS · 4K/120FPS · H.264",
+    heroEyebrow: "5 PLATFORMS · 4K/120FPS · ORIGINAL QUALITY",
     heroTitleLine1: "Download videos,",
     heroTitleLine2: "keep original sharpness.",
     heroSub:
-      "Paste any TikTok, Facebook, Instagram, or CapCut no-logo link — auto-detect the channel, preview stream specs, and save MP4/MP3 smoothly.",
+      "Paste any YouTube, TikTok, Facebook, Instagram, or CapCut no-logo link — auto-detect the channel, preview stream specs, and save MP4/MP3 smoothly.",
     quickLabel: "Paste video link",
-    quickPlaceholder: "Paste TikTok, Facebook, Instagram, or CapCut link...",
+    quickPlaceholder: "Paste YouTube, TikTok, Facebook, Instagram, or CapCut link...",
     clearUrl: "Clear link",
     pasteTitle: "Paste from clipboard",
     pasteAria: "Paste link from clipboard",
     paste: "Paste",
     go: "Go",
-    hintEmpty: "Please paste a TikTok, Facebook, Instagram, or CapCut link.",
+    hintEmpty:
+      "Please paste a YouTube, TikTok, Facebook, Instagram, or CapCut link.",
     hintUnsupported:
-      "Platform not recognized. Currently supports TikTok, Facebook, Instagram, and CapCut.",
+      "Platform not recognized. Currently supports YouTube, TikTok, Facebook, Instagram, and CapCut.",
     hintClipboardEmpty: "Clipboard is empty.",
     hintPasteCheck:
-      "Link pasted — please verify it is a valid TikTok, Facebook, Instagram, or CapCut link.",
+      "Link pasted — please verify it is a valid YouTube, TikTok, Facebook, Instagram, or CapCut link.",
     hintPasteManual: "Please paste the link directly into the field above.",
     detectedPrefix: "Detected:",
     capcutNoLogoSuffix: " (No watermark)",
@@ -229,7 +251,10 @@ const en = {
     healthChecking: "Checking…",
     healthDegraded: "Missing yt-dlp",
     healthOffline: "Server offline",
-    bannerDegraded: "Backend is running, but yt-dlp was not found.",
+    bannerDegraded:
+      "Backend is running, but yt-dlp was not found. Install yt-dlp (pip install -U yt-dlp) and try again.",
+    bannerNoFfmpeg:
+      "FFmpeg is not installed on the server, so high-resolution YouTube video + audio merging and MP3 extraction are unavailable. Install FFmpeg and restart the server.",
     bannerOffline:
       "Cannot connect to backend (port 8081). Please start the server and retry.",
     retry: "Retry",
@@ -299,7 +324,8 @@ const en = {
       "If your browser did not start saving automatically, click below to save the file.",
     pickOtherQuality: "Change format",
     retryAction: "Try again",
-    formatAutoBest: "MP4 · Auto best",
+    formatAutoBest: "Original / Best available",
+    formatOriginalBest: "Original quality",
     formatAudioOnly: "MP3 · Audio only",
     formatWithAudio: "With audio",
     formatSingleLabel: "Only format",
@@ -310,6 +336,9 @@ const en = {
     aspectPortrait: "Vertical",
     resultFileReady: "File ready",
     resultBrowserStarted: "Browser download started",
+    resultOriginalQualityNote: "Original quality preserved",
+    resultTranscodedNote:
+      "Video was transcoded at high quality via FFmpeg because the source streams could not be remuxed directly.",
     a11y: {
       pasteReceived: "{platform} link received, fetching video details.",
       previewReady: "{title} from {platform} is ready to download.",

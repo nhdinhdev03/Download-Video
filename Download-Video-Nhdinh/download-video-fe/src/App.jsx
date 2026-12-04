@@ -44,6 +44,10 @@ function App() {
                 path="/download/capcut"
                 element={<PlatformDownloader platformId="capcut" />}
               />
+              <Route
+                path="/download/youtube"
+                element={<PlatformDownloader platformId="youtube" />}
+              />
               <Route path="/guide" element={<Guide />} />
               <Route path="*" element={<NotFound />} />
             </Routes>

@@ -1,4 +1,10 @@
-import { FaCut, FaFacebook, FaInstagram, FaTiktok } from "react-icons/fa";
+import {
+  FaCut,
+  FaFacebook,
+  FaInstagram,
+  FaTiktok,
+  FaYoutube,
+} from "react-icons/fa";
 
 export const PLATFORMS_LIST = [
   {
@@ -120,6 +126,37 @@ export const PLATFORMS_LIST = [
       highlights: ["Không logo / Watermark", "H.264 mượt mọi máy", "Tách MP3"],
       previewTitle: "Trend 4k QUALITI · Không logo",
       previewMeta: "CapCut Template · MP4 · H.264",
+      previewProgress: 100,
+    },
+  },
+  {
+    id: "youtube",
+    name: "YouTube",
+    route: "/download/youtube",
+    Icon: FaYoutube,
+    channelCode: "CH-05",
+    specTag: "4K · 60FPS · GỐC",
+    accentHex: "#cc0000",
+    badge: "Chất lượng gốc",
+    title: "Tải video YouTube chất lượng cao nhất",
+    subtitle:
+      "Dán liên kết youtube.com, m.youtube.com, youtu.be hoặc Shorts để lấy đúng danh sách độ phân giải thực tế và ghép hình + tiếng chất lượng gốc qua FFmpeg.",
+    placeholder:
+      "https://www.youtube.com/watch?v=... hoặc https://youtu.be/...",
+    tip: "Hỗ trợ video công khai từ youtube.com, www.youtube.com, m.youtube.com và youtu.be. Chọn Chất lượng gốc để giữ nguyên độ phân giải cao nhất không chuyển mã.",
+    rule: "youtube.com/watch · m.youtube.com · youtu.be · /shorts/",
+    shortDesc:
+      "Video & Shorts công khai ở độ phân giải gốc cao nhất (4K/2K/1080p/720p), ghép hình & tiếng không giảm chất lượng.",
+    sampleUrl: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+    showcase: {
+      title: "Tải video YouTube ở chất lượng gốc cao nhất",
+      desc: "Tự động đọc đúng các độ phân giải có sẵn của video, ghép luồng hình ảnh và âm thanh tốt nhất bằng FFmpeg mà không làm giảm chất lượng nguồn.",
+      sample: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+      cta: "Mở trình tải YouTube",
+      accent: "#cc0000",
+      highlights: ["Chất lượng gốc 4K/60fps", "Ghép FFmpeg không giảm chất lượng", "Tách MP3"],
+      previewTitle: "Big Buck Bunny · 2160p 60fps",
+      previewMeta: "YouTube · MP4 · Có âm thanh",
       previewProgress: 100,
     },
   },

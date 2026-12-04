@@ -449,6 +449,12 @@
   text-decoration: none;
   color: var(--ts-text);
 
+  @media (min-width: 681px) {
+    &:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
   h3 {
     margin: 16px 0 6px;
     font-family: var(--ts-display);

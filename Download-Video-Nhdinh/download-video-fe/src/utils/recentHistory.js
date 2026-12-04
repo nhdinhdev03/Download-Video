@@ -9,6 +9,7 @@ const VALID_PLATFORMS = new Set([
   "facebook",
   "instagram",
   "capcut",
+  "youtube",
 ]);
 
 /**

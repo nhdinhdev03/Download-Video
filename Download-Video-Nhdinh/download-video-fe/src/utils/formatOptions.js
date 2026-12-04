@@ -1,9 +1,17 @@
-const SUPPORTED_HEIGHTS = [2160, 1440, 1080, 720, 480, 360];
+const SUPPORTED_HEIGHTS = [2160, 1440, 1080, 720, 480, 360, 240, 144];
 
-function buildVideoLabel({ height, fps, hasAudio, t }) {
-  const parts = ["MP4"];
+function formatResTag(height) {
+  if (height === 2160) return "2160p (4K)";
+  if (height === 1440) return "1440p (2K)";
+  return `${height}p`;
+}
+
+function buildVideoLabel({ height, fps, hasAudio, t, isBest = false }) {
+  const parts = isBest
+    ? [t("downloader.formatOriginalBest")]
+    : ["MP4"];
   if (height) {
-    parts.push(`${height}p`);
+    parts.push(formatResTag(height));
   }
   if (fps && fps >= 50 && (!height || height >= 720)) {
     parts.push(`${fps}fps`);
@@ -16,6 +24,7 @@ function buildVideoLabel({ height, fps, hasAudio, t }) {
 
 /**
  * Builds decision-friendly format options strictly from verified backend VideoInfo data.
+ * - Never advertises a resolution higher than what the source actually provides.
  * - Never duplicates "Best" and the highest resolution as two separate choices.
  * - Only appends "Có âm thanh" when preview.audioAvailable is confirmed true.
  * - Signals `isSingleOption: true` when backend offers only 1 format so UI can skip redundant selection.
@@ -54,10 +63,16 @@ export function buildFormatOptions(preview, t) {
     {
       id: "best",
       label: topHeight
-        ? buildVideoLabel({ height: topHeight, fps: highFps, hasAudio, t })
+        ? buildVideoLabel({
+            height: topHeight,
+            fps: highFps,
+            hasAudio,
+            t,
+            isBest: preview.platform === "youtube",
+          })
         : hasAudio
-        ? `MP4 · ${t("downloader.qualityBest")} · ${t("downloader.formatWithAudio")}`
-        : `MP4 · ${t("downloader.qualityBest")}`,
+        ? `${t("downloader.formatOriginalBest")} · ${t("downloader.formatWithAudio")}`
+        : t("downloader.formatOriginalBest"),
       isAudio: false,
     },
   ];

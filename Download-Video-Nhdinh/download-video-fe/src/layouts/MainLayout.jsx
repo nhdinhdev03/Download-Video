@@ -52,6 +52,7 @@ const ROUTE_TITLE_KEYS = {
   "/download/facebook": "meta.routeTitles.facebook",
   "/download/instagram": "meta.routeTitles.instagram",
   "/download/capcut": "meta.routeTitles.capcut",
+  "/download/youtube": "meta.routeTitles.youtube",
   "/guide": "meta.routeTitles.guide",
 };
 
@@ -96,6 +97,7 @@ export default function MainLayout({ children }) {
     ["Facebook", "/download/facebook"],
     ["Instagram", "/download/instagram"],
     ["CapCut", "/download/capcut"],
+    ["YouTube", "/download/youtube"],
     [t("nav.guide"), "/guide"],
   ];
 
@@ -522,6 +524,9 @@ export default function MainLayout({ children }) {
                   </li>
                   <li>
                     <Link to="/download/capcut">{t("footer.capcutLink")}</Link>
+                  </li>
+                  <li>
+                    <Link to="/download/youtube">{t("footer.youtubeLink")}</Link>
                   </li>
                 </ul>
               </nav>

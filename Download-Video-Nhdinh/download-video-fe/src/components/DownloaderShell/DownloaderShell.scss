@@ -6,21 +6,20 @@
 .ts-dl-switcher {
   margin-bottom: 18px;
 
-  @media (max-width: 480px) {
+  @media (max-width: 520px) {
     .ts-tabs {
       width: 100%;
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .ts-tab {
-      padding: 0 6px;
-      gap: 4px;
-      font-size: 12px;
-
-      svg {
-        display: none;
-      }
+      flex: 0 0 auto;
+      padding: 0 11px;
+      gap: 5px;
+      font-size: 12.5px;
     }
   }
 }

@@ -1,6 +1,7 @@
 package video.example.com;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -10,12 +11,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+
 import video.example.com.controller.VideoController;
 import video.example.com.model.ApiException;
 import video.example.com.model.Platform;
 import video.example.com.model.Quality;
 import video.example.com.service.CapCutService;
 import video.example.com.service.CapCutWatermarkCleaner;
+import video.example.com.service.ErrorTranslator;
 import video.example.com.service.UrlSafety;
 import video.example.com.service.YtDlpService;
 
@@ -158,5 +162,82 @@ class ApplicationTests {
         assertTrue(cluster != null, "Expected portrait watermark cluster to be detected");
         assertTrue(cluster.minX() >= 78 && cluster.maxX() <= 212);
         assertTrue(cluster.minY() >= 16 && cluster.maxY() <= 46);
+    }
+
+    @Test
+    void validatesYouTubeHostsAndVideoPathsStrictly() {
+        assertEquals(Platform.YOUTUBE, Platform.detect("https://youtube.com/watch?v=jNQXAC9IVRw").orElseThrow());
+        assertEquals(Platform.YOUTUBE, Platform.detect("https://www.youtube.com/watch?v=aqz-KE-bpKQ").orElseThrow());
+        assertEquals(Platform.YOUTUBE, Platform.detect("https://m.youtube.com/watch?v=aqz-KE-bpKQ&t=12s").orElseThrow());
+        assertEquals(Platform.YOUTUBE, Platform.detect("https://youtu.be/jNQXAC9IVRw?si=abc").orElseThrow());
+        assertEquals(Platform.YOUTUBE, Platform.detect("https://www.youtube.com/shorts/abc123XYZ").orElseThrow());
+
+        assertTrue(Platform.isValidYouTubeVideoUrl("https://www.youtube.com/watch?v=jNQXAC9IVRw"));
+        assertTrue(Platform.isValidYouTubeVideoUrl("https://m.youtube.com/watch?v=jNQXAC9IVRw"));
+        assertTrue(Platform.isValidYouTubeVideoUrl("https://youtu.be/jNQXAC9IVRw"));
+        assertTrue(Platform.isValidYouTubeVideoUrl("https://www.youtube.com/shorts/abc123XYZ"));
+        assertTrue(Platform.isValidYouTubeVideoUrl("https://www.youtube.com/embed/jNQXAC9IVRw"));
+        assertTrue(Platform.isValidYouTubeVideoUrl("https://www.youtube.com/live/abc123XYZ"));
+
+        // Reject spoofed subdomains, non-video homepage, and credentials
+        assertFalse(Platform.YOUTUBE.matches("https://evil-youtube.com/watch?v=123"));
+        assertFalse(Platform.YOUTUBE.matches("https://sub.youtu.be/abc123"));
+        assertFalse(Platform.isValidYouTubeVideoUrl("https://www.youtube.com/"));
+        assertFalse(Platform.isValidYouTubeVideoUrl("https://www.youtube.com/watch"));
+        assertFalse(Platform.isValidYouTubeVideoUrl("https://user:pass@www.youtube.com/watch?v=123"));
+        assertEquals(Quality.P240, Quality.parse("240p"));
+        assertEquals(Quality.P144, Quality.parse("144p"));
+    }
+
+    @Test
+    void youtubeVideoInfoNeverAdvertisesHigherQualityThanSource() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+
+        // Low-res 240p source must ONLY return [240, 144]
+        var lowRes = mapper.readTree("""
+                {
+                  "id": "jNQXAC9IVRw",
+                  "title": "Me at the zoo",
+                  "formats": [
+                    {"width": 192, "height": 144, "vcodec": "avc1", "acodec": "none", "fps": 15},
+                    {"width": 320, "height": 240, "vcodec": "avc1", "acodec": "none", "fps": 15},
+                    {"vcodec": "none", "acodec": "opus"}
+                  ]
+                }
+                """);
+        var info240 = ytDlpService.toVideoInfo(Platform.YOUTUBE, lowRes);
+        assertEquals(List.of(240, 144), info240.qualities());
+        assertTrue(info240.audioAvailable());
+
+        // Portrait Short 720x1280 must map to 720p (NOT 1080p/1440p)
+        var shortJson = mapper.readTree("""
+                {
+                  "id": "short01",
+                  "title": "Vertical Short",
+                  "formats": [
+                    {"width": 720, "height": 1280, "vcodec": "vp9", "acodec": "none", "fps": 60},
+                    {"vcodec": "none", "acodec": "m4a"}
+                  ]
+                }
+                """);
+        var infoShort = ytDlpService.toVideoInfo(Platform.YOUTUBE, shortJson);
+        assertEquals(List.of(720), infoShort.qualities());
+        assertEquals(60, infoShort.fps());
+    }
+
+    @Test
+    void sanitizesFilenamesAndTranslatesYouTubeErrors() {
+        String dirty = "  Video: Test/Title <2026> *Best* | Full? ".repeat(5) + ".mp4";
+        String clean = VideoController.sanitizeDownloadFilename(dirty);
+        assertTrue(clean.endsWith(".mp4"));
+        assertTrue(clean.length() <= 120);
+        assertFalse(clean.matches(".*[<>:\"/\\\\|?*].*"));
+
+        assertTrue(ErrorTranslator.translate("ERROR: This video is private").contains("riêng tư"));
+        assertTrue(ErrorTranslator.translate("ERROR: This video is DRM protected").contains("DRM"));
+        assertTrue(ErrorTranslator.translate("ERROR: Join this channel to get access to members-only content").contains("hội viên"));
+        assertTrue(ErrorTranslator.translate("ERROR: Uploader has not made this video available in your country").contains("khu vực"));
+        assertTrue(ErrorTranslator.translate("ERROR: Sign in to confirm your age").contains("độ tuổi"));
+        assertTrue(ErrorTranslator.translate("ERROR: ffmpeg not found").contains("FFmpeg"));
     }
 }

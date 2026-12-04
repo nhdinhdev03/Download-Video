@@ -55,7 +55,8 @@ public class VideoController {
 
     private static final Logger log = LoggerFactory.getLogger(VideoController.class);
     private static final Pattern BARE_PLATFORM_URL = Pattern.compile(
-            "(?i)\\b((?:[a-z0-9-]+\\.)*(?:tiktok\\.com|facebook\\.com|fb\\.watch|fb\\.com|instagram\\.com|instagr\\.am|capcut\\.com)/\\S*)");
+            "(?i)\\b((?:[a-z0-9-]+\\.)*(?:tiktok\\.com|facebook\\.com|fb\\.watch|fb\\.com|instagram\\.com|instagr\\.am|capcut\\.com|youtube\\.com|youtu\\.be)/\\S*)");
+    private static final int MAX_SAFE_FILENAME_LEN = 120;
 
     private final YtDlpService ytDlp;
     private final CapCutService capCut;
@@ -78,15 +79,33 @@ public class VideoController {
         return p == Platform.CAPCUT ? capCut.probe(clean) : ytDlp.probe(p, clean);
     }
 
+    public record DownloadTarget(Platform platform, String cleanUrl, Quality quality) {
+    }
+
+    @FunctionalInterface
+    public interface TargetResolver {
+        DownloadTarget resolve();
+    }
+
     @GetMapping(value = "/{platform}/download/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(@PathVariable String platform, @RequestParam(required = false) String url,
             @RequestParam(required = false, defaultValue = "best") String quality, HttpServletResponse response) {
+        return openDownloadStream(() -> {
+            String clean = cleanUrl(url);
+            Platform p = resolve(platform, clean);
+            Quality q = Quality.parse(quality);
+            return new DownloadTarget(p, clean, q);
+        }, response);
+    }
+
+    SseEmitter openDownloadStream(TargetResolver targetResolver, HttpServletResponse response) {
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-cache, no-transform");
         response.setHeader("X-Accel-Buffering", "no");
 
         SseEmitter emitter = new SseEmitter((props.processTimeoutSeconds() + 120) * 1000L);
         AtomicReference<DownloadJobService.Job> jobRef = new AtomicReference<>();
         AtomicBoolean closed = new AtomicBoolean(false);
+        Map<String, Object> extraMeta = new LinkedHashMap<>();
 
         Runnable cancel = () -> {
             closed.set(true);
@@ -125,13 +144,25 @@ public class VideoController {
             }
 
             @Override
+            public void onMeta(String key, Object value) {
+                synchronized (sendLock) {
+                    if (key != null && value != null) {
+                        extraMeta.put(key, value);
+                    }
+                }
+            }
+
+            @Override
             public void onDone(String jobId, Path file, long size) {
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("type", "done");
                 m.put("id", jobId);
-                m.put("filename", file.getFileName().toString());
+                m.put("filename", sanitizeDownloadFilename(file.getFileName().toString()));
                 m.put("size", size);
                 m.put("downloadUrl", "/api/files/" + jobId);
+                synchronized (sendLock) {
+                    m.putAll(extraMeta);
+                }
                 send(m);
                 finish();
             }
@@ -170,10 +201,8 @@ public class VideoController {
         };
 
         try {
-            String clean = cleanUrl(url);
-            Platform p = resolve(platform, clean);
-            Quality q = Quality.parse(quality);
-            jobRef.set(jobs.submit(p, clean, q, listener));
+            DownloadTarget target = targetResolver.resolve();
+            jobRef.set(jobs.submit(target.platform(), target.cleanUrl(), target.quality(), listener));
         } catch (ApiException e) {
             listener.onError(e.getMessage());
         } catch (Exception e) {
@@ -189,7 +218,7 @@ public class VideoController {
                 .filter(DownloadJobService.Job::hasFile)
                 .orElseThrow(() -> new ApiException(404, "Tệp đã hết hạn hoặc không tồn tại. Hãy tải lại video."));
         Path file = job.file();
-        String name = file.getFileName().toString();
+        String name = sanitizeDownloadFilename(file.getFileName().toString());
         ContentDisposition disposition = ContentDisposition.attachment()
                 .filename(name, StandardCharsets.UTF_8)
                 .build();
@@ -252,10 +281,50 @@ public class VideoController {
         return p;
     }
 
+    public static String sanitizeDownloadFilename(String rawName) {
+        if (rawName == null || rawName.isBlank()) {
+            return "video.mp4";
+        }
+        String name = rawName.replaceAll("[\\\\/]+", " ");
+        name = name.replaceAll("[<>:\"|?*\\p{Cntrl}]", " ");
+        name = name.replaceAll("\\s+", " ").trim();
+        while (name.startsWith(".")) {
+            name = name.substring(1).trim();
+        }
+        if (name.isEmpty()) {
+            return "video.mp4";
+        }
+
+        String base = name;
+        String ext = "";
+        int dot = name.lastIndexOf('.');
+        if (dot > 0 && dot >= name.length() - 6) {
+            base = name.substring(0, dot).trim();
+            ext = name.substring(dot).trim();
+        }
+        while (base.endsWith(".") || base.endsWith(" ")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        if (base.isEmpty()) {
+            base = "video";
+        }
+        int maxBase = Math.max(16, MAX_SAFE_FILENAME_LEN - ext.length());
+        if (base.length() > maxBase) {
+            base = base.substring(0, maxBase).trim();
+            while (base.endsWith(".") || base.endsWith(" ")) {
+                base = base.substring(0, base.length() - 1);
+            }
+        }
+        return base + ext;
+    }
+
     private static MediaType mediaTypeFor(String name) {
         String n = name.toLowerCase(Locale.ROOT);
         if (n.endsWith(".mp4")) {
             return MediaType.parseMediaType("video/mp4");
+        }
+        if (n.endsWith(".mkv")) {
+            return MediaType.parseMediaType("video/x-matroska");
         }
         if (n.endsWith(".webm")) {
             return MediaType.parseMediaType("video/webm");
