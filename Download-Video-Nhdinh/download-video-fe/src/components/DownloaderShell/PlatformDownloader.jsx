@@ -1,10 +1,13 @@
 import { PLATFORM_MAP } from "../../config/platforms";
 import { useDownloader } from "../../hooks/useDownloader";
 import { useServerHealth } from "../../hooks/useServerHealth";
+import { useI18n } from "../../i18n/I18nContext";
 import DownloaderShell from "./DownloaderShell";
 
 export default function PlatformDownloader({ platformId }) {
   const meta = PLATFORM_MAP[platformId];
+  const { dict } = useI18n();
+  const loc = dict.platforms?.[platformId] || {};
   const dl = useDownloader(platformId);
   const serverHealth = useServerHealth();
 
@@ -13,10 +16,14 @@ export default function PlatformDownloader({ platformId }) {
       platformId={meta.id}
       platformName={meta.name}
       icon={meta.Icon}
-      title={meta.title}
-      subtitle={meta.subtitle}
-      placeholder={meta.placeholder}
-      tip={meta.tip}
+      title={loc.title || meta.title}
+      subtitle={loc.subtitle || meta.subtitle}
+      placeholder={loc.placeholder || meta.placeholder}
+      tip={loc.tip || meta.tip}
+      rule={meta.rule}
+      channelCode={meta.channelCode}
+      specTag={meta.specTag}
+      badge={loc.badge || meta.badge}
       serverHealth={serverHealth}
       url={dl.url}
       quality={dl.quality}

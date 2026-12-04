@@ -1,23 +1,23 @@
 html {
   scroll-behavior: smooth;
-  background: #070a19;
+  background: #f8f7f4;
 }
 
 body {
   margin: 0;
-  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system,
+  font-family: "Be Vietnam Pro", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  background: #f4f6fc;
-  color: #111322;
+  background: #f8f7f4;
+  color: #141311;
 }
 
 body.dark-mode {
-  background: #080b18;
-  color: #f5f7ff;
+  background: #0d0e0d;
+  color: #f4f1ea;
 }
 
 code,

@@ -6,46 +6,26 @@ import {
   FaRegCopy,
 } from "react-icons/fa";
 import { Link } from "react-router-dom";
+import SpatialSurface from "../../components/SpatialSurface/SpatialSurface";
 import { PLATFORMS_LIST } from "../../config/platforms";
+import { useI18n } from "../../i18n/I18nContext";
 import "./Guide.scss";
 
-const TOC_ITEMS = [
-  { id: "buoc-1", label: "1. Sao chép liên kết" },
-  { id: "buoc-2", label: "2. Dán & xem trước" },
-  { id: "buoc-3", label: "3. Tải video về máy" },
-  { id: "nen-tang", label: "Nền tảng hỗ trợ" },
-  { id: "luu-y", label: "Lưu ý & bản quyền" },
-];
-
-const QUALITIES = [
-  {
-    id: "best",
-    label: "Tốt nhất · 4K/120fps",
-    note: "Tự động chọn độ phân giải và FPS cao nhất từ nguồn, chuyển mã H.264 mượt mọi thiết bị.",
-  },
-  {
-    id: "fhd",
-    label: "1080p Full HD",
-    note: "Sắc nét, cân đối dung lượng, giữ nguyên tốc độ khung hình gốc.",
-  },
-  {
-    id: "hd",
-    label: "720p HD",
-    note: "Tải nhanh và nhẹ bộ nhớ hơn cho điện thoại hoặc mạng di động.",
-  },
-  {
-    id: "mp3",
-    label: "MP3 âm thanh",
-    note: "Tách riêng nhạc nền / âm thanh chất lượng cao định dạng MP3.",
-  },
+const TOC_KEYS = [
+  { id: "buoc-1", key: "guide.toc.step1" },
+  { id: "buoc-2", key: "guide.toc.step2" },
+  { id: "buoc-3", key: "guide.toc.step3" },
+  { id: "nen-tang", key: "guide.toc.platforms" },
+  { id: "luu-y", key: "guide.toc.notes" },
 ];
 
 export default function Guide() {
+  const { dict, t } = useI18n();
   const [samplePlatform, setSamplePlatform] = useState("tiktok");
   const [copied, setCopied] = useState(false);
-  const [copyError, setCopyError] = useState("");
+  const [copyError, setCopyError] = useState(false);
   const [selectedQuality, setSelectedQuality] = useState("best");
-  const [activeSection, setActiveSection] = useState(TOC_ITEMS[0].id);
+  const [activeSection, setActiveSection] = useState(TOC_KEYS[0].id);
   const copyTimerRef = useRef(null);
 
   useEffect(() => {
@@ -58,7 +38,7 @@ export default function Guide() {
 
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return undefined;
-    const sections = TOC_ITEMS.map((item) => document.getElementById(item.id))
+    const sections = TOC_KEYS.map((item) => document.getElementById(item.id))
       .filter(Boolean);
     if (!sections.length) return undefined;
 
@@ -80,10 +60,15 @@ export default function Guide() {
   const currentSample =
     PLATFORMS_LIST.find((p) => p.id === samplePlatform) || PLATFORMS_LIST[0];
 
+  const qualities = dict.guide?.qualities || [];
+  const activeQuality =
+    qualities.find((q) => q.id === selectedQuality) || qualities[0] || {};
+  const notesList = dict.guide?.notesList || [];
+
   async function handleCopySample() {
     try {
       await navigator.clipboard.writeText(currentSample.sampleUrl);
-      setCopyError("");
+      setCopyError(false);
       setCopied(true);
       if (copyTimerRef.current) {
         clearTimeout(copyTimerRef.current);
@@ -93,44 +78,65 @@ export default function Guide() {
         copyTimerRef.current = null;
       }, 1800);
     } catch {
-      setCopyError("Trình duyệt chưa cho phép sao chép tự động.");
+      setCopyError(true);
     }
   }
-
-  const activeQuality =
-    QUALITIES.find((q) => q.id === selectedQuality) || QUALITIES[0];
 
   return (
     <div className="ts-wrap ts-guide-page ts-fade-up">
       <header className="ts-guide-head">
-        <p className="ts-eyebrow">Hướng dẫn sử dụng</p>
-        <h1>Cách tải video về máy trong 3 bước</h1>
-        <p className="ts-lede">
-          Quy trình gọn nhẹ dùng chung cho TikTok, Facebook, Instagram Reels và
-          CapCut không logo — không cần cài đặt ứng dụng hay đăng nhập tài
-          khoản.
-        </p>
+        <p className="ts-eyebrow">{t("guide.eyebrow")}</p>
+        <h1>{t("guide.title")}</h1>
+        <p className="ts-lede">{t("guide.lede")}</p>
       </header>
 
       <div className="ts-guide-layout">
-        {/* Main Editorial Content */}
+        {/* Sticky Left Table of Contents Rail */}
+        <aside className="ts-guide-toc" aria-label={t("guide.tocAria")}>
+          <div className="ts-surface ts-toc-sticky">
+            <p className="ts-toc-title">{t("guide.tocTitle")}</p>
+            <ul>
+              {TOC_KEYS.map((item) => (
+                <li key={item.id}>
+                  <a
+                    href={`#${item.id}`}
+                    className={activeSection === item.id ? "is-active" : ""}
+                    aria-current={
+                      activeSection === item.id ? "location" : undefined
+                    }
+                  >
+                    {t(item.key)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <div className="ts-toc-cta">
+              <Link to="/download/tiktok" className="ts-btn ts-btn-accent">
+                <span>{t("guide.openToolCta")}</span>
+                <FaArrowRight size={11} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </aside>
+
+        {/* Main Technical Manual Content */}
         <div className="ts-guide-content">
           <section id="buoc-1" className="ts-surface ts-guide-card">
             <div className="ts-step-head">
-              <span className="ts-step-num ts-step-1">01</span>
-              <h2>Sao chép liên kết video</h2>
+              <span className="ts-step-num">01</span>
+              <h2>{t("guide.step1Title")}</h2>
             </div>
             <p>
-              Mở video bạn muốn lưu trên ứng dụng hoặc trình duyệt, nhấn vào nút{" "}
-              <strong>Chia sẻ</strong> rồi chọn{" "}
-              <strong>Sao chép liên kết</strong>. Đảm bảo bài đăng đang ở chế độ{" "}
-              <em>Công khai</em>.
+              {t("guide.step1BodyBefore")}{" "}
+              <strong>{t("guide.step1Share")}</strong>{" "}
+              {t("guide.step1BodyMid")} <strong>{t("guide.step1Copy")}</strong>
+              {t("guide.step1BodyEnd")} <em>{t("guide.step1Public")}</em>.
             </p>
 
             <div
               className="ts-tabs ts-sample-tabs"
               role="tablist"
-              aria-label="Chọn mẫu liên kết theo nền tảng"
+              aria-label={t("guide.sampleTabsAria")}
             >
               {PLATFORMS_LIST.map((p) => (
                 <button
@@ -142,7 +148,7 @@ export default function Guide() {
                   onClick={() => {
                     setSamplePlatform(p.id);
                     setCopied(false);
-                    setCopyError("");
+                    setCopyError(false);
                   }}
                 >
                   {p.name}
@@ -156,58 +162,60 @@ export default function Guide() {
                 type="button"
                 className="ts-code-copy-btn"
                 onClick={handleCopySample}
-                aria-label="Sao chép liên kết mẫu"
+                aria-label={t("guide.copySampleAria")}
               >
-                {copied ? <FaCheck size={13} /> : <FaRegCopy size={13} />}
-                <span>{copied ? "Đã chép" : "Chép mẫu"}</span>
+                {copied ? <FaCheck size={12} /> : <FaRegCopy size={12} />}
+                <span>
+                  {copied ? t("guide.copiedBtn") : t("guide.copyBtn")}
+                </span>
               </button>
             </div>
             {copyError && (
               <p className="ts-copy-hint" role="alert">
-                {copyError}
+                {t("guide.copyError")}
               </p>
             )}
           </section>
 
           <section id="buoc-2" className="ts-surface ts-guide-card">
             <div className="ts-step-head">
-              <span className="ts-step-num ts-step-2">02</span>
-              <h2>Dán liên kết và xem trước</h2>
+              <span className="ts-step-num">02</span>
+              <h2>{t("guide.step2Title")}</h2>
             </div>
             <p>
-              Bạn có thể dán trực tiếp link vào{" "}
-              <Link to="/">thanh tìm nhanh ở trang chủ</Link> để hệ thống tự
-              nhận diện nền tảng, hoặc mở thẳng trang tải tương ứng rồi bấm{" "}
-              <strong>Dán</strong> và <strong>Xem trước</strong>.
+              {t("guide.step2BodyBefore")}{" "}
+              <Link to="/">{t("guide.step2HomeLink")}</Link>{" "}
+              {t("guide.step2BodyMid")}{" "}
+              <strong>{t("guide.step2Paste")}</strong> {t("guide.step2And")}{" "}
+              <strong>{t("guide.step2Preview")}</strong>.
             </p>
 
             <div className="ts-demo-box" aria-hidden="true">
               <div className="ts-demo-input">
                 <span>https://www.capcut.com/tv2/ZSsgNg1gc/</span>
-                <span className="ts-demo-btn">Xem trước</span>
+                <span className="ts-demo-btn">{t("guide.step2Preview")}</span>
               </div>
             </div>
           </section>
 
           <section id="buoc-3" className="ts-surface ts-guide-card">
             <div className="ts-step-head">
-              <span className="ts-step-num ts-step-3">03</span>
-              <h2>Tải video về thiết bị</h2>
+              <span className="ts-step-num">03</span>
+              <h2>{t("guide.step3Title")}</h2>
             </div>
             <p>
-              Nhấn <strong>Tải video</strong> và theo dõi thanh tiến trình thời
-              gian thực. Với CapCut, hệ thống tự động nhận diện và xóa logo góc
-              trên GPU; khi hoàn tất 100%, trình duyệt sẽ tự lưu tệp MP4 hoặc
-              hiện nút <strong>Lưu tệp về máy</strong>.
+              {t("guide.step3BodyBefore")}{" "}
+              <strong>{t("guide.step3Download")}</strong>{" "}
+              {t("guide.step3BodyMid")} <strong>{t("guide.step3Save")}</strong>.
             </p>
 
             <div className="ts-quality-demo">
               <div
                 className="ts-tabs"
                 role="tablist"
-                aria-label="Minh họa mức chất lượng"
+                aria-label={t("guide.qualityTabsAria")}
               >
-                {QUALITIES.map((q) => (
+                {qualities.map((q) => (
                   <button
                     key={q.id}
                     type="button"
@@ -226,78 +234,64 @@ export default function Guide() {
 
           <section id="nen-tang" className="ts-surface ts-guide-card">
             <div className="ts-step-head">
-              <span className="ts-step-num ts-step-4">04</span>
-              <h2>Các nền tảng đang hỗ trợ</h2>
+              <span className="ts-step-num">04</span>
+              <h2>{t("guide.step4Title")}</h2>
             </div>
-            <p>Chọn nhanh công cụ bạn cần bên dưới để bắt đầu ngay:</p>
+            <p>{t("guide.step4Desc")}</p>
 
             <div className="ts-guide-platforms">
-              {PLATFORMS_LIST.map(({ id, name, route, Icon, rule, shortDesc }) => (
-                <Link key={id} to={route} className="ts-guide-plat-item">
-                  <span className={`ts-dl-badge ts-dl-badge-${id}`}>
-                    <Icon />
-                  </span>
-                  <div className="ts-guide-plat-text">
-                    <strong>{name}</strong>
-                    <code>{rule}</code>
-                    <p>{shortDesc}</p>
-                  </div>
-                  <FaArrowRight className="ts-guide-plat-arrow" size={13} />
-                </Link>
-              ))}
+              {PLATFORMS_LIST.map(
+                ({ id, name, route, Icon, rule, shortDesc, channelCode }) => {
+                  const locDesc = dict.platforms?.[id]?.shortDesc || shortDesc;
+                  return (
+                    <SpatialSurface
+                      key={id}
+                      as={Link}
+                      to={route}
+                      maxTilt={3.5}
+                      glare
+                      className="ts-surface ts-guide-plat-item"
+                    >
+                      <div className="ts-guide-plat-top">
+                        <span
+                          className={`ts-dl-badge ts-dl-badge-${id} ts-z-2`}
+                        >
+                          <Icon aria-hidden="true" />
+                        </span>
+                        <span className="ts-guide-plat-code">
+                          {channelCode}
+                        </span>
+                      </div>
+                      <div className="ts-guide-plat-text">
+                        <strong>{name}</strong>
+                        <code>{rule}</code>
+                        <p>{locDesc}</p>
+                      </div>
+                      <span className="ts-guide-plat-arrow">
+                        {t("guide.openTool")}{" "}
+                        <FaArrowRight size={11} aria-hidden="true" />
+                      </span>
+                    </SpatialSurface>
+                  );
+                }
+              )}
             </div>
           </section>
 
           <section id="luu-y" className="ts-surface ts-guide-card ts-guide-note">
             <div className="ts-step-head">
               <span className="ts-step-num ts-step-warn">
-                <FaExclamationTriangle size={14} />
+                <FaExclamationTriangle size={14} aria-hidden="true" />
               </span>
-              <h2>Lưu ý sử dụng & bản quyền</h2>
+              <h2>{t("guide.notesTitle")}</h2>
             </div>
             <ul>
-              <li>
-                Chỉ sử dụng công cụ để lưu trữ video cho mục đích cá nhân, học
-                tập hoặc sao lưu nội dung của chính bạn.
-              </li>
-              <li>
-                Tôn trọng quyền tác giả và điều khoản dịch vụ của từng nền tảng;
-                không phát tán lại nội dung có bản quyền khi chưa được phép.
-              </li>
-              <li>
-                Hệ thống không hỗ trợ tải video riêng tư, video trong nhóm kín
-                hoặc nội dung yêu cầu đăng nhập tài khoản.
-              </li>
+              {notesList.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
             </ul>
           </section>
         </div>
-
-        {/* Sticky Right Table of Contents */}
-        <aside className="ts-guide-toc" aria-label="Mục lục trên trang">
-          <div className="ts-toc-sticky">
-            <p className="ts-toc-title">Trên trang này</p>
-            <ul>
-              {TOC_ITEMS.map((item) => (
-                <li key={item.id}>
-                  <a
-                    href={`#${item.id}`}
-                    className={activeSection === item.id ? "is-active" : ""}
-                    aria-current={
-                      activeSection === item.id ? "location" : undefined
-                    }
-                  >
-                    {item.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <div className="ts-toc-cta">
-              <Link to="/download/tiktok" className="ts-btn ts-btn-dark">
-                Mở công cụ tải <FaArrowRight size={11} />
-              </Link>
-            </div>
-          </div>
-        </aside>
       </div>
     </div>
   );
