@@ -63,6 +63,8 @@ export default function PlatformDownloader({ platformId }) {
       url={dl.url}
       quality={dl.quality}
       onQualityChange={dl.setQuality}
+      compatMode={dl.compatMode}
+      onCompatModeChange={dl.setCompatMode}
       inputRef={dl.inputRef}
       busy={dl.busy}
       phase={dl.phase}

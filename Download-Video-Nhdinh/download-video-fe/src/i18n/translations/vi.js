@@ -137,20 +137,20 @@ const vi = {
       },
     },
     youtube: {
-      badge: "Chất lượng gốc",
+      badge: "4K / 8K · GPU",
       title: "Tải video YouTube chất lượng cao nhất",
       subtitle:
-        "Dán liên kết youtube.com, m.youtube.com, youtu.be hoặc Shorts để lấy đúng độ phân giải thực tế và ghép hình + tiếng chất lượng gốc qua FFmpeg.",
+        "Dán liên kết youtube.com, m.youtube.com, youtu.be hoặc Shorts để lấy đúng độ phân giải thực tế (tới 8K/4K 60fps), chọn phát mượt mọi máy hoặc giữ nguyên gốc.",
       placeholder:
         "https://www.youtube.com/watch?v=... hoặc https://youtu.be/...",
-      tip: "Hỗ trợ video công khai từ youtube.com, www.youtube.com, m.youtube.com và youtu.be. Giữ nguyên chất lượng nguồn, không chuyển mã làm giảm độ nét.",
+      tip: "Hỗ trợ video công khai từ youtube.com, www.youtube.com, m.youtube.com và youtu.be. Mặc định tối ưu tương thích Windows Media Player & điện thoại, hoặc chọn Giữ nguyên gốc (AV1/VP9/HDR).",
       shortDesc:
-        "Video & Shorts công khai ở độ phân giải gốc cao nhất (4K/2K/1080p/720p), ghép hình & tiếng bằng FFmpeg.",
+        "Video & Shorts công khai tới 8K/4K/60fps, hỗ trợ tương thích mọi máy (H.264/HEVC) hoặc giữ nguyên gốc.",
       showcase: {
-        title: "Tải video YouTube ở chất lượng gốc cao nhất",
-        desc: "Tự động đọc danh sách độ phân giải thật của video, ghép luồng hình ảnh và âm thanh tốt nhất bằng FFmpeg mà không làm giảm chất lượng.",
+        title: "Tải video YouTube 8K/4K 60fps tối ưu phát mượt",
+        desc: "Tự động đọc độ phân giải thực tế, ưu tiên H.264 gốc hoặc chuyển mã GPU cho 4K/8K để phát mượt trên mọi máy, đồng thời vẫn cho giữ nguyên AV1/VP9/HDR.",
         cta: "Mở trình tải YouTube",
-        highlights: ["Chất lượng gốc 4K/60fps", "Ghép FFmpeg gốc", "Tách MP3"],
+        highlights: ["Hỗ trợ 8K/4K 60fps", "Tương thích GPU / Gốc", "Tách MP3"],
         previewTitle: "Big Buck Bunny · 2160p 60fps",
         previewMeta: "YouTube · MP4 · Có âm thanh",
       },
@@ -313,11 +313,19 @@ const vi = {
     stageHintCleaning:
       "Đang phân tích khung hình và xóa logo CapCut… thường mất vài giây.",
     stageHintTranscoding:
-      "Đang tối ưu video sang chuẩn H.264 phát mượt mọi thiết bị…",
+      "Đang chuyển mã trên GPU (H.264/HEVC) để phát mượt trên Windows Media Player & điện thoại…",
     stageHintProcessing:
       "Đang ghép luồng hình ảnh và âm thanh thành tệp MP4 hoàn chỉnh…",
     stageHintSlow:
-      "Video chất lượng cao hoặc dung lượng lớn có thể cần thêm vài giây — hệ thống vẫn đang xử lý.",
+      "Video 4K/8K hoặc dung lượng lớn có thể cần thêm vài giây — hệ thống vẫn đang xử lý.",
+    compatLabel: "Chế độ tương thích:",
+    compatAria: "Chọn chế độ tương thích codec YouTube",
+    compatUniversal: "Tương thích mọi máy (H.264/HEVC)",
+    compatOriginal: "Giữ nguyên gốc (AV1/VP9/HDR)",
+    compatHintUniversal:
+      "≤1080p dùng H.264 gốc (không chuyển mã); 4K/8K chuyển mã GPU sang H.264/HEVC để phát mượt trên Windows Media Player & điện thoại.",
+    compatHintOriginal:
+      "Không chuyển mã — giữ nguyên luồng gốc AV1/VP9/HDR. Khuyên phát bằng VLC, MPV hoặc Chrome nếu Windows Media Player báo thiếu codec AV1.",
     resultBadge: "Tải thành công",
     resultDuration: "Hoàn tất trong {time}",
     resultSaveHint:
@@ -339,6 +347,10 @@ const vi = {
     resultOriginalQualityNote: "Giữ nguyên chất lượng gốc",
     resultTranscodedNote:
       "Video đã được chuyển mã chất lượng cao bằng FFmpeg vì định dạng nguồn không thể ghép trực tiếp.",
+    resultTranscodedCompatNote:
+      "Đã tối ưu bằng GPU sang chuẩn {codec} (giữ nguyên độ phân giải & FPS gốc) để phát mượt trên Windows Media Player và điện thoại.",
+    resultCodecPlaybackTip:
+      "Tệp dùng mã hóa {codec}. Nếu Windows Media Player không hiện hình, hãy mở bằng VLC, MPV, Chrome hoặc cài thêm tiện ích {codec} Video Extension trên Microsoft Store.",
     a11y: {
       pasteReceived: "Đã nhận liên kết {platform}, đang lấy thông tin video.",
       previewReady: "Video {title} từ {platform} đã sẵn sàng để tải.",

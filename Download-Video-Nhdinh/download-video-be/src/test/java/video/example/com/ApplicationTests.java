@@ -85,12 +85,24 @@ class ApplicationTests {
         for (Platform p : Platform.values()) {
             String best = String.join(" ", ytDlpService.formatArgs(p, Quality.BEST));
             assertTrue(best.contains("bv*+ba/b"), "Expected full DASH selector for " + p + ": " + best);
-            assertTrue(best.contains("res,fps,tbr,vcodec:h264"), "Expected res,fps,tbr priority for " + p + ": " + best);
+            if (p == Platform.YOUTUBE) {
+                assertTrue(best.contains("res,fps,vcodec:h264,hdr:sdr,acodec:m4a,tbr"),
+                        "Expected YouTube compatible sort order: " + best);
+                String orig = String.join(" ", ytDlpService.formatArgs(p, Quality.BEST, null, true));
+                assertTrue(orig.contains("res,fps,tbr,vcodec:h264"),
+                        "Expected YouTube original sort order: " + orig);
+            } else {
+                assertTrue(best.contains("res,fps,tbr,vcodec:h264"), "Expected res,fps,tbr priority for " + p + ": " + best);
+            }
         }
 
         String fb1080 = String.join(" ", ytDlpService.formatArgs(Platform.FACEBOOK, Quality.P1080));
         assertTrue(fb1080.contains("res:1080,fps,tbr"), "Expected 1080p max FPS sorting: " + fb1080);
+        String yt8k = String.join(" ", ytDlpService.formatArgs(Platform.YOUTUBE, Quality.P4320, null, false));
+        assertTrue(yt8k.contains("res:4320,fps,vcodec:h264,hdr:sdr,acodec:m4a,tbr"),
+                "Expected YouTube 8K compatible sort: " + yt8k);
         assertTrue(ytDlpService.h264Encoder() != null && !ytDlpService.h264Encoder().isBlank());
+        assertTrue(ytDlpService.hevcEncoder() != null && !ytDlpService.hevcEncoder().isBlank());
     }
 
     @Test
@@ -239,5 +251,57 @@ class ApplicationTests {
         assertTrue(ErrorTranslator.translate("ERROR: Uploader has not made this video available in your country").contains("khu vực"));
         assertTrue(ErrorTranslator.translate("ERROR: Sign in to confirm your age").contains("độ tuổi"));
         assertTrue(ErrorTranslator.translate("ERROR: ffmpeg not found").contains("FFmpeg"));
+    }
+
+    @Test
+    void parses8kQualitiesMetadataAndFfmpegProgress() throws Exception {
+        assertEquals(Quality.P4320, Quality.parse("4320p"));
+        assertEquals(Quality.P4320, Quality.parse("8k"));
+        assertEquals(Quality.P2160, Quality.parse("4k"));
+        assertEquals(Quality.P1440, Quality.parse("2k"));
+
+        ObjectMapper mapper = new ObjectMapper();
+        var eightKJson = mapper.readTree("""
+                {
+                  "id": "RVm2Debv_Ic",
+                  "title": "[8K60P HDR] 8K Anime Sample",
+                  "formats": [
+                    {"width": 1920, "height": 1080, "vcodec": "avc1.64002a", "acodec": "none", "fps": 60, "dynamic_range": "SDR", "filesize": 40000000},
+                    {"width": 3840, "height": 2160, "vcodec": "vp09.00.51", "acodec": "none", "fps": 60, "dynamic_range": "SDR", "filesize": 180000000},
+                    {"width": 7680, "height": 4320, "vcodec": "av01.0.17M.10", "acodec": "none", "fps": 60, "dynamic_range": "HDR10", "filesize": 470000000},
+                    {"vcodec": "none", "acodec": "mp4a.40.2", "filesize": 2000000}
+                  ]
+                }
+                """);
+        var info = ytDlpService.toVideoInfo(Platform.YOUTUBE, eightKJson);
+        assertEquals(List.of(4320, 2160, 1080), info.qualities());
+        assertEquals(7680, info.width());
+        assertEquals(4320, info.height());
+        assertEquals(60, info.fps());
+        assertEquals("av1", info.vcodec());
+        assertTrue(info.hdr());
+        assertEquals(3, info.qualityDetails().size());
+        assertEquals(4320, info.qualityDetails().get(0).height());
+        assertEquals("av1", info.qualityDetails().get(0).vcodec());
+        assertTrue(info.qualityDetails().get(0).hdr());
+        assertEquals(472000000L, info.qualityDetails().get(0).filesize());
+        assertEquals("h264", info.qualityDetails().get(2).vcodec());
+        assertFalse(info.qualityDetails().get(2).hdr());
+
+        var media = YtDlpService.parseMediaInfo("""
+                  Duration: 00:01:08.50, start: 0.000000, bitrate: 55000 kb/s
+                  Stream #0:0[0x1](und): Video: av1 (Main) (av01 / 0x31307661), yuv420p10le(tv, bt2020nc/bt2020/smpte2084), 7680x4320, 60 fps
+                  Stream #0:1[0x2](und): Audio: aac (LC) (mp4a / 0x6134706D), 44100 Hz, stereo
+                """);
+        assertEquals("av1", media.videoCodec());
+        assertEquals("aac", media.audioCodec());
+        assertEquals(7680, media.width());
+        assertEquals(4320, media.height());
+        assertEquals(68.5, media.durationSec(), 0.01);
+        assertTrue(media.is10BitOrHdr());
+
+        assertEquals(50, YtDlpService.parseFfmpegProgressPercent("out_time_us=34250000", 68.5).orElseThrow());
+        assertEquals(99, YtDlpService.parseFfmpegProgressPercent("out_time_us=70000000", 68.5).orElseThrow());
+        assertTrue(YtDlpService.parseFfmpegProgressPercent("speed=4.2x", 68.5).isEmpty());
     }
 }

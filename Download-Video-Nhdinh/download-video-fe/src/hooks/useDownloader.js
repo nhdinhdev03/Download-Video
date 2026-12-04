@@ -12,7 +12,7 @@ import {
 import { useClipboardCopy } from "./useClipboardCopy";
 
 const PREVIEW_TIMEOUT_MS = 45000;
-const SSE_IDLE_TIMEOUT_MS = 90000;
+const SSE_IDLE_TIMEOUT_MS = 180000;
 
 const IDLE_PROGRESS = Object.freeze({
   active: false,
@@ -105,6 +105,7 @@ export function useDownloader(platform, options = {}) {
 
   const [url, setUrl] = useState("");
   const [quality, setQuality] = useState("best");
+  const [compatMode, setCompatMode] = useState("compatible");
   const [phase, setPhase] = useState("idle");
   const [pasteAck, setPasteAck] = useState("");
   const [preview, setPreview] = useState(null);
@@ -429,6 +430,11 @@ export function useDownloader(platform, options = {}) {
           fps: data.fps ?? null,
           filesize: data.filesize ?? null,
           qualities: Array.isArray(data.qualities) ? data.qualities : [],
+          vcodec: data.vcodec || "",
+          hdr: Boolean(data.hdr),
+          qualityDetails: Array.isArray(data.qualityDetails)
+            ? data.qualityDetails
+            : [],
           audioAvailable: Boolean(data.audioAvailable),
           sourceUrl: validUrl,
           webpageUrl: data.webpageUrl || validUrl,
@@ -642,9 +648,13 @@ export function useDownloader(platform, options = {}) {
       }
 
       try {
+        const compatQuery =
+          platform === "youtube" && targetQuality !== "mp3"
+            ? `&compat=${encodeURIComponent(compatMode)}`
+            : "";
         const streamUrl = `${API_BASE}/${platform}/download/stream?url=${encodeURIComponent(
           validUrl
-        )}&quality=${encodeURIComponent(targetQuality)}`;
+        )}&quality=${encodeURIComponent(targetQuality)}${compatQuery}`;
         source = new EventSource(streamUrl);
         streamRef.current = source;
         armWatchdog();
@@ -718,6 +728,7 @@ export function useDownloader(platform, options = {}) {
               quality: targetQuality,
               elapsedSec: durationSec,
               browserTriggered: true,
+              codec: msg.codec || "",
               transcoded: Boolean(msg.transcoded),
             });
 
@@ -798,7 +809,15 @@ export function useDownloader(platform, options = {}) {
         setAnnouncement(openMsg);
       }
     },
-    [platform, quality, url, validateForPlatform, cancelActive, clearSseWatchdog]
+    [
+      platform,
+      quality,
+      compatMode,
+      url,
+      validateForPlatform,
+      cancelActive,
+      clearSseWatchdog,
+    ]
   );
 
   // Recent "Tải lại" routes through the exact same link & format validation flow using original source URL
@@ -890,6 +909,8 @@ export function useDownloader(platform, options = {}) {
     url,
     quality,
     setQuality,
+    compatMode,
+    setCompatMode,
     phase,
     busy,
     pasteAck,

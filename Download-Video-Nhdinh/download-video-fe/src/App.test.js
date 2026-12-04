@@ -820,6 +820,138 @@ describe("Nhdinh Downloader UI", () => {
     }
   });
 
+  test("YouTube 8K HDR shows 4320p (8K), HDR/codec chips, compatibility mode toggle, and playback hints", async () => {
+    const originalEventSource = globalThis.EventSource;
+    const { MockEventSource, instances } = makeMockEventSource();
+    globalThis.EventSource = MockEventSource;
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const urlStr = String(input);
+      if (urlStr.includes("/health")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              ok: true,
+              ytDlp: "2026.11.23",
+              ffmpeg: true,
+              h264Encoder: "h264_nvenc",
+              hevcEncoder: "hevc_nvenc",
+            }),
+        });
+      }
+      if (urlStr.includes("/api/youtube/preview")) {
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              platform: "youtube",
+              id: "RVm2Debv_Ic",
+              title: "[8K60P HDR] 8K Anime Sample",
+              uploader: "4K60P HDR Anime",
+              thumbnail: "https://i.ytimg.com/vi/RVm2Debv_Ic/maxresdefault.jpg",
+              duration: 68,
+              width: 7680,
+              height: 4320,
+              fps: 60,
+              filesize: 475927389,
+              vcodec: "av1",
+              hdr: true,
+              qualities: [4320, 2160, 1080],
+              qualityDetails: [
+                { height: 4320, fps: 60, vcodec: "av1", hdr: true, filesize: 475927389 },
+                { height: 2160, fps: 60, vcodec: "vp9", hdr: false, filesize: 238241740 },
+                { height: 1080, fps: 60, vcodec: "h264", hdr: false, filesize: 53472320 },
+              ],
+              audioAvailable: true,
+              webpageUrl: "https://www.youtube.com/watch?v=RVm2Debv_Ic",
+            }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    });
+
+    try {
+      window.history.pushState({}, "", "/download/youtube");
+      render(React.createElement(App));
+
+      const input = await screen.findByLabelText(/Liên kết video YouTube/i);
+      expect(await screen.findByText(/GPU H\.264\/HEVC/i)).toBeInTheDocument();
+
+      fireEvent.paste(input, {
+        clipboardData: {
+          getData: () => "https://www.youtube.com/watch?v=RVm2Debv_Ic",
+        },
+      });
+
+      expect(
+        await screen.findByRole("radio", {
+          name: /Chất lượng gốc · 4320p \(8K\) · 60fps · Có âm thanh/i,
+        })
+      ).toBeInTheDocument();
+      expect(screen.getByText("HDR")).toBeInTheDocument();
+      expect(screen.getByText("AV1")).toBeInTheDocument();
+
+      // Switch to 1080p -> active codec chip updates to H.264
+      fireEvent.click(
+        screen.getByRole("radio", { name: /MP4 · 1080p · 60fps · Có âm thanh/i })
+      );
+      expect(screen.getByText("H.264")).toBeInTheDocument();
+
+      // Default compatibility mode sends compat=compatible
+      fireEvent.click(screen.getByRole("button", { name: /^Tải video$/i }));
+      expect(instances).toHaveLength(1);
+      expect(instances[0].url).toContain("compat=compatible");
+
+      act(() => {
+        instances[0].onmessage({
+          data: JSON.stringify({
+            type: "done",
+            id: "yt4k01",
+            filename: "Anime_4K.mp4",
+            size: 400 * 1024 * 1024,
+            downloadUrl: "/api/files/yt4k01",
+            codec: "h264",
+            transcoded: true,
+          }),
+        });
+      });
+      expect(
+        screen.getByText(/Đã tối ưu bằng GPU sang chuẩn H\.264/i)
+      ).toBeInTheDocument();
+
+      // Switch to "Giữ nguyên gốc" -> sends compat=original & shows AV1 playback tip
+      fireEvent.click(
+        screen.getByRole("button", { name: /Đổi định dạng/i })
+      );
+      fireEvent.click(
+        screen.getByRole("radio", { name: /Giữ nguyên gốc \(AV1\/VP9\/HDR\)/i })
+      );
+      fireEvent.click(screen.getByRole("button", { name: /^Tải video$/i }));
+      expect(instances).toHaveLength(2);
+      expect(instances[1].url).toContain("compat=original");
+
+      act(() => {
+        instances[1].onmessage({
+          data: JSON.stringify({
+            type: "done",
+            id: "yt8k02",
+            filename: "Anime_8K.mp4",
+            size: 454 * 1024 * 1024,
+            downloadUrl: "/api/files/yt8k02",
+            codec: "av1",
+            transcoded: false,
+          }),
+        });
+      });
+      expect(
+        screen.getByText(/Tệp dùng mã hóa AV1/i)
+      ).toBeInTheDocument();
+    } finally {
+      globalThis.EventSource = originalEventSource;
+    }
+  });
+
   test("renders custom 404 page for unknown routes", async () => {
     window.history.pushState({}, "", "/khong-ton-tai");
     render(React.createElement(App));

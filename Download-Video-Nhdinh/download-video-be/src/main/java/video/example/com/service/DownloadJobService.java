@@ -80,11 +80,16 @@ public class DownloadJobService {
     }
 
     public Job submit(Platform platform, String url, Quality quality, DownloadListener listener) {
+        return submit(platform, url, quality, false, listener);
+    }
+
+    public Job submit(Platform platform, String url, Quality quality, boolean originalCodec,
+            DownloadListener listener) {
         String id = UUID.randomUUID().toString().replace("-", "");
         Job job = new Job(id, props.resolvedWorkDir().resolve(id));
         jobs.put(id, job);
         try {
-            executor.execute(() -> run(job, platform, url, quality, listener));
+            executor.execute(() -> run(job, platform, url, quality, originalCodec, listener));
         } catch (RejectedExecutionException e) {
             jobs.remove(id);
             throw new ApiException(503, "Máy chủ đang bận với nhiều lượt tải. Hãy thử lại sau ít phút.");
@@ -97,7 +102,8 @@ public class DownloadJobService {
         return job;
     }
 
-    private void run(Job job, Platform platform, String url, Quality quality, DownloadListener listener) {
+    private void run(Job job, Platform platform, String url, Quality quality, boolean originalCodec,
+            DownloadListener listener) {
         if (job.cancelled) {
             discard(job);
             return;
@@ -114,7 +120,7 @@ public class DownloadJobService {
         try {
             Path file = platform == Platform.CAPCUT
                     ? capCut.download(url, quality, job.dir, listener, p -> job.process = p)
-                    : ytDlp.download(platform, url, quality, job.dir, listener, p -> job.process = p);
+                    : ytDlp.download(platform, url, quality, originalCodec, job.dir, listener, p -> job.process = p);
             if (job.cancelled) {
                 throw new IOException("cancelled");
             }

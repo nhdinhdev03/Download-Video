@@ -136,20 +136,20 @@ const en = {
       },
     },
     youtube: {
-      badge: "Original quality",
+      badge: "4K / 8K · GPU",
       title: "Download YouTube Videos in Highest Quality",
       subtitle:
-        "Paste links from youtube.com, m.youtube.com, youtu.be, or Shorts to list real source resolutions and merge best video + audio via FFmpeg.",
+        "Paste links from youtube.com, m.youtube.com, youtu.be, or Shorts to list real resolutions up to 8K/4K 60fps — pick universal playback or lossless original.",
       placeholder:
         "https://www.youtube.com/watch?v=... or https://youtu.be/...",
-      tip: "Supports public videos from youtube.com, www.youtube.com, m.youtube.com, and youtu.be. Keeps original source quality without lossy transcoding.",
+      tip: "Supports public videos from youtube.com, www.youtube.com, m.youtube.com, and youtu.be. Defaults to universal H.264/HEVC playback or switch to lossless original (AV1/VP9/HDR).",
       shortDesc:
-        "Public videos & Shorts at highest available source quality (4K/2K/1080p/720p), lossless FFmpeg video + audio merge.",
+        "Public videos & Shorts up to 8K/4K/60fps with universal playback (H.264/HEVC) or lossless original merge.",
       showcase: {
-        title: "Download YouTube at true highest available quality",
-        desc: "Reads real available resolutions directly from the source and merges the best video & audio streams with FFmpeg without reducing quality.",
+        title: "Download YouTube 8K/4K 60fps built to play smoothly",
+        desc: "Reads real resolutions from source, picks native H.264 or GPU-converts 4K/8K for universal playback, or keeps bit-exact AV1/VP9/HDR.",
         cta: "Open YouTube Downloader",
-        highlights: ["Original 4K/60fps", "Lossless FFmpeg merge", "MP3 extract"],
+        highlights: ["Up to 8K/4K 60fps", "GPU Compat / Original", "MP3 extract"],
         previewTitle: "Big Buck Bunny · 2160p 60fps",
         previewMeta: "YouTube · MP4 · With audio",
       },
@@ -313,11 +313,19 @@ const en = {
     stageHintCleaning:
       "Scanning frames and removing CapCut watermark… usually takes a few seconds.",
     stageHintTranscoding:
-      "Optimizing video to universal H.264 for smooth playback on all devices…",
+      "GPU-encoding to universal H.264/HEVC for smooth playback on Windows Media Player & mobile…",
     stageHintProcessing:
       "Merging video and audio streams into a final MP4 file…",
     stageHintSlow:
-      "High-resolution or large videos may take a few extra seconds — still processing.",
+      "4K/8K or large videos may take a few extra seconds — still processing.",
+    compatLabel: "Compatibility mode:",
+    compatAria: "Select YouTube codec compatibility mode",
+    compatUniversal: "Universal playback (H.264/HEVC)",
+    compatOriginal: "Keep original (AV1/VP9/HDR)",
+    compatHintUniversal:
+      "≤1080p picks native H.264 (zero transcoding); 4K/8K converts on GPU to H.264/HEVC so Windows Media Player & phones play smoothly.",
+    compatHintOriginal:
+      "Zero transcoding — preserves bit-exact AV1/VP9/HDR streams. Best played in VLC, MPV, or Chrome if Windows Media Player lacks AV1 support.",
     resultBadge: "Download complete",
     resultDuration: "Finished in {time}",
     resultSaveHint:
@@ -339,6 +347,10 @@ const en = {
     resultOriginalQualityNote: "Original quality preserved",
     resultTranscodedNote:
       "Video was transcoded at high quality via FFmpeg because the source streams could not be remuxed directly.",
+    resultTranscodedCompatNote:
+      "GPU-optimized to {codec} (preserving native resolution & FPS) for smooth playback in Windows Media Player and mobile devices.",
+    resultCodecPlaybackTip:
+      "This file uses {codec}. If Windows Media Player shows audio-only, open it with VLC, MPV, Chrome, or install the {codec} Video Extension from Microsoft Store.",
     a11y: {
       pasteReceived: "{platform} link received, fetching video details.",
       previewReady: "{title} from {platform} is ready to download.",
