@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import App from "./App";
 import {
   detectPlatform,
@@ -47,6 +47,23 @@ describe("validateUrl helpers", () => {
 });
 
 describe("Nhdinh Downloader UI", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  test("defaults to Vietnamese and Light mode even if legacy darkMode key exists", () => {
+    window.localStorage.setItem("theme:darkMode", "true");
+    window.history.pushState({}, "", "/");
+    const { container } = render(React.createElement(App));
+    const shell = container.querySelector(".ts-shell");
+
+    expect(document.documentElement.lang).toBe("vi");
+    expect(shell).not.toHaveClass("dark-mode");
+    expect(
+      screen.getByRole("heading", { name: /Tải video về máy/i })
+    ).toBeInTheDocument();
+  });
+
   test("renders homepage hero, live detection badge, and 4 platform tabs", () => {
     window.history.pushState({}, "", "/");
     render(React.createElement(App));
@@ -67,7 +84,36 @@ describe("Nhdinh Downloader UI", () => {
     expect(detectedBanner).toHaveTextContent(/CapCut \(Không logo\)/i);
   });
 
-  test("suggests 1-click switch when pasting a CapCut link on TikTok page", () => {
+  test("switches languages dynamically across pages (vi -> en -> ja -> vi)", () => {
+    window.history.pushState({}, "", "/");
+    render(React.createElement(App));
+
+    // Switch to English
+    fireEvent.click(screen.getByRole("button", { name: /Đổi ngôn ngữ/i }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /English/i }));
+    expect(document.documentElement.lang).toBe("en");
+    expect(
+      screen.getByRole("heading", { name: /Download videos/i })
+    ).toBeInTheDocument();
+
+    // Switch to Japanese
+    fireEvent.click(screen.getByRole("button", { name: /Change language/i }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /日本語/i }));
+    expect(document.documentElement.lang).toBe("ja");
+    expect(
+      screen.getByRole("heading", { name: /動画をそのまま/i })
+    ).toBeInTheDocument();
+
+    // Switch back to Vietnamese
+    fireEvent.click(screen.getByRole("button", { name: /言語を変更/i }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Tiếng Việt/i }));
+    expect(document.documentElement.lang).toBe("vi");
+    expect(
+      screen.getByRole("heading", { name: /Tải video về máy/i })
+    ).toBeInTheDocument();
+  });
+
+  test("suggests 1-click switch when pasting a CapCut link on TikTok page (vi and en)", () => {
     window.history.pushState({}, "", "/download/tiktok");
     render(React.createElement(App));
 
@@ -86,20 +132,37 @@ describe("Nhdinh Downloader UI", () => {
       "href",
       "/download/capcut?url=https%3A%2F%2Fwww.capcut.com%2Ftv2%2FZSsgNg1gc%2F"
     );
+
+    // Switch to English and re-trigger validation
+    fireEvent.click(screen.getByRole("button", { name: /Đổi ngôn ngữ/i }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /English/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Preview$/i }));
+    expect(
+      screen.getByText(/This is a CapCut link, not TikTok/i)
+    ).toBeInTheDocument();
   });
 
-  test("switches color palette via navbar palette menu", () => {
-    window.localStorage.clear();
+  test("switches color palette and darkroom mode via masthead controls", () => {
     window.history.pushState({}, "", "/");
     const { container } = render(React.createElement(App));
     const shell = container.querySelector(".ts-shell");
-    expect(shell).toHaveAttribute("data-palette", "aurora");
+    expect(shell).toHaveAttribute("data-palette", "vermilion");
 
     fireEvent.click(screen.getByRole("button", { name: /Đổi bảng màu/i }));
     fireEvent.click(
-      screen.getByRole("menuitemradio", { name: /Ngọc lục bảo/i })
+      screen.getByRole("menuitemradio", { name: /Xanh màn hình/i })
     );
     expect(shell).toHaveAttribute("data-palette", "emerald");
+
+    expect(shell).not.toHaveClass("dark-mode");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Chuyển giao diện tối/i })
+    );
+    expect(shell).toHaveClass("dark-mode");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Chuyển giao diện sáng/i })
+    );
+    expect(shell).not.toHaveClass("dark-mode");
   });
 
   test("renders guide page with table of contents and 4 platform sample switcher", () => {

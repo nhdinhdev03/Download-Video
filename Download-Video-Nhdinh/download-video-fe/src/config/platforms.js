@@ -6,6 +6,9 @@ export const PLATFORMS_LIST = [
     name: "TikTok",
     route: "/download/tiktok",
     Icon: FaTiktok,
+    channelCode: "CH-01",
+    specTag: "4K · 120FPS · MP4/MP3",
+    accentHex: "#141311",
     badge: "Sẵn sàng",
     title: "Tải video TikTok",
     subtitle:
@@ -34,6 +37,9 @@ export const PLATFORMS_LIST = [
     name: "Facebook",
     route: "/download/facebook",
     Icon: FaFacebook,
+    channelCode: "CH-02",
+    specTag: "H.264 · HD · REELS",
+    accentHex: "#1858d6",
     badge: "Sẵn sàng",
     title: "Tải video Facebook",
     subtitle:
@@ -62,6 +68,9 @@ export const PLATFORMS_LIST = [
     name: "Instagram",
     route: "/download/instagram",
     Icon: FaInstagram,
+    channelCode: "CH-03",
+    specTag: "REELS · 60FPS · MP3",
+    accentHex: "#c8234b",
     badge: "Sẵn sàng",
     title: "Tải video Instagram",
     subtitle:
@@ -89,6 +98,9 @@ export const PLATFORMS_LIST = [
     name: "CapCut",
     route: "/download/capcut",
     Icon: FaCut,
+    channelCode: "CH-04",
+    specTag: "DELOGO · H.264 · HD",
+    accentHex: "#0d8a5f",
     badge: "Không logo",
     title: "Tải video CapCut không logo",
     subtitle:

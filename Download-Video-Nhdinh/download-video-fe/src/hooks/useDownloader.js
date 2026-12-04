@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
+import { useI18n } from "../i18n/I18nContext";
 import { API_BASE, API_ORIGIN } from "../utils/api";
 import {
   detectPlatform,
@@ -8,28 +9,9 @@ import {
   PLATFORM_LABELS,
 } from "../utils/validateUrl";
 
-const STAGE_LABELS = {
-  queued: "Đang xếp hàng xử lý…",
-  fetching: "Đang kết nối tới nền tảng…",
-  downloading: "Đang tải video từ máy chủ…",
-  cleaning: "Đang nhận diện & xóa logo CapCut…",
-  processing: "Đang ghép hình & âm thanh (MP4)…",
-  transcoding: "Đang chuyển mã H.264 tương thích mọi thiết bị…",
-};
-
-function friendlyFetchError(err, fallback) {
-  const msg = err?.message || "";
-  if (
-    !msg ||
-    /failed to fetch|networkerror|load failed|fetch failed/i.test(msg)
-  ) {
-    return "Không kết nối được tới máy chủ. Hãy kiểm tra backend đang chạy và thử lại.";
-  }
-  return msg || fallback;
-}
-
 export function useDownloader(platform) {
   const { search } = useLocation();
+  const { t } = useI18n();
   const platformName = PLATFORM_LABELS[platform] || platform;
 
   const [url, setUrl] = useState("");
@@ -51,8 +33,21 @@ export function useDownloader(platform) {
   const streamRef = useRef(null);
   const inputRef = useRef(null);
   const copyTimerRef = useRef(null);
+  const tRef = useRef(t);
+  tRef.current = t;
 
   const busy = phase !== "idle";
+
+  const friendlyFetchError = useCallback((err, fallback) => {
+    const msg = err?.message || "";
+    if (
+      !msg ||
+      /failed to fetch|networkerror|load failed|fetch failed/i.test(msg)
+    ) {
+      return tRef.current("downloader.errors.network");
+    }
+    return msg || fallback;
+  }, []);
 
   const cancelActive = useCallback(() => {
     requestRef.current?.abort();
@@ -98,7 +93,7 @@ export function useDownloader(platform) {
     setProgress(null);
     setSpeed("");
     setEta("");
-    setNotice("Đã hủy lượt tải.");
+    setNotice(tRef.current("downloader.notices.cancelled"));
   }, [cancelActive]);
 
   const validateForPlatform = useCallback(
@@ -106,7 +101,11 @@ export function useDownloader(platform) {
       const cleaned = extractUrl(rawValue);
       if (!cleaned) {
         setWrongPlatform(null);
-        setError(`Hãy nhập đúng liên kết video từ ${platformName}.`);
+        setError(
+          tRef.current("downloader.errors.invalidUrl", {
+            platform: platformName,
+          })
+        );
         return null;
       }
       if (!isValidPlatformUrl(platform, cleaned)) {
@@ -119,11 +118,18 @@ export function useDownloader(platform) {
             route: `/download/${detected}?url=${encodeURIComponent(cleaned)}`,
           });
           setError(
-            `Đây là liên kết ${detectedName}, không phải ${platformName}.`
+            tRef.current("downloader.errors.wrongPlatform", {
+              detected: detectedName,
+              expected: platformName,
+            })
           );
         } else {
           setWrongPlatform(null);
-          setError(`Hãy nhập đúng liên kết video từ ${platformName}.`);
+          setError(
+            tRef.current("downloader.errors.invalidUrl", {
+              platform: platformName,
+            })
+          );
         }
         return null;
       }
@@ -156,7 +162,9 @@ export function useDownloader(platform) {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          throw new Error(data.error || "Không lấy được thông tin video.");
+          throw new Error(
+            data.error || tRef.current("downloader.errors.previewFallback")
+          );
         }
         if (!controller.signal.aborted) {
           const thumbProxy = data.thumbnail
@@ -180,7 +188,12 @@ export function useDownloader(platform) {
         }
       } catch (err) {
         if (!controller.signal.aborted) {
-          setError(friendlyFetchError(err, "Không lấy được bản xem trước."));
+          setError(
+            friendlyFetchError(
+              err,
+              tRef.current("downloader.errors.previewDefault")
+            )
+          );
         }
       } finally {
         if (requestRef.current === controller) {
@@ -189,7 +202,7 @@ export function useDownloader(platform) {
         }
       }
     },
-    [platform, platformName, reset, validateForPlatform]
+    [platform, platformName, reset, validateForPlatform, friendlyFetchError]
   );
 
   const download = useCallback(
@@ -210,7 +223,7 @@ export function useDownloader(platform) {
       setSpeed("");
       setEta("");
       setStage("queued");
-      setStageLabel(STAGE_LABELS.queued);
+      setStageLabel(tRef.current("downloader.stages.queued"));
       setPhase("download");
 
       let source;
@@ -242,8 +255,15 @@ export function useDownloader(platform) {
           }
 
           if (msg.type === "stage") {
-            setStage(msg.stage || "");
-            setStageLabel(STAGE_LABELS[msg.stage] || "Đang xử lý video…");
+            const st = msg.stage || "";
+            setStage(st);
+            const stageKey = `downloader.stages.${st}`;
+            const localized = tRef.current(stageKey);
+            setStageLabel(
+              localized !== stageKey
+                ? localized
+                : tRef.current("downloader.stages.fallback")
+            );
           } else if (msg.type === "progress") {
             if (
               typeof msg.percent === "number" &&
@@ -256,7 +276,7 @@ export function useDownloader(platform) {
           } else if (msg.type === "done") {
             setProgress(100);
             setStage("done");
-            setStageLabel("Hoàn tất!");
+            setStageLabel(tRef.current("downloader.stages.done"));
             closeStream();
             const href = msg.downloadUrl?.startsWith("http")
               ? msg.downloadUrl
@@ -272,13 +292,13 @@ export function useDownloader(platform) {
             anchor.click();
             anchor.remove();
 
-            setNotice(
-              "Video đã sẵn sàng! Nếu trình duyệt chưa tự tải xuống, hãy bấm Lưu tệp về máy."
-            );
+            setNotice(tRef.current("downloader.notices.ready"));
           } else if (msg.type === "error") {
             closeStream();
             setStage("");
-            setError(msg.message || "Máy chủ chưa xử lý được video này.");
+            setError(
+              msg.message || tRef.current("downloader.errors.serverFallback")
+            );
           }
         };
 
@@ -286,14 +306,12 @@ export function useDownloader(platform) {
           if (streamRef.current !== source || finished) return;
           closeStream();
           setStage("");
-          setError(
-            "Mất kết nối với máy chủ. Hãy kiểm tra backend đang chạy và thử lại."
-          );
+          setError(tRef.current("downloader.errors.streamLost"));
         };
       } catch {
         closeStream();
         setStage("");
-        setError("Không mở được kết nối tải video.");
+        setError(tRef.current("downloader.errors.streamOpenFailed"));
       }
     },
     [platform, quality, url, validateForPlatform]
@@ -316,10 +334,10 @@ export function useDownloader(platform) {
       if (text) {
         reset(extractUrl(text) || text);
       } else {
-        setError("Bộ nhớ tạm đang trống.");
+        setError(tRef.current("downloader.errors.clipboardEmpty"));
       }
     } catch {
-      setError("Hãy dán trực tiếp liên kết vào ô nhập.");
+      setError(tRef.current("downloader.errors.clipboardDenied"));
     }
     inputRef.current?.focus();
   }, [reset]);
@@ -331,7 +349,7 @@ export function useDownloader(platform) {
       await navigator.clipboard.writeText(toCopy);
       setError("");
       setCopied(true);
-      setNotice("Đã sao chép liên kết video.");
+      setNotice(tRef.current("downloader.notices.copied"));
       if (copyTimerRef.current) {
         clearTimeout(copyTimerRef.current);
       }
@@ -340,7 +358,7 @@ export function useDownloader(platform) {
         copyTimerRef.current = null;
       }, 1800);
     } catch {
-      setError("Trình duyệt chưa cho phép sao chép.");
+      setError(tRef.current("downloader.errors.copyDenied"));
     }
   }, [preview, url]);
 

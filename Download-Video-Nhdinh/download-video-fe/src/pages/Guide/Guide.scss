@@ -1,33 +1,101 @@
 .ts-guide-page {
-  padding-top: clamp(96px, 11vw, 124px);
+  padding-top: clamp(28px, 4vw, 48px);
   padding-bottom: 16px;
 }
 
 .ts-guide-head {
-  margin-bottom: clamp(28px, 4vw, 44px);
+  margin-bottom: clamp(24px, 3.5vw, 38px);
 
   h1 {
     margin: 0;
-    font-size: clamp(32px, 5vw, 52px);
-    font-weight: 700;
-    letter-spacing: -0.04em;
+    font-family: var(--ts-display);
+    font-size: clamp(30px, 4.4vw, 48px);
+    font-weight: 800;
+    letter-spacing: -0.036em;
     line-height: 1.06;
     color: var(--ts-text);
-    text-wrap: balance;
   }
 }
 
 .ts-guide-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 230px;
-  gap: clamp(24px, 4vw, 48px);
+  grid-template-columns: 244px minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 34px);
   align-items: start;
 
   @media (max-width: 900px) {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr;
   }
 }
 
+// Sticky Left TOC Rail
+.ts-guide-toc {
+  @media (min-width: 901px) {
+    position: sticky;
+    top: 84px;
+  }
+}
+
+.ts-toc-sticky {
+  padding: 18px;
+}
+
+.ts-toc-title {
+  margin: 0 0 12px;
+  font-family: var(--ts-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ts-text-3);
+}
+
+.ts-toc-sticky ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  a {
+    display: block;
+    padding: 8px 10px 8px 12px;
+    border-radius: 8px;
+    border-left: 2px solid transparent;
+    color: var(--ts-text-2);
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: background-color 0.14s var(--ts-ease),
+      color 0.14s var(--ts-ease),
+      border-color 0.14s var(--ts-ease);
+
+    &:hover {
+      color: var(--ts-text);
+      background: var(--ts-sunk);
+    }
+
+    &.is-active {
+      color: var(--ts-text);
+      font-weight: 600;
+      background: var(--ts-accent-soft);
+      border-left-color: var(--ts-accent);
+    }
+  }
+}
+
+.ts-toc-cta {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ts-hair);
+
+  .ts-btn {
+    width: 100%;
+  }
+}
+
+// Main Editorial Content
 .ts-guide-content {
   min-width: 0;
   display: flex;
@@ -36,25 +104,19 @@
 }
 
 .ts-guide-card {
-  min-width: 0;
-  padding: clamp(20px, 3.4vw, 32px);
-  scroll-margin-top: 92px;
+  padding: clamp(20px, 3vw, 28px);
+  scroll-margin-top: 86px;
 
   p {
     margin: 12px 0 0;
-    font-size: 15.5px;
+    font-size: 15px;
     line-height: 1.65;
     color: var(--ts-text-2);
 
     a {
       color: var(--ts-label);
       font-weight: 600;
-      text-decoration: underline;
       text-underline-offset: 3px;
-    }
-
-    strong {
-      color: var(--ts-text);
     }
   }
 }
@@ -66,7 +128,8 @@
 
   h2 {
     margin: 0;
-    font-size: clamp(20px, 2.4vw, 24px);
+    font-family: var(--ts-display);
+    font-size: clamp(20px, 2.2vw, 24px);
     font-weight: 700;
     letter-spacing: -0.025em;
     color: var(--ts-text);
@@ -76,103 +139,45 @@
 .ts-step-num {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
-  background: var(--ts-accent-soft);
-  color: var(--ts-label);
+  border-radius: 9px;
+  background: var(--ts-sunk);
+  border: 1px solid var(--ts-border-strong);
+  box-shadow: inset 0 1px 0 var(--ts-bevel-top);
   font-family: var(--ts-mono);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
+  color: var(--ts-accent);
   display: grid;
   place-items: center;
   flex-shrink: 0;
-}
 
-.ts-step-1 {
-  background: #e0e7ff;
-  color: #4f46e5;
-}
-
-.ts-step-2 {
-  background: #fce7f3;
-  color: #db2777;
-}
-
-.ts-step-3 {
-  background: #d1fae5;
-  color: #059669;
-}
-
-.ts-step-4 {
-  background: #e0f2fe;
-  color: #0284c7;
-}
-
-.ts-step-warn {
-  background: #fef3c7;
-  color: #d97706;
-}
-
-.ts-shell.dark-mode {
-  .ts-step-1 {
-    background: rgba(99, 102, 241, 0.24);
-    color: #a5b4fc;
-  }
-  .ts-step-2 {
-    background: rgba(236, 72, 153, 0.24);
-    color: #f9a8d4;
-  }
-  .ts-step-3 {
-    background: rgba(16, 185, 129, 0.24);
-    color: #6ee7b7;
-  }
-  .ts-step-4 {
-    background: rgba(14, 165, 233, 0.24);
-    color: #7dd3fc;
-  }
-  .ts-step-warn {
-    background: rgba(245, 158, 11, 0.24);
-    color: #fcd34d;
+  &.ts-step-warn {
+    background: var(--ts-warn-bg);
+    border-color: transparent;
+    color: var(--ts-warn);
   }
 }
 
-// Sample Platform Switcher Tabs
 .ts-sample-tabs {
   margin-top: 16px;
-  flex-wrap: wrap;
-
-  .ts-tab {
-    height: 32px;
-    padding: 0 12px;
-    font-size: 13px;
-  }
 }
 
-.ts-copy-hint {
-  margin-top: 8px !important;
-  font-size: 13px !important;
-  color: var(--ts-error) !important;
-}
-
-// Deep Copyable Link Pill (Adapts to active palette)
+// Recessed Adaptive Code Screen
 .ts-code-copy {
-  margin-top: 10px;
-  min-height: 50px;
-  padding: 6px 6px 6px 14px;
-  border-radius: 12px;
-  background: var(--ts-deep);
-  color: #ffffff;
+  margin-top: 12px;
+  padding: 10px 10px 10px 14px;
+  border-radius: var(--ts-r-inner);
+  background: var(--ts-viewport-bg);
+  border: 1px solid var(--ts-viewport-border);
+  box-shadow: var(--ts-well-shadow);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  max-width: 100%;
-  overflow: hidden;
+  gap: 12px;
 
   code {
-    flex: 1;
-    min-width: 0;
     font-size: 13px;
-    color: rgba(255, 255, 255, 0.9);
+    color: var(--ts-viewport-ink);
     overflow-x: auto;
     white-space: nowrap;
     scrollbar-width: none;
@@ -181,50 +186,67 @@
       display: none;
     }
   }
-}
 
-.ts-code-copy-btn {
-  height: 36px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff6ef;
-  font-family: var(--ts-sans);
-  font-size: 13px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background-color 0.14s var(--ts-ease);
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.22);
+  @media (max-width: 520px) {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 
-// Step 2 Mini Demo Box
+.ts-code-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--ts-hair);
+  background: var(--ts-surface);
+  color: var(--ts-text);
+  font-family: var(--ts-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 0 var(--ts-bevel-top);
+  transition: background-color 0.14s var(--ts-ease),
+    border-color 0.14s var(--ts-ease);
+
+  &:hover {
+    background: var(--ts-surface-hover);
+    border-color: var(--ts-border-strong);
+  }
+}
+
+.ts-copy-hint {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--ts-error);
+}
+
+// Step 2 Mini Workbench Strip
 .ts-demo-box {
-  margin-top: 18px;
-  padding: 14px;
-  border-radius: 14px;
+  margin-top: 16px;
+  padding: 12px;
+  border-radius: var(--ts-r-inner);
   background: var(--ts-sunk);
   border: 1px solid var(--ts-hair);
+  box-shadow: var(--ts-well-shadow);
 }
 
 .ts-demo-input {
+  padding: 8px 8px 8px 14px;
+  border-radius: 10px;
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-hair);
+  box-shadow: var(--ts-depth-1);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 6px 6px 6px 14px;
-  border-radius: 10px;
-  background: var(--ts-surface);
-  box-shadow: var(--ts-ring);
   font-family: var(--ts-mono);
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--ts-text-2);
 
   span:first-child {
@@ -235,10 +257,10 @@
 }
 
 .ts-demo-btn {
-  padding: 7px 12px;
+  padding: 6px 12px;
   border-radius: 8px;
-  background: var(--ts-accent-gradient);
-  color: #ffffff;
+  background: var(--ts-ink);
+  color: var(--ts-bg);
   font-family: var(--ts-sans);
   font-size: 12.5px;
   font-weight: 600;
@@ -247,166 +269,106 @@
 
 // Step 3 Quality Demo
 .ts-quality-demo {
-  margin-top: 18px;
-
-  @media (max-width: 480px) {
-    .ts-tabs {
-      flex-wrap: wrap;
-    }
-  }
+  margin-top: 16px;
 }
 
 .ts-quality-note {
-  margin: 10px 0 0 !important;
-  font-size: 14px !important;
-  color: var(--ts-text-2);
-}
-
-// Supported Platforms List
-.ts-guide-platforms {
-  margin-top: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.ts-guide-plat-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  border-radius: 16px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
   background: var(--ts-sunk);
   border: 1px solid var(--ts-hair);
-  color: inherit;
-  text-decoration: none;
-  transition: background-color 0.14s var(--ts-ease),
-    border-color 0.14s var(--ts-ease),
-    transform 0.14s var(--ts-ease);
+  font-size: 14px;
+  color: var(--ts-text);
+}
 
-  &:hover {
-    background: var(--ts-surface-hover);
-    border-color: var(--ts-border-strong);
-    transform: translateY(-1px);
+// Step 4 2x2 Spatial Platform Cards
+.ts-guide-platforms {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 
-    .ts-guide-plat-arrow {
-      transform: translateX(3px);
-    }
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
   }
 }
 
+.ts-guide-plat-item {
+  padding: 18px;
+  text-decoration: none;
+  color: var(--ts-text);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  &:hover .ts-guide-plat-arrow {
+    color: var(--ts-accent);
+    gap: 9px;
+  }
+}
+
+.ts-guide-plat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ts-guide-plat-code {
+  font-family: var(--ts-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ts-text-3);
+}
+
 .ts-guide-plat-text {
-  min-width: 0;
   flex: 1;
 
   strong {
     display: block;
-    font-size: 16px;
+    font-family: var(--ts-display);
+    font-size: 18px;
+    font-weight: 700;
     color: var(--ts-text);
   }
 
   code {
-    display: inline-block;
-    margin-top: 3px;
-    font-size: 12px;
-    color: var(--ts-label);
+    display: block;
+    margin-top: 4px;
+    font-size: 11.5px;
+    color: var(--ts-text-3);
   }
 
   p {
-    margin: 4px 0 0;
+    margin: 8px 0 0;
     font-size: 13.5px;
-    line-height: 1.45;
+    line-height: 1.55;
+    color: var(--ts-text-2);
   }
 }
 
 .ts-guide-plat-arrow {
-  color: var(--ts-text-3);
-  flex-shrink: 0;
-  transition: transform 0.14s var(--ts-ease);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ts-text);
+  transition: color 0.15s var(--ts-ease), gap 0.18s var(--ts-ease);
 }
 
-// Notes list
-.ts-guide-note ul {
-  margin: 14px 0 0;
-  padding-left: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--ts-text-2);
-}
-
-// Sticky Right TOC
-.ts-guide-toc {
-  min-width: 0;
-  align-self: stretch;
-
-  @media (max-width: 900px) {
-    order: -1;
-    align-self: auto;
-  }
-}
-
-.ts-toc-sticky {
-  position: sticky;
-  top: 88px;
-  padding: 18px;
-  border-radius: 18px;
-  background: var(--ts-surface);
-  box-shadow: var(--ts-shadow-card);
+// Note Card
+.ts-guide-note {
+  border-color: var(--ts-border-strong);
 
   ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+    margin: 14px 0 0;
+    padding-left: 20px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
-
-    a {
-      display: block;
-      padding: 7px 10px;
-      border-radius: 9px;
-      font-size: 13.5px;
-      font-weight: 500;
-      color: var(--ts-text-2);
-      text-decoration: none;
-      transition: background-color 0.14s var(--ts-ease),
-        color 0.14s var(--ts-ease);
-
-      &:hover {
-        background: var(--ts-sunk);
-        color: var(--ts-text);
-      }
-
-      &.is-active {
-        background: var(--ts-accent-soft);
-        color: var(--ts-label);
-        font-weight: 600;
-      }
-    }
-  }
-}
-
-.ts-toc-title {
-  margin: 0 0 10px;
-  padding-inline: 10px;
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--ts-text-3);
-}
-
-.ts-toc-cta {
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid var(--ts-hair);
-
-  .ts-btn {
-    width: 100%;
-    height: 40px;
-    font-size: 13.5px;
+    gap: 9px;
+    font-size: 14.5px;
+    line-height: 1.62;
+    color: var(--ts-text-2);
   }
 }

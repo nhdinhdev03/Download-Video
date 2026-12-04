@@ -4,75 +4,71 @@ import {
   FaBars,
   FaCheck,
   FaDownload,
+  FaGlobe,
   FaMoon,
   FaSun,
   FaTimes,
 } from "react-icons/fa";
 import { Link, NavLink, useLocation } from "react-router-dom";
+import { useI18n } from "../i18n/I18nContext";
 import "./MainLayout.scss";
-
-const navItems = [
-  ["Trang chủ", "/"],
-  ["TikTok", "/download/tiktok"],
-  ["Facebook", "/download/facebook"],
-  ["Instagram", "/download/instagram"],
-  ["CapCut", "/download/capcut"],
-  ["Hướng dẫn", "/guide"],
-];
 
 export const PALETTES = [
   {
-    id: "aurora",
-    name: "Aurora",
-    swatch: "linear-gradient(135deg, #6366f1 0%, #3b82f6 50%, #06b6d4 100%)",
-    themeColor: "#070a19",
-  },
-  {
-    id: "ember",
-    name: "Hoàng hôn",
-    swatch: "linear-gradient(135deg, #ff5b14 0%, #ff7a2e 55%, #f59e0b 100%)",
-    themeColor: "#140a05",
+    id: "vermilion",
+    swatch: "#e04819",
+    themeColor: "#f8f7f4",
+    darkThemeColor: "#0d0e0d",
   },
   {
     id: "emerald",
-    name: "Ngọc lục bảo",
-    swatch: "linear-gradient(135deg, #059669 0%, #10b981 55%, #06b6d4 100%)",
-    themeColor: "#041511",
+    swatch: "#0d8a5f",
+    themeColor: "#f8f7f4",
+    darkThemeColor: "#0d0e0d",
   },
   {
-    id: "berry",
-    name: "Hoa anh đào",
-    swatch: "linear-gradient(135deg, #e11d48 0%, #f43f5e 55%, #f97316 100%)",
-    themeColor: "#170711",
+    id: "amber",
+    swatch: "#c97a10",
+    themeColor: "#f8f7f4",
+    darkThemeColor: "#0d0e0d",
   },
   {
     id: "cobalt",
-    name: "Đại dương",
-    swatch: "linear-gradient(135deg, #2563eb 0%, #0ea5e9 55%, #38bdf8 100%)",
-    themeColor: "#050c1f",
+    swatch: "#1d5bd6",
+    themeColor: "#f8f7f4",
+    darkThemeColor: "#0d0e0d",
+  },
+  {
+    id: "crimson",
+    swatch: "#c8234b",
+    themeColor: "#f8f7f4",
+    darkThemeColor: "#0d0e0d",
   },
 ];
 
-const ROUTE_TITLES = {
-  "/": "Nhdinh Downloader — Tải video TikTok, Facebook, Instagram, CapCut",
-  "/download/tiktok": "Tải video TikTok — Nhdinh Downloader",
-  "/download/facebook": "Tải video Facebook — Nhdinh Downloader",
-  "/download/instagram": "Tải video Instagram — Nhdinh Downloader",
-  "/download/capcut": "Tải video CapCut không logo — Nhdinh Downloader",
-  "/guide": "Hướng dẫn sử dụng — Nhdinh Downloader",
+const ROUTE_TITLE_KEYS = {
+  "/": "meta.routeTitles.home",
+  "/download/tiktok": "meta.routeTitles.tiktok",
+  "/download/facebook": "meta.routeTitles.facebook",
+  "/download/instagram": "meta.routeTitles.instagram",
+  "/download/capcut": "meta.routeTitles.capcut",
+  "/guide": "meta.routeTitles.guide",
 };
 
 const VALID_PALETTE_IDS = new Set(PALETTES.map((p) => p.id));
+const THEME_STORAGE_KEY = "theme:mode:v2";
 
 export default function MainLayout({ children }) {
   const location = useLocation();
-  const isHeroRoute = location.pathname === "/";
+  const { lang, setLang, language, languages, t } = useI18n();
   const paletteRef = useRef(null);
+  const langRef = useRef(null);
 
   const [dark, setDark] = useState(() => {
     try {
-      const saved = localStorage.getItem("theme:darkMode");
-      if (saved !== null) return saved === "true";
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === "dark") return true;
+      if (saved === "light") return false;
     } catch {
       /* Storage can be disabled. */
     }
@@ -86,67 +82,76 @@ export default function MainLayout({ children }) {
     } catch {
       /* Storage can be disabled. */
     }
-    return "aurora";
+    return "vermilion";
   });
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [pastHero, setPastHero] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  const navItems = [
+    [t("nav.home"), "/"],
+    ["TikTok", "/download/tiktok"],
+    ["Facebook", "/download/facebook"],
+    ["Instagram", "/download/instagram"],
+    ["CapCut", "/download/capcut"],
+    [t("nav.guide"), "/guide"],
+  ];
 
   const activePalette =
     PALETTES.find((p) => p.id === palette) || PALETTES[0];
+  const activePaletteName = t(`palettes.${activePalette.id}`);
 
-  // Sync dark mode class & localStorage
   useEffect(() => {
     document.body.classList.toggle("dark-mode", dark);
     try {
-      localStorage.setItem("theme:darkMode", JSON.stringify(dark));
+      localStorage.setItem(THEME_STORAGE_KEY, dark ? "dark" : "light");
     } catch {
       /* Optional preference. */
     }
   }, [dark]);
 
-  // Sync palette attribute, localStorage & theme-color meta
   useEffect(() => {
     document.documentElement.dataset.palette = palette;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta && activePalette) {
-      meta.setAttribute("content", activePalette.themeColor);
+      meta.setAttribute(
+        "content",
+        dark ? activePalette.darkThemeColor : activePalette.themeColor
+      );
     }
     try {
       localStorage.setItem("theme:palette", palette);
     } catch {
       /* Optional preference. */
     }
-  }, [palette, activePalette]);
+  }, [palette, activePalette, dark]);
 
-  // Scroll to top, update page title & close menus on route change
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
     setMenuOpen(false);
     setPaletteOpen(false);
-    document.title =
-      ROUTE_TITLES[location.pathname] ||
-      "Không tìm thấy trang — Nhdinh Downloader";
+    setLangOpen(false);
   }, [location.pathname]);
 
-  // Adaptive navbar surface when scrolling past hero on homepage
   useEffect(() => {
-    if (!isHeroRoute) {
-      setPastHero(true);
-      return;
-    }
+    const titleKey =
+      ROUTE_TITLE_KEYS[location.pathname] || "meta.routeTitles.notFound";
+    document.title = t(titleKey);
+  }, [location.pathname, lang, t]);
+
+  useEffect(() => {
     const handleScroll = () => {
-      setPastHero(window.scrollY > 520);
+      setScrolled(window.scrollY > 12);
     };
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [isHeroRoute]);
+  }, []);
 
-  // Auto-close mobile drawer on resize, Escape key, or outside click for palette popover
   useEffect(() => {
-    const mq = window.matchMedia?.("(min-width: 821px)");
+    const mq = window.matchMedia?.("(min-width: 901px)");
     const handleMedia = (e) => {
       if (e.matches) setMenuOpen(false);
     };
@@ -154,11 +159,15 @@ export default function MainLayout({ children }) {
       if (e.key === "Escape") {
         setMenuOpen(false);
         setPaletteOpen(false);
+        setLangOpen(false);
       }
     };
     const handlePointerDown = (e) => {
       if (paletteRef.current && !paletteRef.current.contains(e.target)) {
         setPaletteOpen(false);
+      }
+      if (langRef.current && !langRef.current.contains(e.target)) {
+        setLangOpen(false);
       }
     };
     mq?.addEventListener?.("change", handleMedia);
@@ -171,33 +180,34 @@ export default function MainLayout({ children }) {
     };
   }, []);
 
-  const navOnLight = !dark && (!isHeroRoute || pastHero);
-
   return (
     <div
       className={"ts-shell" + (dark ? " dark-mode" : "")}
       data-palette={palette}
     >
       <a className="ts-skip" href="#vd-content">
-        Đến nội dung chính
+        {t("nav.skipToContent")}
       </a>
 
-      <header className="ts-nav-host">
-        <div
-          className={
-            "ts-nav" +
-            (navOnLight ? " on-light" : "") +
-            (menuOpen ? " is-open" : "")
-          }
-        >
+      <header
+        className={
+          "ts-header" +
+          (scrolled ? " is-scrolled" : "") +
+          (menuOpen ? " is-open" : "")
+        }
+      >
+        <div className="ts-wrap ts-header-inner">
           <Link className="ts-brand" to="/" aria-label="Nhdinh Downloader">
             <span className="ts-brand-mark" aria-hidden="true">
               <FaDownload />
             </span>
-            <span className="ts-brand-name">Nhdinh</span>
+            <span className="ts-brand-text">
+              <span className="ts-brand-name">Nhdinh</span>
+              <span className="ts-brand-tag">STUDIO</span>
+            </span>
           </Link>
 
-          <nav className="ts-nav-links" aria-label="Điều hướng chính">
+          <nav className="ts-nav-links" aria-label={t("nav.mainNav")}>
             {navItems.map(([label, path]) => (
               <NavLink end={path === "/"} key={path} to={path}>
                 {label}
@@ -206,16 +216,79 @@ export default function MainLayout({ children }) {
           </nav>
 
           <div className="ts-nav-right">
-            {/* Live Color Palette Switcher */}
+            {/* Multi-Language Switcher */}
+            <div className="ts-lang-anchor" ref={langRef}>
+              <button
+                type="button"
+                className="ts-lang-btn"
+                onClick={() => {
+                  setLangOpen((prev) => !prev);
+                  setPaletteOpen(false);
+                }}
+                aria-label={t("nav.changeLanguage")}
+                aria-haspopup="menu"
+                aria-expanded={langOpen}
+                title={`${t("nav.languageHeading")}: ${language.nativeName}`}
+              >
+                <FaGlobe size={13} aria-hidden="true" />
+                <span>{language.short}</span>
+              </button>
+
+              {langOpen && (
+                <div
+                  className="ts-lang-popover"
+                  role="menu"
+                  aria-label={t("nav.languageHeading")}
+                >
+                  <p className="ts-palette-heading">{t("nav.languageHeading")}</p>
+                  {languages.map((item) => {
+                    const active = item.code === lang;
+                    return (
+                      <button
+                        key={item.code}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={active}
+                        className={
+                          "ts-palette-option ts-lang-option" +
+                          (active ? " is-active" : "")
+                        }
+                        onClick={() => {
+                          setLang(item.code);
+                          setLangOpen(false);
+                        }}
+                      >
+                        <span className="ts-lang-code">{item.short}</span>
+                        <span className="ts-palette-name">
+                          {item.nativeName}
+                        </span>
+                        {active && (
+                          <FaCheck
+                            size={11}
+                            className="ts-palette-check"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Signal Accent Palette Switcher */}
             <div className="ts-palette-anchor" ref={paletteRef}>
               <button
                 type="button"
                 className="ts-icon-btn ts-palette-btn"
-                onClick={() => setPaletteOpen((prev) => !prev)}
-                aria-label="Đổi bảng màu"
+                onClick={() => {
+                  setPaletteOpen((prev) => !prev);
+                  setLangOpen(false);
+                }}
+                aria-label={t("nav.changePalette")}
                 aria-haspopup="menu"
                 aria-expanded={paletteOpen}
-                title={`Bảng màu: ${activePalette.name}`}
+                title={`${t("nav.paletteHeading")}: ${activePaletteName}`}
               >
                 <span
                   className="ts-palette-orb"
@@ -226,15 +299,16 @@ export default function MainLayout({ children }) {
 
               {paletteOpen && (
                 <div
-                  className={
-                    "ts-palette-popover" + (navOnLight ? " on-light" : "")
-                  }
+                  className="ts-palette-popover"
                   role="menu"
-                  aria-label="Chọn bảng màu giao diện"
+                  aria-label={t("nav.paletteHeading")}
                 >
-                  <p className="ts-palette-heading">Bảng màu</p>
+                  <p className="ts-palette-heading">
+                    {t("nav.paletteHeading")}
+                  </p>
                   {PALETTES.map((item) => {
                     const active = item.id === palette;
+                    const name = t(`palettes.${item.id}`);
                     return (
                       <button
                         key={item.id}
@@ -254,7 +328,7 @@ export default function MainLayout({ children }) {
                           style={{ background: item.swatch }}
                           aria-hidden="true"
                         />
-                        <span className="ts-palette-name">{item.name}</span>
+                        <span className="ts-palette-name">{name}</span>
                         {active && (
                           <FaCheck
                             size={11}
@@ -273,21 +347,26 @@ export default function MainLayout({ children }) {
               type="button"
               className="ts-icon-btn"
               onClick={() => setDark((prev) => !prev)}
-              aria-label={dark ? "Chuyển giao diện sáng" : "Chuyển giao diện tối"}
-              title={dark ? "Giao diện sáng" : "Giao diện tối"}
+              aria-label={
+                dark ? t("nav.switchToLight") : t("nav.switchToDark")
+              }
+              title={dark ? t("nav.lightModeTitle") : t("nav.darkModeTitle")}
             >
               {dark ? <FaSun /> : <FaMoon />}
             </button>
 
-            <Link className="ts-nav-cta" to="/download/tiktok">
-              <span>Tải ngay</span>
+            <Link
+              className="ts-btn ts-btn-accent ts-nav-cta"
+              to="/download/tiktok"
+            >
+              <span>{t("nav.downloadNow")}</span>
               <FaArrowRight size={11} aria-hidden="true" />
             </Link>
 
             <button
               type="button"
               className="ts-menu-btn"
-              aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
+              aria-label={menuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
               aria-expanded={menuOpen}
               aria-controls="ts-mobile-drawer"
               onClick={() => setMenuOpen((prev) => !prev)}
@@ -306,11 +385,11 @@ export default function MainLayout({ children }) {
             />
             <div
               id="ts-mobile-drawer"
-              className={"ts-mobile-drawer" + (navOnLight ? " on-light" : "")}
+              className="ts-mobile-drawer"
               role="dialog"
-              aria-label="Menu di động"
+              aria-label={t("nav.mobileMenu")}
             >
-              <nav className="ts-mobile-links" aria-label="Điều hướng di động">
+              <nav className="ts-mobile-links" aria-label={t("nav.mobileNav")}>
                 {navItems.map(([label, path]) => (
                   <NavLink
                     end={path === "/"}
@@ -323,23 +402,53 @@ export default function MainLayout({ children }) {
                 ))}
               </nav>
 
-              <div className="ts-mobile-palettes">
-                <span className="ts-mobile-pal-label">Bảng màu</span>
-                <div className="ts-mobile-swatches">
-                  {PALETTES.map((item) => (
+              <div className="ts-mobile-langs">
+                <span className="ts-mobile-pal-label">
+                  {t("nav.languageHeading")}
+                </span>
+                <div className="ts-mobile-lang-grid">
+                  {languages.map((item) => (
                     <button
-                      key={item.id}
+                      key={item.code}
                       type="button"
                       className={
-                        "ts-mobile-swatch" +
-                        (item.id === palette ? " is-active" : "")
+                        "ts-mobile-lang-chip" +
+                        (item.code === lang ? " is-active" : "")
                       }
-                      style={{ background: item.swatch }}
-                      aria-label={`Chọn bảng màu ${item.name}`}
-                      aria-pressed={item.id === palette}
-                      onClick={() => setPalette(item.id)}
-                    />
+                      aria-label={t("nav.selectLanguage", {
+                        name: item.nativeName,
+                      })}
+                      aria-pressed={item.code === lang}
+                      onClick={() => setLang(item.code)}
+                    >
+                      {item.short}
+                    </button>
                   ))}
+                </div>
+              </div>
+
+              <div className="ts-mobile-palettes">
+                <span className="ts-mobile-pal-label">
+                  {t("nav.paletteHeading")}
+                </span>
+                <div className="ts-mobile-swatches">
+                  {PALETTES.map((item) => {
+                    const name = t(`palettes.${item.id}`);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={
+                          "ts-mobile-swatch" +
+                          (item.id === palette ? " is-active" : "")
+                        }
+                        style={{ background: item.swatch }}
+                        aria-label={t("nav.selectPalette", { name })}
+                        aria-pressed={item.id === palette}
+                        onClick={() => setPalette(item.id)}
+                      />
+                    );
+                  })}
                 </div>
               </div>
 
@@ -349,8 +458,8 @@ export default function MainLayout({ children }) {
                   to="/download/tiktok"
                   onClick={() => setMenuOpen(false)}
                 >
-                  <FaDownload />
-                  Bắt đầu tải video
+                  <FaDownload aria-hidden="true" />
+                  <span>{t("nav.startDownload")}</span>
                 </Link>
               </div>
             </div>
@@ -359,64 +468,70 @@ export default function MainLayout({ children }) {
       </header>
 
       <main id="vd-content" tabIndex={-1} className="ts-main">
-        {children}
+        <div key={location.pathname} className="ts-route-stage">
+          {children}
+        </div>
       </main>
 
       <footer className="ts-footer">
-        <div
-          className={"ts-footer-dusk" + (isHeroRoute ? " is-subtle" : "")}
-          aria-hidden="true"
-        />
-
+        <div className="ts-footer-rule" aria-hidden="true" />
         <div className="ts-footer-body">
           <div className="ts-wrap ts-footer-grid">
             <div className="ts-foot-cta">
-              <p className="ts-foot-eyebrow">Nhdinh Downloader</p>
-              <h2>Lưu giữ video yêu thích chỉ với một liên kết.</h2>
-              <p className="ts-foot-desc">
-                Hoạt động mượt mà trên máy tính và điện thoại. Không cần cài đặt
-                phần mềm, không quảng cáo bật lên.
-              </p>
+              <p className="ts-foot-eyebrow">{t("footer.eyebrow")}</p>
+              <h2>{t("footer.heading")}</h2>
+              <p className="ts-foot-desc">{t("footer.desc")}</p>
               <div className="ts-foot-actions">
-                <Link className="ts-foot-pill" to="/download/tiktok">
-                  Mở trình tải TikTok <FaArrowRight size={12} />
+                <Link className="ts-btn ts-btn-accent" to="/download/tiktok">
+                  <span>{t("footer.openTiktok")}</span>
+                  <FaArrowRight size={12} aria-hidden="true" />
                 </Link>
                 <Link className="ts-foot-ghost" to="/guide">
-                  Xem hướng dẫn
+                  {t("footer.viewGuide")}
                 </Link>
               </div>
             </div>
 
             <div className="ts-foot-cols">
-              <nav aria-label="Nền tảng hỗ trợ" className="ts-foot-col">
-                <h3>Nền tảng</h3>
+              <nav
+                aria-label={t("footer.platformsHeading")}
+                className="ts-foot-col"
+              >
+                <h3>{t("footer.platformsHeading")}</h3>
                 <ul>
                   <li>
-                    <Link to="/download/tiktok">TikTok</Link>
+                    <Link to="/download/tiktok">{t("footer.tiktokLink")}</Link>
                   </li>
                   <li>
-                    <Link to="/download/facebook">Facebook</Link>
+                    <Link to="/download/facebook">
+                      {t("footer.facebookLink")}
+                    </Link>
                   </li>
                   <li>
-                    <Link to="/download/instagram">Instagram</Link>
+                    <Link to="/download/instagram">
+                      {t("footer.instagramLink")}
+                    </Link>
                   </li>
                   <li>
-                    <Link to="/download/capcut">CapCut (Không logo)</Link>
+                    <Link to="/download/capcut">{t("footer.capcutLink")}</Link>
                   </li>
                 </ul>
               </nav>
 
-              <nav aria-label="Tài nguyên" className="ts-foot-col">
-                <h3>Tài nguyên</h3>
+              <nav
+                aria-label={t("footer.resourcesHeading")}
+                className="ts-foot-col"
+              >
+                <h3>{t("footer.resourcesHeading")}</h3>
                 <ul>
                   <li>
-                    <Link to="/">Trang chủ</Link>
+                    <Link to="/">{t("footer.homeLink")}</Link>
                   </li>
                   <li>
-                    <Link to="/guide">Hướng dẫn sử dụng</Link>
+                    <Link to="/guide">{t("footer.guideLink")}</Link>
                   </li>
                   <li>
-                    <Link to="/guide#luu-y">Lưu ý bản quyền</Link>
+                    <Link to="/guide#luu-y">{t("footer.copyrightLink")}</Link>
                   </li>
                 </ul>
               </nav>
@@ -425,16 +540,11 @@ export default function MainLayout({ children }) {
 
           <div className="ts-wrap ts-foot-meta">
             <span>© {new Date().getFullYear()} Nhdinh Downloader</span>
-            <span>
-              Chỉ sử dụng cho mục đích cá nhân. Không lưu trữ nội dung người dùng.
-            </span>
+            <span>{t("footer.disclaimer")}</span>
           </div>
 
           <div className="ts-wordmark-wrap" aria-hidden="true">
-            <div className="ts-fs-glow" />
-            <div className="ts-fs-word">
-              <span>Nhdinh</span>
-            </div>
+            <div className="ts-fs-word">NHDINH</div>
           </div>
         </div>
       </footer>
