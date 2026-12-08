@@ -1,5 +1,7 @@
 package video.example.com.controller;
 
+import java.io.IOException;
+import java.util.Locale;
 import java.util.Map;
 
 import org.slf4j.Logger;
@@ -16,6 +18,7 @@ import org.springframework.web.context.request.async.AsyncRequestNotUsableExcept
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import jakarta.servlet.http.HttpServletResponse;
 import video.example.com.model.ApiException;
 
 /**
@@ -53,13 +56,53 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(AsyncRequestNotUsableException.class)
     public void clientGone(AsyncRequestNotUsableException e) {
-        // The browser closed the stream; nothing to answer.
+        log.debug("Client disconnected: {}", e.getMessage());
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, String>> other(Exception e) {
+    public ResponseEntity<Map<String, String>> other(Exception e, HttpServletResponse response) {
+        if (isClientDisconnect(e)) {
+            log.debug("Client disconnected: {}", e.getMessage());
+            return null;
+        }
+        if (response != null && response.isCommitted()) {
+            log.warn("Error after response committed: {}", e.getMessage());
+            return null;
+        }
         log.error("Unhandled error", e);
         return body(HttpStatus.INTERNAL_SERVER_ERROR, "Lỗi máy chủ. Hãy thử lại sau.");
+    }
+
+    /**
+     * Returns true when the error is a normal client disconnect (browser tab closed, SSE cancelled,
+     * or download aborted) rather than a server failure.
+     */
+    public static boolean isClientDisconnect(Throwable t) {
+        Throwable cur = t;
+        int depth = 0;
+        while (cur != null && depth++ < 16) {
+            if (cur instanceof AsyncRequestNotUsableException
+                    || cur.getClass().getName().endsWith("ClientAbortException")) {
+                return true;
+            }
+            if (cur instanceof IOException) {
+                String msg = cur.getMessage();
+                if (msg != null) {
+                    String lower = msg.toLowerCase(Locale.ROOT);
+                    if (lower.contains("broken pipe")
+                            || lower.contains("connection reset")
+                            || lower.contains("aborted by the software")
+                            || lower.contains("forcibly closed")
+                            || lower.contains("connection closed")
+                            || lower.contains("stream closed")
+                            || lower.contains("socket closed")) {
+                        return true;
+                    }
+                }
+            }
+            cur = cur.getCause();
+        }
+        return false;
     }
 
     private static ResponseEntity<Map<String, String>> body(HttpStatus status, String message) {

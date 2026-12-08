@@ -111,21 +111,29 @@ public class VideoController {
         Map<String, Object> extraMeta = new LinkedHashMap<>();
 
         Runnable cancel = () -> {
-            closed.set(true);
-            DownloadJobService.Job job = jobRef.get();
-            if (job != null && !job.isFinished()) {
-                job.cancel();
+            if (closed.compareAndSet(false, true)) {
+                DownloadJobService.Job job = jobRef.get();
+                if (job != null && !job.isFinished()) {
+                    job.cancel();
+                }
             }
         };
         emitter.onCompletion(cancel);
         emitter.onTimeout(() -> {
             cancel.run();
-            emitter.complete();
+            try {
+                emitter.complete();
+            } catch (IllegalStateException ignored) {
+                // already completed
+            }
         });
         emitter.onError(e -> cancel.run());
 
         DownloadListener listener = new DownloadListener() {
             private final Object sendLock = new Object();
+            private int lastPercent = -1;
+            private String lastSpeed;
+            private String lastEta;
 
             @Override
             public void onStage(String stage) {
@@ -134,6 +142,16 @@ public class VideoController {
 
             @Override
             public void onProgress(int percent, String speed, String eta) {
+                synchronized (sendLock) {
+                    if (percent == lastPercent
+                            && java.util.Objects.equals(speed, lastSpeed)
+                            && java.util.Objects.equals(eta, lastEta)) {
+                        return;
+                    }
+                    lastPercent = percent;
+                    lastSpeed = speed;
+                    lastEta = eta;
+                }
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("type", "progress");
                 m.put("percent", percent);
@@ -183,7 +201,14 @@ public class VideoController {
                     }
                     try {
                         emitter.send(SseEmitter.event().data(data, MediaType.APPLICATION_JSON));
-                    } catch (IOException | IllegalStateException e) {
+                    } catch (Exception e) {
+                        if (ApiExceptionHandler.isClientDisconnect(e)
+                                || e instanceof IOException
+                                || e instanceof IllegalStateException) {
+                            log.debug("SSE client disconnected during stream: {}", e.getMessage());
+                        } else {
+                            log.warn("SSE send failed: {}", e.getMessage());
+                        }
                         // The browser went away: stop the work it no longer waits for.
                         cancel.run();
                     }

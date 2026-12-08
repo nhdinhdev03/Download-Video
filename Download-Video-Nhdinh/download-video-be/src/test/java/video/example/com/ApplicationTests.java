@@ -5,14 +5,17 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import video.example.com.controller.ApiExceptionHandler;
 import video.example.com.controller.VideoController;
 import video.example.com.model.ApiException;
 import video.example.com.model.Platform;
@@ -303,5 +306,18 @@ class ApplicationTests {
         assertEquals(50, YtDlpService.parseFfmpegProgressPercent("out_time_us=34250000", 68.5).orElseThrow());
         assertEquals(99, YtDlpService.parseFfmpegProgressPercent("out_time_us=70000000", 68.5).orElseThrow());
         assertTrue(YtDlpService.parseFfmpegProgressPercent("speed=4.2x", 68.5).isEmpty());
+    }
+
+    @Test
+    void identifiesClientDisconnectsWithoutHidingRealServerErrors() {
+        assertTrue(ApiExceptionHandler.isClientDisconnect(
+                new IOException("An established connection was aborted by the software in your host machine")));
+        assertTrue(ApiExceptionHandler.isClientDisconnect(new IOException("Broken pipe")));
+        assertTrue(ApiExceptionHandler.isClientDisconnect(
+                new RuntimeException(new IOException("Connection reset by peer"))));
+        assertTrue(ApiExceptionHandler.isClientDisconnect(new AsyncRequestNotUsableException("gone")));
+
+        assertFalse(ApiExceptionHandler.isClientDisconnect(new IOException("No space left on device")));
+        assertFalse(ApiExceptionHandler.isClientDisconnect(new IllegalStateException("bug")));
     }
 }
