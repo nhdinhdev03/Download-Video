@@ -4,8 +4,10 @@ import {
   FaCheck,
   FaExclamationTriangle,
   FaRegCopy,
+  FaRobot,
 } from "react-icons/fa";
 import { Link } from "react-router-dom";
+import { useAiAssistant } from "../../components/AiAssistant/AiAssistantContext";
 import SpatialSurface from "../../components/SpatialSurface/SpatialSurface";
 import { PLATFORMS_LIST } from "../../config/platforms";
 import { useClipboardCopy } from "../../hooks/useClipboardCopy";
@@ -23,6 +25,7 @@ const TOC_KEYS = [
 
 export default function Guide() {
   const { dict, t } = useI18n();
+  const { openAssistant } = useAiAssistant();
   const [samplePlatform, setSamplePlatform] = useState("tiktok");
   const [selectedQuality, setSelectedQuality] = useState("best");
   const [activeSection, setActiveSection] = useState(TOC_KEYS[0].id);
@@ -87,6 +90,19 @@ export default function Guide() {
         <p className="ts-eyebrow">{t("guide.eyebrow")}</p>
         <h1>{t("guide.title")}</h1>
         <p className="ts-lede">{t("guide.lede")}</p>
+        <div className="ts-guide-ai-bar">
+          <p className="ts-guide-ai-hint">{t("guide.askAiHint")}</p>
+          <button
+            type="button"
+            className="ts-btn ts-btn-accent ts-guide-ai-btn"
+            onClick={(e) =>
+              openAssistant({ mode: "help" }, e.currentTarget)
+            }
+          >
+            <FaRobot size={14} aria-hidden="true" />
+            <span>{t("guide.askAiBtn")}</span>
+          </button>
+        </div>
       </header>
 
       <div className="ts-guide-layout">
@@ -110,6 +126,16 @@ export default function Guide() {
               ))}
             </ul>
             <div className="ts-toc-cta">
+              <button
+                type="button"
+                className="ts-btn ts-btn-ghost ts-toc-ai-btn"
+                onClick={(e) =>
+                  openAssistant({ mode: "help" }, e.currentTarget)
+                }
+              >
+                <FaRobot size={13} aria-hidden="true" />
+                <span>{t("guide.askAiBtn")}</span>
+              </button>
               <Link to="/download/tiktok" className="ts-btn ts-btn-accent">
                 <span>{t("guide.openToolCta")}</span>
                 <FaArrowRight size={11} aria-hidden="true" />

@@ -29,6 +29,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import video.example.com.config.DownloaderProperties;
 import video.example.com.model.ApiException;
+import video.example.com.model.ErrorCode;
 import video.example.com.model.Platform;
 import video.example.com.model.Quality;
 import video.example.com.model.VideoInfo;
@@ -142,16 +143,19 @@ public class CapCutService {
             String html;
             try (InputStream in = res.body()) {
                 if (res.statusCode() != 200) {
-                    throw new ApiException(422, "Không mở được liên kết CapCut này. Hãy kiểm tra lại link mẫu.");
+                    throw new ApiException(422, ErrorCode.VIDEO_UNAVAILABLE,
+                            "Không mở được liên kết CapCut này. Hãy kiểm tra lại link mẫu.");
                 }
                 byte[] bytes = in.readNBytes(MAX_HTML_BYTES + 1);
                 if (bytes.length == 0 || bytes.length > MAX_HTML_BYTES) {
-                    throw new ApiException(422, "Không mở được liên kết CapCut này. Hãy kiểm tra lại link mẫu.");
+                    throw new ApiException(422, ErrorCode.VIDEO_UNAVAILABLE,
+                            "Không mở được liên kết CapCut này. Hãy kiểm tra lại link mẫu.");
                 }
                 html = new String(bytes, StandardCharsets.UTF_8);
             }
             if (html.isBlank()) {
-                throw new ApiException(422, "Không mở được liên kết CapCut này. Hãy kiểm tra lại link mẫu.");
+                throw new ApiException(422, ErrorCode.VIDEO_UNAVAILABLE,
+                        "Không mở được liên kết CapCut này. Hãy kiểm tra lại link mẫu.");
             }
             String finalUrl = res.uri() != null ? res.uri().toString() : url;
             String expectedId = extractTemplateId(finalUrl);
@@ -166,7 +170,8 @@ public class CapCutService {
             throw new ApiException(503, "Máy chủ đang dừng. Hãy thử lại sau.");
         } catch (Exception e) {
             log.warn("CapCut probe failed for {}: {}", UrlSafety.redactForLog(url), e.getMessage());
-            throw new ApiException(422, "Không lấy được video từ link CapCut này. Hãy dùng link mẫu CapCut công khai.");
+            throw new ApiException(422, ErrorCode.VIDEO_UNAVAILABLE,
+                    "Không lấy được video từ link CapCut này. Hãy dùng link mẫu CapCut công khai.");
         }
     }
 
@@ -191,17 +196,20 @@ public class CapCutService {
             found = findInScript(html, SSR_DATA_PATTERN, expectedId);
         }
         if (found == null) {
-            throw new ApiException(422, "Link CapCut này không chứa video mẫu công khai để tải.");
+            throw new ApiException(422, ErrorCode.NO_VIDEO_IN_POST,
+                    "Link CapCut này không chứa video mẫu công khai để tải.");
         }
 
         String videoUrl = firstText(found, "videoUrl", "video_url", "contentUrl");
         if (videoUrl == null || !videoUrl.startsWith("https://")) {
-            throw new ApiException(422, "Không tìm thấy nguồn video sạch trong mẫu CapCut này.");
+            throw new ApiException(422, ErrorCode.NO_VIDEO_IN_POST,
+                    "Không tìm thấy nguồn video sạch trong mẫu CapCut này.");
         }
         try {
             UrlSafety.validatePublicHttps(videoUrl, null);
         } catch (ApiException e) {
-            throw new ApiException(422, "Không tìm thấy nguồn video hợp lệ trong mẫu CapCut này.");
+            throw new ApiException(422, ErrorCode.INVALID_URL,
+                    "Không tìm thấy nguồn video hợp lệ trong mẫu CapCut này.");
         }
 
         String id = firstText(found, "templateId", "template_id");

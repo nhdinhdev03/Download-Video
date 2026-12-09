@@ -50,9 +50,13 @@
 }
 
 .ts-recent-clear-btn {
-  height: 36px;
+  min-height: 36px;
   padding: 0 12px;
   font-size: 13px;
+
+  @media (max-width: 768px) {
+    min-height: 44px;
+  }
 
   &:hover:not(:disabled) {
     color: var(--ts-error);
@@ -83,9 +87,13 @@
   gap: 8px;
 
   .ts-btn {
-    height: 34px;
+    min-height: 36px;
     padding: 0 12px;
     font-size: 13px;
+
+    @media (max-width: 768px) {
+      min-height: 44px;
+    }
   }
 }
 
@@ -218,18 +226,18 @@
   gap: 7px;
   flex-shrink: 0;
 
-  @media (max-width: 720px) {
+  @media (max-width: 768px) {
     width: 100%;
 
     .ts-recent-btn {
       flex: 1 1 auto;
-      min-height: 38px;
+      min-height: 44px;
     }
   }
 }
 
 .ts-recent-btn {
-  height: 36px;
+  min-height: 36px;
   padding: 0 11px;
   font-size: 13px;
 

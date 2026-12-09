@@ -43,7 +43,15 @@ final class ProgressTracker {
         if (idx == parts - 1 && clamped >= 100) {
             allPartsDone = true;
         }
-        int overall = (int) Math.floor((idx * 100.0 + clamped) / parts);
+        int overall;
+        if (parts == 2) {
+            // Video track typically accounts for ~90%+ of bytes; weighting 90/10 avoids stalling at 50%.
+            overall = idx == 0
+                    ? (int) Math.floor(clamped * 0.90)
+                    : (int) Math.floor(90.0 + clamped * 0.10);
+        } else {
+            overall = (int) Math.floor((idx * 100.0 + clamped) / parts);
+        }
         overall = Math.min(overall, 99);
         if (overall > last) {
             last = overall;

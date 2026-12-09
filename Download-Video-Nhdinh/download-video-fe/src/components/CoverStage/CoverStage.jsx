@@ -232,7 +232,6 @@ function CoverStage({
                 <Icon />
               </span>
               <strong>{specTag}</strong>
-              <span className="ts-cover-channel">{channelCode}</span>
             </div>
           </div>
         )}

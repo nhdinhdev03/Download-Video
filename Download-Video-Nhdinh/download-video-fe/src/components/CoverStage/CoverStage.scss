@@ -15,12 +15,16 @@
   contain: layout paint;
   user-select: none;
 
-  @media (max-width: 719px) {
-    height: 192px;
+  @media (max-width: 760px) {
+    height: 164px;
   }
 
-  @media (max-width: 400px) {
-    height: 180px;
+  @media (max-width: 430px) {
+    height: 148px;
+  }
+
+  @media (max-height: 500px) and (max-width: 960px) {
+    height: 120px;
   }
 
   // Brief tactile tap response on touchscreens without breaking vertical scroll
@@ -86,6 +90,10 @@
     object-fit: cover;
     display: block;
     filter: blur(18px) saturate(1.12) brightness(0.66);
+
+    @media (hover: none), (pointer: coarse) {
+      filter: blur(10px) brightness(0.68);
+    }
   }
 }
 

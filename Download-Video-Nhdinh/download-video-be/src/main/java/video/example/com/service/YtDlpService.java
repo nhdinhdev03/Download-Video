@@ -37,6 +37,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import video.example.com.config.DownloaderProperties;
 import video.example.com.model.ApiException;
+import video.example.com.model.ErrorCode;
 import video.example.com.model.Platform;
 import video.example.com.model.Quality;
 import video.example.com.model.VideoInfo;
@@ -169,13 +170,14 @@ public class YtDlpService {
             CompletableFuture<String> stdout = CompletableFuture.supplyAsync(() -> readAll(p.getInputStream()));
             if (!process.waitFor(props.probeTimeoutSeconds(), TimeUnit.SECONDS)) {
                 destroyTree(process);
-                throw new ApiException(504, "Nền tảng phản hồi quá chậm. Hãy thử lại.");
+                throw new ApiException(504, ErrorCode.TIMEOUT, "Nền tảng phản hồi quá chậm. Hãy thử lại.");
             }
             String out = stdout.get(5, TimeUnit.SECONDS);
             String err = stderr.get(5, TimeUnit.SECONDS);
             if (process.exitValue() != 0 || out.isBlank()) {
                 log.warn("Preview failed for {}: {}", UrlSafety.redactForLog(url), ErrorTranslator.lastErrorLine(err));
-                throw new ApiException(422, ErrorTranslator.translate(err));
+                ErrorTranslator.TranslatedError translated = ErrorTranslator.classify(err);
+                throw new ApiException(422, translated.code(), translated.message());
             }
             VideoInfo info = toVideoInfo(platform, mapper.readTree(out));
             pruneProbeCache();
@@ -467,7 +469,7 @@ public class YtDlpService {
             DownloadListener listener, Consumer<Process> processSink) throws IOException, InterruptedException {
         ensureAvailable();
         if (platform == Platform.YOUTUBE && !ffmpegAvailable) {
-            throw new ApiException(503,
+            throw new ApiException(503, ErrorCode.FFMPEG_MISSING,
                     "Máy chủ chưa cài FFmpeg nên chưa thể ghép luồng hình ảnh và âm thanh chất lượng cao từ YouTube. "
                             + "Hãy cài FFmpeg vào PATH hoặc cấu hình downloader.ffmpeg-location rồi thử lại.");
         }
@@ -558,15 +560,18 @@ public class YtDlpService {
                 throw new MergeContainerException(ErrorTranslator.lastErrorLine(output));
             }
             log.warn("yt-dlp exit {} for {}: {}", exit, UrlSafety.redactForLog(url), ErrorTranslator.lastErrorLine(output));
-            throw new DownloadFailedException(ErrorTranslator.translate(output));
+            ErrorTranslator.TranslatedError translated = ErrorTranslator.classify(output);
+            throw new DownloadFailedException(translated.code(), translated.message());
         }
 
         Path file = reported != null && Files.isRegularFile(reported) ? reported : findOutput(dir);
         if (file == null) {
             log.warn("yt-dlp finished without a file for {}: {}", UrlSafety.redactForLog(url), ErrorTranslator.lastErrorLine(output));
-            throw new DownloadFailedException(output.toLowerCase().contains("max-filesize")
-                    ? ErrorTranslator.translate("max-filesize")
-                    : ErrorTranslator.GENERIC);
+            if (output.toLowerCase().contains("max-filesize")) {
+                ErrorTranslator.TranslatedError translated = ErrorTranslator.classify("max-filesize");
+                throw new DownloadFailedException(translated.code(), translated.message());
+            }
+            throw new DownloadFailedException(ErrorCode.PROCESSING_FAILED, ErrorTranslator.GENERIC);
         }
 
         if (!quality.isAudio() && ffmpegAvailable) {
@@ -1117,7 +1122,7 @@ public class YtDlpService {
             detectTools();
         }
         if (ytDlpVersion == null) {
-            throw new ApiException(503,
+            throw new ApiException(503, ErrorCode.YTDLP_MISSING,
                     "Máy chủ chưa cài yt-dlp nên chưa tải được video. Hãy cài đặt yt-dlp (pip install -U yt-dlp) "
                             + "hoặc cấu hình downloader.yt-dlp-path rồi thử lại.");
         }
@@ -1210,8 +1215,19 @@ public class YtDlpService {
 
     /** yt-dlp ran but failed; the message is already user-facing. */
     public static class DownloadFailedException extends IOException {
+        private final String code;
+
         public DownloadFailedException(String message) {
+            this(ErrorCode.PROCESSING_FAILED, message);
+        }
+
+        public DownloadFailedException(String code, String message) {
             super(message);
+            this.code = code != null ? code : ErrorCode.PROCESSING_FAILED;
+        }
+
+        public String code() {
+            return code;
         }
     }
 

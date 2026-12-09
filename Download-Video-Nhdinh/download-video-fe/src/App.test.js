@@ -2,6 +2,8 @@ import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import App from "./App";
+import { COPYRIGHT_ACK_KEY } from "./components/CopyrightNotice/CopyrightNoticeModal";
+import { resetAnalyticsSessionForTests } from "./utils/analytics";
 import { RECENT_STORAGE_KEY } from "./utils/recentHistory";
 import {
   detectPlatform,
@@ -102,6 +104,25 @@ describe("validateUrl helpers", () => {
 describe("Nhdinh Downloader UI", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.sessionStorage.clear();
+    window.sessionStorage.setItem(COPYRIGHT_ACK_KEY, "1");
+    resetAnalyticsSessionForTests();
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const urlStr = String(input);
+      if (urlStr.includes("/health")) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ ok: true, ffmpeg: true }),
+        });
+      }
+      if (urlStr.includes("/analytics/events")) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ ok: true, recorded: true }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    });
   });
 
   afterEach(() => {
@@ -172,34 +193,70 @@ describe("Nhdinh Downloader UI", () => {
     ).toBeInTheDocument();
   });
 
-  test("suggests 1-click switch when pasting a CapCut link on TikTok page (vi and en)", async () => {
+  test("shows copyright & usage notice on first entry and dismisses cleanly for the session", async () => {
+    window.sessionStorage.removeItem(COPYRIGHT_ACK_KEY);
+    window.history.pushState({}, "", "/");
+    render(React.createElement(App));
+
+    const dialog = await screen.findByRole("dialog", {
+      name: /Lưu ý sử dụng & bản quyền/i,
+    });
+    expect(dialog).toBeInTheDocument();
+    expect(dialog).toHaveTextContent(/lưu trữ cá nhân/i);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /Tôi đã hiểu & tiếp tục/i })
+    );
+    expect(
+      screen.queryByRole("dialog", { name: /Lưu ý sử dụng & bản quyền/i })
+    ).not.toBeInTheDocument();
+    expect(window.sessionStorage.getItem(COPYRIGHT_ACK_KEY)).toBe("1");
+  });
+
+  test("auto-redirects to the matching platform page when pasting a Facebook or CapCut link on TikTok", async () => {
+    const previewCalls = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      const urlStr = String(input);
+      if (urlStr.includes("/health")) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ ok: true, ffmpeg: true }),
+        });
+      }
+      if (urlStr.includes("/capcut/preview")) {
+        previewCalls.push(JSON.parse(init?.body || "{}").url);
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              platform: "capcut",
+              id: "cc01",
+              title: "Mẫu CapCut Tự Động Chuyển",
+              qualities: [1080],
+              audioAvailable: true,
+              webpageUrl: "https://www.capcut.com/tv2/ZSsgNg1gc/",
+            }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    });
+
     window.history.pushState({}, "", "/download/tiktok");
     render(React.createElement(App));
 
     const input = await screen.findByLabelText(/Liên kết video TikTok/i);
-    fireEvent.change(input, {
-      target: { value: "https://www.capcut.com/tv2/ZSsgNg1gc/" },
+    fireEvent.paste(input, {
+      clipboardData: { getData: () => "https://www.capcut.com/tv2/ZSsgNg1gc/" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Xem trước/i }));
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      /Đây là liên kết CapCut, không phải TikTok/i
-    );
     expect(
-      screen.getByRole("link", { name: /Chuyển sang trình tải CapCut/i })
-    ).toHaveAttribute(
-      "href",
-      "/download/capcut?url=https%3A%2F%2Fwww.capcut.com%2Ftv2%2FZSsgNg1gc%2F"
-    );
-
-    // Switch to English and re-trigger validation
-    fireEvent.click(screen.getByRole("button", { name: /Đổi ngôn ngữ/i }));
-    fireEvent.click(screen.getByRole("menuitemradio", { name: /English/i }));
-    await screen.findByRole("button", { name: /^Preview$/i });
-    fireEvent.click(screen.getByRole("button", { name: /^Preview$/i }));
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      /This is a CapCut link, not TikTok/i
-    );
+      await screen.findByRole("heading", { name: /Mẫu CapCut Tự Động Chuyển/i })
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/download/capcut");
+    expect(previewCalls).toContain("https://www.capcut.com/tv2/ZSsgNg1gc/");
+    expect(
+      screen.getByText(/Đã tự động chuyển sang trình tải CapCut/i)
+    ).toBeInTheDocument();
   });
 
   test("switches color palette and darkroom mode via masthead controls", async () => {
@@ -254,12 +311,12 @@ describe("Nhdinh Downloader UI", () => {
     const emptyAlert = screen.getByRole("alert");
     expect(emptyAlert).toHaveTextContent(/Bạn chưa dán liên kết/i);
 
-    // Invalid domain submit
+    // Unsupported domain submit
     fireEvent.change(input, { target: { value: "https://example.com/foo" } });
     fireEvent.click(screen.getByRole("button", { name: /^Tải video$/i }));
     const invalidAlert = screen.getByRole("alert");
     expect(invalidAlert).toHaveTextContent(
-      /Hãy nhập đúng liên kết video từ TikTok/i
+      /Nền tảng này chưa được hỗ trợ/i
     );
     expect(invalidAlert).toHaveTextContent(/tiktok\.com/i);
   });
@@ -300,7 +357,7 @@ describe("Nhdinh Downloader UI", () => {
         clipboardData: { getData: () => urlA },
       });
       expect(
-        screen.getByText(/Đã nhận liên kết CapCut — đang lấy thông tin/i)
+        screen.getByText(/Đã nhận liên kết CapCut — đang kiểm tra video/i)
       ).toBeInTheDocument();
 
       // Paste B while A is still pending -> starts preview B
@@ -478,7 +535,7 @@ describe("Nhdinh Downloader UI", () => {
     let callCount = 0;
     vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
       const urlStr = String(input);
-      if (urlStr.includes("/health")) {
+      if (urlStr.includes("/health") || urlStr.includes("/analytics/events")) {
         return Promise.resolve({
           ok: true,
           json: () => Promise.resolve({ ok: true }),
@@ -538,7 +595,7 @@ describe("Nhdinh Downloader UI", () => {
     expect(
       screen.getByRole("radio", { name: /MP3 · Chỉ âm thanh/i })
     ).toBeInTheDocument();
-    expect(screen.getByText(/ước tính/i)).toBeInTheDocument();
+    expect(screen.getByText(/~18\.3 MB/i)).toBeInTheDocument();
 
     // Simulate broken cover image -> falls back cleanly without losing title or CTA
     const img = screen.getByAltText(/Trend 4k QUALITI/i);
@@ -820,7 +877,7 @@ describe("Nhdinh Downloader UI", () => {
     }
   });
 
-  test("YouTube 8K HDR shows 4320p (8K), HDR/codec chips, compatibility mode toggle, and playback hints", async () => {
+  test("YouTube 8K shows 4320p (8K), clean non-technical chips, playback mode toggle, and friendly hints", async () => {
     const originalEventSource = globalThis.EventSource;
     const { MockEventSource, instances } = makeMockEventSource();
     globalThis.EventSource = MockEventSource;
@@ -876,7 +933,9 @@ describe("Nhdinh Downloader UI", () => {
       render(React.createElement(App));
 
       const input = await screen.findByLabelText(/Liên kết video YouTube/i);
-      expect(await screen.findByText(/GPU H\.264\/HEVC/i)).toBeInTheDocument();
+      // Reduced technical jargon: no GPU H.264/HEVC or CH-05 clutter
+      expect(screen.queryByText(/GPU H\.264/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^CH-05$/)).not.toBeInTheDocument();
 
       fireEvent.paste(input, {
         clipboardData: {
@@ -889,16 +948,17 @@ describe("Nhdinh Downloader UI", () => {
           name: /Chất lượng gốc · 4320p \(8K\) · 60fps · Có âm thanh/i,
         })
       ).toBeInTheDocument();
-      expect(screen.getByText("HDR")).toBeInTheDocument();
-      expect(screen.getByText("AV1")).toBeInTheDocument();
+      expect(screen.getByText("8K")).toBeInTheDocument();
+      expect(screen.queryByText(/^AV1$/)).not.toBeInTheDocument();
 
-      // Switch to 1080p -> active codec chip updates to H.264
+      // Switch to 1080p -> resolution chip updates to 1080p and size updates to ~51.0 MB
       fireEvent.click(
         screen.getByRole("radio", { name: /MP4 · 1080p · 60fps · Có âm thanh/i })
       );
-      expect(screen.getByText("H.264")).toBeInTheDocument();
+      expect(screen.getByText("1080p")).toBeInTheDocument();
+      expect(screen.getByText("~51.0 MB")).toBeInTheDocument();
 
-      // Default compatibility mode sends compat=compatible
+      // Default playback mode sends compat=compatible
       fireEvent.click(screen.getByRole("button", { name: /^Tải video$/i }));
       expect(instances).toHaveLength(1);
       expect(instances[0].url).toContain("compat=compatible");
@@ -917,15 +977,15 @@ describe("Nhdinh Downloader UI", () => {
         });
       });
       expect(
-        screen.getByText(/Đã tối ưu bằng GPU sang chuẩn H\.264/i)
+        screen.getByText(/Đã tối ưu để phát mượt trên điện thoại và máy tính/i)
       ).toBeInTheDocument();
 
-      // Switch to "Giữ nguyên gốc" -> sends compat=original & shows AV1 playback tip
+      // Switch to "Chất lượng gốc" -> sends compat=original & shows friendly VLC/Chrome tip for AV1
       fireEvent.click(
         screen.getByRole("button", { name: /Đổi định dạng/i })
       );
       fireEvent.click(
-        screen.getByRole("radio", { name: /Giữ nguyên gốc \(AV1\/VP9\/HDR\)/i })
+        screen.getByRole("radio", { name: /^Chất lượng gốc$/i })
       );
       fireEvent.click(screen.getByRole("button", { name: /^Tải video$/i }));
       expect(instances).toHaveLength(2);
@@ -945,7 +1005,7 @@ describe("Nhdinh Downloader UI", () => {
         });
       });
       expect(
-        screen.getByText(/Tệp dùng mã hóa AV1/i)
+        screen.getByText(/mở tệp bằng VLC hoặc trình duyệt Chrome/i)
       ).toBeInTheDocument();
     } finally {
       globalThis.EventSource = originalEventSource;
@@ -961,5 +1021,503 @@ describe("Nhdinh Downloader UI", () => {
     expect(
       screen.getByRole("link", { name: /Về trang chủ/i })
     ).toBeInTheDocument();
+  });
+
+  test("removes redundant platform switcher on downloader pages and tracks public views & download clicks without leaking video URLs", async () => {
+    const originalEventSource = globalThis.EventSource;
+    const { MockEventSource, instances } = makeMockEventSource();
+    globalThis.EventSource = MockEventSource;
+
+    const analyticsPayloads = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      const urlStr = String(input);
+      if (urlStr.includes("/analytics/events")) {
+        analyticsPayloads.push(JSON.parse(init?.body || "{}"));
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ ok: true, recorded: true }),
+        });
+      }
+      if (urlStr.includes("/health")) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ ok: true, ffmpeg: true }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    });
+
+    try {
+      window.history.pushState({}, "", "/download/tiktok?ref=secret");
+      const { container } = render(
+        React.createElement(React.StrictMode, null, React.createElement(App))
+      );
+
+      const input = await screen.findByLabelText(/Liên kết video TikTok/i);
+
+      // Duplicate switcher below header must be removed
+      expect(container.querySelector(".ts-dl-switcher")).toBeNull();
+
+      // StrictMode double-mount still records strictly 1 page_view without query string
+      const pageViews = analyticsPayloads.filter((e) => e.type === "page_view");
+      expect(pageViews).toHaveLength(1);
+      expect(pageViews[0].path).toBe("/download/tiktok");
+      expect(pageViews[0].visitorId).toMatch(/^vis_/);
+
+      // Valid download click records download_click with matching clickId and never leaks full video URL
+      const secretVideoUrl =
+        "https://www.tiktok.com/@creator/video/7400000000000?secret_token=abc";
+      fireEvent.change(input, { target: { value: secretVideoUrl } });
+      fireEvent.click(screen.getByRole("button", { name: /^Tải video$/i }));
+
+      expect(instances).toHaveLength(1);
+      const clickEvents = analyticsPayloads.filter(
+        (e) => e.type === "download_click"
+      );
+      expect(clickEvents).toHaveLength(1);
+      expect(clickEvents[0].platform).toBe("tiktok");
+      expect(clickEvents[0].clickId).toMatch(/^clk_/);
+      expect(JSON.stringify(clickEvents[0])).not.toContain("secret_token");
+      expect(JSON.stringify(clickEvents[0])).not.toContain("7400000000000");
+      expect(instances[0].url).toContain(
+        `clickId=${encodeURIComponent(clickEvents[0].clickId)}`
+      );
+    } finally {
+      globalThis.EventSource = originalEventSource;
+    }
+  });
+
+  test("Admin Analytics protects dashboard behind login, excludes /admin from page views, and renders real KPIs, chart, table, filters, and empty state", async () => {
+    const analyticsEvents = [];
+    const summaryQueries = [];
+    let summaryMode = "populated";
+
+    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      const urlStr = String(input);
+      if (urlStr.includes("/analytics/events")) {
+        analyticsEvents.push(JSON.parse(init?.body || "{}"));
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ ok: true }),
+        });
+      }
+      if (urlStr.includes("/admin/auth/login")) {
+        const body = JSON.parse(init?.body || "{}");
+        if (body.password !== "admin123") {
+          return Promise.resolve({
+            ok: false,
+            status: 401,
+            json: () =>
+              Promise.resolve({
+                error: "Tên đăng nhập hoặc mật khẩu quản trị không đúng.",
+              }),
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              ok: true,
+              username: "admin",
+              role: "ADMIN",
+              token: "tok_test_admin",
+              expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+            }),
+        });
+      }
+      if (urlStr.includes("/admin/analytics/summary")) {
+        summaryQueries.push(urlStr);
+        if (summaryMode === "empty") {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            json: () =>
+              Promise.resolve({
+                timezone: "Asia/Ho_Chi_Minh",
+                range: {
+                  preset: "today",
+                  from: "2026-12-09",
+                  to: "2026-12-09",
+                  granularity: "hour",
+                },
+                platform: "all",
+                recordingStartedAt: "2026-12-09T18:00:00+07:00",
+                supportsUserAccounts: false,
+                totals: {
+                  pageViews: 0,
+                  uniqueVisitors: 0,
+                  downloadClicks: 0,
+                  filesReady: 0,
+                  downloadFailed: 0,
+                },
+                series: [
+                  { key: "18:00", label: "18h", pageViews: 0, downloadClicks: 0 },
+                ],
+                byPlatform: [],
+              }),
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              timezone: "Asia/Ho_Chi_Minh",
+              range: {
+                preset: "7d",
+                from: "2026-12-03",
+                to: "2026-12-09",
+                granularity: "day",
+              },
+              platform: "all",
+              recordingStartedAt: "2026-12-09T18:00:00+07:00",
+              supportsUserAccounts: false,
+              totals: {
+                pageViews: 42,
+                uniqueVisitors: 11,
+                downloadClicks: 9,
+                filesReady: 7,
+                downloadFailed: 2,
+              },
+              series: [
+                { key: "2026-12-08", label: "08/12", pageViews: 18, downloadClicks: 4 },
+                { key: "2026-12-09", label: "09/12", pageViews: 24, downloadClicks: 5 },
+              ],
+              byPlatform: [
+                { platform: "youtube", name: "YouTube", clicks: 5, filesReady: 4, failed: 1 },
+                { platform: "tiktok", name: "TikTok", clicks: 4, filesReady: 3, failed: 1 },
+              ],
+            }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+    });
+
+    window.history.pushState({}, "", "/admin/analytics");
+    render(React.createElement(App));
+
+    // Must render admin login form and NEVER track /admin/analytics as a public page_view
+    expect(
+      await screen.findByRole("heading", { name: /Đăng nhập để xem thống kê/i })
+    ).toBeInTheDocument();
+    expect(analyticsEvents).toHaveLength(0);
+
+    // Wrong password displays error
+    fireEvent.change(screen.getByLabelText(/Tên đăng nhập/i), {
+      target: { value: "admin" },
+    });
+    fireEvent.change(screen.getByLabelText(/Mật khẩu/i), {
+      target: { value: "wrong" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Đăng nhập quản trị/i })
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /không đúng/i
+    );
+
+    // Valid login loads dashboard with real KPIs, chart, and platform table
+    fireEvent.change(screen.getByLabelText(/Mật khẩu/i), {
+      target: { value: "admin123" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Đăng nhập quản trị/i })
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: /Thống kê sử dụng/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: /Menu quản trị/i })).toHaveTextContent(
+      /Thống kê/i
+    );
+    expect(screen.getByText("42")).toBeInTheDocument();
+    expect(screen.getByText("11")).toBeInTheDocument();
+    expect(screen.getByText(/Thất bại: 2/i)).toBeInTheDocument();
+    expect(screen.getByText(/Múi giờ: Asia\/Ho_Chi_Minh/i)).toBeInTheDocument();
+    expect(screen.getByText(/Bắt đầu ghi nhận từ:/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /Biểu đồ lượt xem trang và lượt bấm tải/i })
+    ).toBeInTheDocument();
+    expect(screen.getByText("80%")).toBeInTheDocument();
+
+    // Switching to "Hôm nay" with empty response renders clear empty state with recording start scope
+    summaryMode = "empty";
+    fireEvent.click(screen.getByRole("button", { name: /^Hôm nay$/i }));
+    expect(
+      await screen.findByText(/Chưa có dữ liệu thống kê trong khoảng thời gian này/i)
+    ).toBeInTheDocument();
+    expect(summaryQueries.some((q) => q.includes("preset=today"))).toBe(true);
+  });
+
+  test("AI Assistant opens from Guide without login, renders plain text safely, and restores focus on Escape", async () => {
+    const askBodies = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      const urlStr = String(input);
+      if (urlStr.includes("/assistant/ask")) {
+        askBodies.push(JSON.parse(init?.body || "{}"));
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              reply: "<img src=x onerror=alert(1)>Bạn dán link rồi chọn 1080p.",
+              steps: ["Mở video và sao chép link.", "Dán vào ô nhập và bấm Tải video."],
+              source: "guide",
+              aiStatus: "disabled",
+              statusNotice:
+                "Trợ lý AI trực tuyến chưa được bật; đang trả lời bằng hướng dẫn xác minh sẵn của hệ thống.",
+              canRetry: false,
+              actions: ["open_guide", "unknown_unsafe_action"],
+              suggestions: ["Vì sao không có chất lượng tôi muốn?"],
+            }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true }) });
+    });
+
+    window.history.pushState({}, "", "/guide");
+    const { container } = render(React.createElement(App));
+
+    const openButtons = await screen.findAllByRole("button", {
+      name: /Hỏi trợ lý AI/i,
+    });
+    const opener = openButtons[0];
+    opener.focus();
+    fireEvent.click(opener);
+
+    const dialog = await screen.findByRole("dialog", {
+      name: /Trợ lý hỗ trợ AI/i,
+    });
+    expect(dialog).toBeInTheDocument();
+
+    // Tap suggested question chip
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Cách tải video về điện thoại như thế nào\?/i,
+      })
+    );
+
+    expect(
+      await screen.findByText(/Bạn dán link rồi chọn 1080p/i)
+    ).toBeInTheDocument();
+    // Must render strictly as text, never creating an <img> tag from model output
+    expect(container.querySelector(".ts-ai-drawer img")).toBeNull();
+    // Must ignore unknown actions from model/API
+    expect(screen.queryByText(/unknown_unsafe_action/i)).not.toBeInTheDocument();
+    expect(askBodies).toHaveLength(1);
+
+    // Escape closes dialog and restores focus back to opener
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("dialog", { name: /Trợ lý hỗ trợ AI/i })
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  test("AI Assistant carries verified error context from failed download, isolates separate tasks, supports follow-up, handles 429 fallback, and retries only on click", async () => {
+    const originalEventSource = globalThis.EventSource;
+    const { MockEventSource, instances } = makeMockEventSource();
+    globalThis.EventSource = MockEventSource;
+
+    const askBodies = [];
+    let simulate429 = false;
+    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
+      const urlStr = String(input);
+      if (urlStr.includes("/health")) {
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ ok: true, ffmpeg: true }),
+        });
+      }
+      if (urlStr.includes("/assistant/ask")) {
+        const parsed = JSON.parse(init?.body || "{}");
+        askBodies.push(parsed);
+        if (simulate429) {
+          return Promise.resolve({
+            ok: false,
+            status: 429,
+            json: () =>
+              Promise.resolve({
+                error: "Bạn đã tạm hết lượt hỏi trợ lý trong phút này.",
+                code: "AI_RATE_LIMITED",
+                reply: "Hướng dẫn dự phòng khi quá thời gian chờ.",
+                steps: ["Hạ xuống 1080p hoặc 720p rồi thử lại."],
+                source: "guide",
+                canRetry: true,
+                actions: ["retry_download", "open_guide"],
+              }),
+          });
+        }
+        const code = parsed.context?.errorCode;
+        if (code === "VIDEO_UNAVAILABLE") {
+          return Promise.resolve({
+            ok: true,
+            status: 200,
+            json: () =>
+              Promise.resolve({
+                reply: "Máy chủ xác nhận video trên YouTube không còn khả dụng.",
+                steps: ["Kiểm tra lại link gốc trên trình duyệt."],
+                source: "guide",
+                aiStatus: "disabled",
+                canRetry: false,
+                actions: ["open_guide"],
+                suggestions: ["Tôi có thể thử lại ngay không?"],
+              }),
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve({
+              reply: parsed.question.includes("thử lại")
+                ? "Có, bạn có thể bấm Thử lại tải ngay."
+                : "Quá trình xử lý YouTube vượt quá thời gian chờ.",
+              steps: ["Chọn 1080p hoặc 720p rồi bấm Thử lại tải."],
+              source: "guide",
+              aiStatus: "disabled",
+              canRetry: true,
+              actions: ["retry_download", "open_guide"],
+              suggestions: ["Tôi có thể thử lại ngay không?"],
+            }),
+        });
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({ ok: true }) });
+    });
+
+    try {
+      window.history.pushState({}, "", "/download/youtube");
+      render(React.createElement(App));
+      const input = await screen.findByLabelText(/Liên kết video YouTube/i);
+
+      // Task A: download fails at stage "downloading" with backend code "TIMEOUT"
+      fireEvent.change(input, {
+        target: { value: "https://www.youtube.com/watch?v=jNQXAC9IVRw" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /^Tải video$/i }));
+      expect(instances).toHaveLength(1);
+
+      act(() => {
+        instances[0].onmessage({
+          data: JSON.stringify({ type: "stage", stage: "downloading" }),
+        });
+        instances[0].onmessage({
+          data: JSON.stringify({
+            type: "error",
+            code: "TIMEOUT",
+            message: "Video tải quá lâu nên đã bị dừng.",
+          }),
+        });
+      });
+
+      // Open AI assistant from failed download card
+      fireEvent.click(
+        await screen.findByRole("button", { name: /Hỏi AI về lỗi này/i })
+      );
+
+      expect(
+        await screen.findByText(/Quá trình xử lý YouTube vượt quá thời gian chờ/i)
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Mã lỗi: TIMEOUT/i)).toBeInTheDocument();
+      expect(askBodies[0].context).toMatchObject({
+        platform: "youtube",
+        stage: "downloading",
+        errorCode: "TIMEOUT",
+      });
+      // Must NEVER send the raw video URL to the AI assistant API
+      expect(JSON.stringify(askBodies[0])).not.toContain("jNQXAC9IVRw");
+
+      // Ask follow-up question while keeping context (and download has NOT auto-retried!)
+      fireEvent.click(
+        screen.getByRole("button", { name: /Tôi có thể thử lại ngay không\?/i })
+      );
+      expect(
+        await screen.findByText(/Có, bạn có thể bấm Thử lại tải ngay/i)
+      ).toBeInTheDocument();
+      expect(askBodies[1].history.length).toBeGreaterThan(0);
+      expect(instances).toHaveLength(1);
+
+      // Clicking "Thử lại tải" explicitly triggers retry using existing download flow
+      const retryBtns = screen.getAllByRole("button", { name: /^Thử lại tải$/i });
+      fireEvent.click(retryBtns[0]);
+      expect(instances).toHaveLength(2);
+
+      // Task B: a second error (VIDEO_UNAVAILABLE) must NOT inherit Task A's conversation
+      act(() => {
+        instances[1].onmessage({
+          data: JSON.stringify({
+            type: "error",
+            code: "VIDEO_UNAVAILABLE",
+            message: "Video không tồn tại.",
+          }),
+        });
+      });
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: /Hỏi AI về lỗi này/i })
+      );
+      expect(
+        await screen.findByText(/không còn khả dụng/i)
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Mã lỗi: VIDEO_UNAVAILABLE/i)).toBeInTheDocument();
+      expect(
+        screen.queryByText(/Quá trình xử lý YouTube vượt quá thời gian chờ/i)
+      ).not.toBeInTheDocument();
+      expect(askBodies[2].context.errorCode).toBe("VIDEO_UNAVAILABLE");
+      expect(askBodies[2].history).toEqual([]);
+
+      // Simulate 429 rate-limit: shows rate-limit error AND fallback guidance
+      simulate429 = true;
+      const aiInput = screen.getByLabelText(/Nhập câu hỏi cho trợ lý AI/i);
+      fireEvent.change(aiInput, { target: { value: "Thử lại có được không?" } });
+      fireEvent.click(screen.getByRole("button", { name: /Gửi câu hỏi/i }));
+      expect(
+        await screen.findByText(/Hướng dẫn dự phòng khi quá thời gian chờ/i)
+      ).toBeInTheDocument();
+    } finally {
+      globalThis.EventSource = originalEventSource;
+    }
+  });
+
+  test("shows bottom-right floating AI Assistant and Contact buttons on public pages, opens contact popover, and hides dock on /admin", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText, readText: vi.fn().mockResolvedValue("") },
+      configurable: true,
+    });
+
+    window.history.pushState({}, "", "/");
+    render(React.createElement(App));
+    await screen.findByRole("heading", { name: /Tải video về máy/i });
+
+    const aiFab = screen.getByRole("button", { name: /Mở Trợ lý hỗ trợ AI/i });
+    const contactFab = screen.getByRole("button", {
+      name: /Mở thông tin liên hệ hỗ trợ/i,
+    });
+    expect(aiFab).toBeInTheDocument();
+    expect(contactFab).toBeInTheDocument();
+
+    // Open Contact popover, copy email, then jump straight into AI Assistant
+    fireEvent.click(contactFab);
+    const contactDialog = screen.getByRole("dialog", { name: /Liên hệ hỗ trợ/i });
+    expect(contactDialog).toHaveTextContent(/nhdinh\.dev03@gmail\.com/i);
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: /Sao chép địa chỉ email/i })
+      );
+    });
+    expect(writeText).toHaveBeenCalledWith("nhdinh.dev03@gmail.com");
+
+    fireEvent.click(screen.getByRole("button", { name: /Hỏi Trợ lý AI ngay/i }));
+    expect(
+      await screen.findByRole("dialog", { name: /Trợ lý hỗ trợ AI/i })
+    ).toBeInTheDocument();
+    // Dock hides while AI drawer is open so it never overlaps composer controls
+    expect(
+      screen.queryByRole("button", { name: /Mở thông tin liên hệ hỗ trợ/i })
+    ).not.toBeInTheDocument();
   });
 });

@@ -16,6 +16,10 @@ public interface DownloadListener {
 
     void onError(String message);
 
+    default void onError(String code, String message) {
+        onError(message);
+    }
+
     /** Optional metadata attached to the completion event (e.g. transcoded=true). */
     default void onMeta(String key, Object value) {
     }

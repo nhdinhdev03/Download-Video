@@ -224,8 +224,12 @@
 
 // Structural Containers
 .ts-wrap {
-  width: min(1180px, calc(100% - 32px));
+  width: min(1180px, calc(100% - 24px));
   margin-inline: auto;
+
+  @media (min-width: 480px) {
+    width: min(1180px, calc(100% - 32px));
+  }
 
   @media (min-width: 768px) {
     width: min(1180px, calc(100% - 48px));
@@ -233,8 +237,12 @@
 }
 
 .ts-wrap-narrow {
-  width: min(1040px, calc(100% - 32px));
+  width: min(1040px, calc(100% - 24px));
   margin-inline: auto;
+
+  @media (min-width: 480px) {
+    width: min(1040px, calc(100% - 32px));
+  }
 
   @media (min-width: 768px) {
     width: min(1040px, calc(100% - 48px));
@@ -427,6 +435,11 @@
     color var(--ts-t-in) var(--ts-ease),
     transform var(--ts-t-in) var(--ts-ease);
 
+  @media (max-width: 768px) {
+    width: 44px;
+    height: 44px;
+  }
+
   &:hover:not(:disabled) {
     background: var(--ts-surface-hover);
     color: var(--ts-text);
@@ -465,6 +478,12 @@
     border-color var(--ts-t-in) var(--ts-ease),
     color var(--ts-t-in) var(--ts-ease),
     transform var(--ts-t-in) var(--ts-ease);
+
+  @media (max-width: 768px) {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
 
   &:hover:not(:disabled) {
     background: var(--ts-surface-hover);

@@ -32,9 +32,11 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import jakarta.servlet.http.HttpServletResponse;
 import video.example.com.config.DownloaderProperties;
 import video.example.com.model.ApiException;
+import video.example.com.model.ErrorCode;
 import video.example.com.model.Platform;
 import video.example.com.model.Quality;
 import video.example.com.model.VideoInfo;
+import video.example.com.service.AnalyticsService;
 import video.example.com.service.CapCutService;
 import video.example.com.service.DownloadJobService;
 import video.example.com.service.DownloadListener;
@@ -62,13 +64,15 @@ public class VideoController {
     private final CapCutService capCut;
     private final DownloadJobService jobs;
     private final DownloaderProperties props;
+    private final AnalyticsService analytics;
 
     public VideoController(YtDlpService ytDlp, CapCutService capCut, DownloadJobService jobs,
-            DownloaderProperties props) {
+            DownloaderProperties props, AnalyticsService analytics) {
         this.ytDlp = ytDlp;
         this.capCut = capCut;
         this.jobs = jobs;
         this.props = props;
+        this.analytics = analytics;
     }
 
     @PostMapping("/{platform}/preview")
@@ -79,9 +83,18 @@ public class VideoController {
         return p == Platform.CAPCUT ? capCut.probe(clean) : ytDlp.probe(p, clean);
     }
 
-    public record DownloadTarget(Platform platform, String cleanUrl, Quality quality, boolean originalCodec) {
+    public record DownloadTarget(
+            Platform platform,
+            String cleanUrl,
+            Quality quality,
+            boolean originalCodec,
+            String clickId) {
         public DownloadTarget(Platform platform, String cleanUrl, Quality quality) {
-            this(platform, cleanUrl, quality, false);
+            this(platform, cleanUrl, quality, false, null);
+        }
+
+        public DownloadTarget(Platform platform, String cleanUrl, Quality quality, boolean originalCodec) {
+            this(platform, cleanUrl, quality, originalCodec, null);
         }
     }
 
@@ -92,21 +105,29 @@ public class VideoController {
 
     @GetMapping(value = "/{platform}/download/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(@PathVariable String platform, @RequestParam(required = false) String url,
-            @RequestParam(required = false, defaultValue = "best") String quality, HttpServletResponse response) {
+            @RequestParam(required = false, defaultValue = "best") String quality,
+            @RequestParam(required = false) String clickId, HttpServletResponse response) {
+        Platform fallbackPlatform = Platform.fromId(platform).orElse(null);
         return openDownloadStream(() -> {
             String clean = cleanUrl(url);
             Platform p = resolve(platform, clean);
             Quality q = Quality.parse(quality);
-            return new DownloadTarget(p, clean, q);
-        }, response);
+            return new DownloadTarget(p, clean, q, false, clickId);
+        }, fallbackPlatform, clickId, response);
     }
 
     SseEmitter openDownloadStream(TargetResolver targetResolver, HttpServletResponse response) {
+        return openDownloadStream(targetResolver, null, null, response);
+    }
+
+    SseEmitter openDownloadStream(TargetResolver targetResolver, Platform fallbackPlatform, String fallbackClickId,
+            HttpServletResponse response) {
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-cache, no-transform");
         response.setHeader("X-Accel-Buffering", "no");
 
         SseEmitter emitter = new SseEmitter((props.processTimeoutSeconds() + 120) * 1000L);
         AtomicReference<DownloadJobService.Job> jobRef = new AtomicReference<>();
+        AtomicReference<DownloadTarget> resolvedTarget = new AtomicReference<>();
         AtomicBoolean closed = new AtomicBoolean(false);
         Map<String, Object> extraMeta = new LinkedHashMap<>();
 
@@ -175,6 +196,12 @@ public class VideoController {
 
             @Override
             public void onDone(String jobId, Path file, long size) {
+                DownloadTarget target = resolvedTarget.get();
+                if (target != null) {
+                    analytics.recordDownloadOutcome(target.clickId(), target.platform(), true);
+                } else if (fallbackPlatform != null) {
+                    analytics.recordDownloadOutcome(fallbackClickId, fallbackPlatform, true);
+                }
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("type", "done");
                 m.put("id", jobId);
@@ -190,7 +217,24 @@ public class VideoController {
 
             @Override
             public void onError(String message) {
-                send(Map.of("type", "error", "message", message));
+                onError(ErrorCode.PROCESSING_FAILED, message);
+            }
+
+            @Override
+            public void onError(String code, String message) {
+                DownloadTarget target = resolvedTarget.get();
+                if (target != null) {
+                    analytics.recordDownloadOutcome(target.clickId(), target.platform(), false);
+                } else if (fallbackPlatform != null) {
+                    analytics.recordDownloadOutcome(fallbackClickId, fallbackPlatform, false);
+                }
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("type", "error");
+                m.put("message", message);
+                if (code != null && !code.isBlank()) {
+                    m.put("code", code);
+                }
+                send(m);
                 finish();
             }
 
@@ -230,13 +274,14 @@ public class VideoController {
 
         try {
             DownloadTarget target = targetResolver.resolve();
+            resolvedTarget.set(target);
             jobRef.set(jobs.submit(target.platform(), target.cleanUrl(), target.quality(),
                     target.originalCodec(), listener));
         } catch (ApiException e) {
-            listener.onError(e.getMessage());
+            listener.onError(e.code() != null ? e.code() : ErrorCode.PROCESSING_FAILED, e.getMessage());
         } catch (Exception e) {
             log.error("Could not start download", e);
-            listener.onError("Không bắt đầu tải được. Hãy thử lại.");
+            listener.onError(ErrorCode.PROCESSING_FAILED, "Không bắt đầu tải được. Hãy thử lại.");
         }
         return emitter;
     }
@@ -267,7 +312,7 @@ public class VideoController {
 
     public static String cleanUrl(String url) {
         if (url == null || url.isBlank()) {
-            throw new ApiException(400, "Hãy dán link video vào ô nhập.");
+            throw new ApiException(400, ErrorCode.INVALID_URL, "Hãy dán link video vào ô nhập.");
         }
         String u = url.trim();
         // People often paste the share text around the link: keep only the first http(s) URL.
@@ -281,31 +326,33 @@ public class VideoController {
         } else {
             Matcher bare = BARE_PLATFORM_URL.matcher(u);
             if (!bare.find()) {
-                throw new ApiException(400, "Link phải bắt đầu bằng https://");
+                throw new ApiException(400, ErrorCode.INVALID_URL, "Link phải bắt đầu bằng https://");
             }
             u = "https://" + bare.group(1);
         }
         u = u.replaceAll("[,;.)\\]\"'<>!?]+$", "");
         if (u.length() > Platform.MAX_URL_LENGTH) {
-            throw new ApiException(400, "Link quá dài.");
+            throw new ApiException(400, ErrorCode.INVALID_URL, "Link quá dài.");
         }
         return u;
     }
 
     static Platform resolve(String platformId, String url) {
         if ("auto".equalsIgnoreCase(platformId)) {
-            return Platform.detect(url).orElseThrow(() -> new ApiException(400,
+            return Platform.detect(url).orElseThrow(() -> new ApiException(400, ErrorCode.UNSUPPORTED_PLATFORM,
                     "Chưa hỗ trợ trang này. Hãy dùng link TikTok, Facebook, Instagram hoặc CapCut."));
         }
         Platform p = Platform.fromId(platformId)
-                .orElseThrow(() -> new ApiException(404, "Nền tảng \"" + platformId + "\" chưa được hỗ trợ."));
+                .orElseThrow(() -> new ApiException(404, ErrorCode.UNSUPPORTED_PLATFORM,
+                        "Nền tảng \"" + platformId + "\" chưa được hỗ trợ."));
         if (!p.matches(url)) {
             Platform other = Platform.detect(url).orElse(null);
             if (other != null) {
-                throw new ApiException(400, "Đây là link " + other.displayName() + ", không phải "
-                        + p.displayName() + ". Hãy mở trang tải " + other.displayName() + ".");
+                throw new ApiException(400, ErrorCode.UNSUPPORTED_PLATFORM, "Đây là link " + other.displayName()
+                        + ", không phải " + p.displayName() + ". Hãy mở trang tải " + other.displayName() + ".");
             }
-            throw new ApiException(400, "Link không phải video " + p.displayName() + ". Hãy kiểm tra lại.");
+            throw new ApiException(400, ErrorCode.INVALID_URL,
+                    "Link không phải video " + p.displayName() + ". Hãy kiểm tra lại.");
         }
         return p;
     }
