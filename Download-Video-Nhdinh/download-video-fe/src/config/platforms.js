@@ -1,20 +1,8 @@
-import {
-  FaCut,
-  FaFacebook,
-  FaInstagram,
-  FaTiktok,
-  FaYoutube,
-} from "react-icons/fa";
+import { PLATFORM_NAV_MAP } from "./navigation";
 
 export const PLATFORMS_LIST = [
   {
-    id: "tiktok",
-    name: "TikTok",
-    route: "/download/tiktok",
-    Icon: FaTiktok,
-    channelCode: "CH-01",
-    specTag: "4K · HD · MP4/MP3",
-    accentHex: "#141311",
+    ...PLATFORM_NAV_MAP.tiktok,
     badge: "Sẵn sàng",
     title: "Tải video TikTok",
     subtitle:
@@ -39,13 +27,7 @@ export const PLATFORMS_LIST = [
     },
   },
   {
-    id: "facebook",
-    name: "Facebook",
-    route: "/download/facebook",
-    Icon: FaFacebook,
-    channelCode: "CH-02",
-    specTag: "HD · REELS · MP4",
-    accentHex: "#1858d6",
+    ...PLATFORM_NAV_MAP.facebook,
     badge: "Sẵn sàng",
     title: "Tải video Facebook",
     subtitle:
@@ -70,13 +52,7 @@ export const PLATFORMS_LIST = [
     },
   },
   {
-    id: "instagram",
-    name: "Instagram",
-    route: "/download/instagram",
-    Icon: FaInstagram,
-    channelCode: "CH-03",
-    specTag: "REELS · 60FPS · MP3",
-    accentHex: "#c8234b",
+    ...PLATFORM_NAV_MAP.instagram,
     badge: "Sẵn sàng",
     title: "Tải video Instagram",
     subtitle:
@@ -100,13 +76,7 @@ export const PLATFORMS_LIST = [
     },
   },
   {
-    id: "capcut",
-    name: "CapCut",
-    route: "/download/capcut",
-    Icon: FaCut,
-    channelCode: "CH-04",
-    specTag: "KHÔNG LOGO · HD · MP4",
-    accentHex: "#0d8a5f",
+    ...PLATFORM_NAV_MAP.capcut,
     badge: "Không logo",
     title: "Tải video CapCut không logo",
     subtitle:
@@ -130,13 +100,7 @@ export const PLATFORMS_LIST = [
     },
   },
   {
-    id: "youtube",
-    name: "YouTube",
-    route: "/download/youtube",
-    Icon: FaYoutube,
-    channelCode: "CH-05",
-    specTag: "8K / 4K · MP4 / MP3",
-    accentHex: "#cc0000",
+    ...PLATFORM_NAV_MAP.youtube,
     badge: "Chất lượng gốc",
     title: "Tải video YouTube chất lượng cao nhất",
     subtitle:

@@ -327,7 +327,11 @@ export default function Home() {
       </section>
 
       {/* Recent Downloads on This Device */}
-      <div className="ts-home-recent-section" data-xray="recent-downloads">
+      <div
+        id="recent-downloads"
+        className="ts-home-recent-section"
+        data-xray="recent-downloads"
+      >
         <div className="ts-wrap">
           <RecentDownloads />
         </div>
@@ -368,7 +372,7 @@ export default function Home() {
       </section>
 
       {/* Smooth CSS Grid Interactive FAQ Accordion */}
-      <section className="ts-section" aria-labelledby="ts-faq-title">
+      <section id="faq" className="ts-section" aria-labelledby="ts-faq-title">
         <div className="ts-wrap">
           <div className="ts-section-head">
             <p className="ts-eyebrow">{t("home.faqEyebrow")}</p>
