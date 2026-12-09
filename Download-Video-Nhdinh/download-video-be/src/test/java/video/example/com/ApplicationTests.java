@@ -571,5 +571,22 @@ class ApplicationTests {
                 null, List.of()), "10.0.0.10");
         assertEquals(200, outOfScope.httpStatus());
         assertTrue(String.valueOf(outOfScope.body().get("reply")).contains("Nhdinh Downloader"));
+
+        // 8. Interactive AI Actions: Developer X-Ray, Guided Tour, and LITE performance mode
+        var tourAction = disabledSvc.ask(new AiAssistantService.AskRequest(
+                "Bắt đầu tham quan hướng dẫn", null, List.of()), "10.0.0.11");
+        List<Map<String, Object>> tourProposed = (List<Map<String, Object>>) tourAction.body().get("proposedActions");
+        assertTrue(tourProposed.stream().anyMatch(a -> "START_GUIDED_TOUR".equals(a.get("type"))));
+
+        var xrayAction = disabledSvc.ask(new AiAssistantService.AskRequest(
+                "Website này được xây dựng như thế nào?", null, List.of()), "10.0.0.12");
+        List<Map<String, Object>> xrayProposed = (List<Map<String, Object>>) xrayAction.body().get("proposedActions");
+        assertTrue(xrayProposed.stream().anyMatch(a -> "OPEN_DEVELOPER_XRAY".equals(a.get("type"))));
+
+        var perfAction = disabledSvc.ask(new AiAssistantService.AskRequest(
+                "Máy tôi hơi yếu, website bị giật", null, List.of()), "10.0.0.13");
+        List<Map<String, Object>> perfProposed = (List<Map<String, Object>>) perfAction.body().get("proposedActions");
+        assertTrue(perfProposed.stream().anyMatch(a -> "REDUCE_ANIMATIONS".equals(a.get("type"))
+                && Boolean.TRUE.equals(a.get("requiresConfirm"))));
     }
 }

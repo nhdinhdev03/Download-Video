@@ -15,8 +15,10 @@ import {
 import { Link, useLocation } from "react-router-dom";
 import { CONTACT_CONFIG } from "../../config/contact";
 import { PLATFORM_MAP } from "../../config/platforms";
+import { useDeveloperXRay } from "../../features/developer-xray/DeveloperXRayContext";
 import { useClipboardCopy } from "../../hooks/useClipboardCopy";
 import { useI18n } from "../../i18n/I18nContext";
+import { onPlatformEvent } from "../../shared/services/platformBus";
 import { useAiAssistant } from "../AiAssistant/AiAssistantContext";
 import "./FloatingSupportDock.scss";
 
@@ -31,6 +33,7 @@ export default function FloatingSupportDock() {
   const { pathname } = useLocation();
   const { t } = useI18n();
   const { open: aiOpen, openAssistant } = useAiAssistant();
+  const { enabled: xrayOpen } = useDeveloperXRay();
   const [contactOpen, setContactOpen] = useState(false);
   const { copiedKey, copy } = useClipboardCopy();
   const dockRef = useRef(null);
@@ -43,6 +46,11 @@ export default function FloatingSupportDock() {
   useEffect(() => {
     setContactOpen(false);
   }, [pathname, aiOpen]);
+
+  // Allow AI action OPEN_FEEDBACK to open Contact popover directly
+  useEffect(() => {
+    return onPlatformEvent("contact:open", () => setContactOpen(true));
+  }, []);
 
   // Escape & outside-click handling while contact popover is open
   useEffect(() => {
@@ -67,7 +75,7 @@ export default function FloatingSupportDock() {
     };
   }, [contactOpen]);
 
-  if (isAdminRoute || aiOpen) {
+  if (isAdminRoute || aiOpen || xrayOpen) {
     return null;
   }
 
@@ -89,6 +97,7 @@ export default function FloatingSupportDock() {
     <div
       className="ts-fab-dock"
       ref={dockRef}
+      data-xray="floating-dock"
       aria-label={t("floatingSupport.dockAria")}
     >
       {contactOpen && (

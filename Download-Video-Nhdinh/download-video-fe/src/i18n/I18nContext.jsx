@@ -23,6 +23,29 @@ const LANG_LOADERS = {
 };
 
 const DICT_CACHE = { vi };
+const INFLIGHT_LOADS = new Map();
+
+function loadLanguageBundle(code) {
+  if (DICT_CACHE[code]) return Promise.resolve(DICT_CACHE[code]);
+  const loader = LANG_LOADERS[code];
+  if (!loader) return Promise.resolve(vi);
+  if (INFLIGHT_LOADS.has(code)) return INFLIGHT_LOADS.get(code);
+
+  const req = loader()
+    .then((mod) => {
+      const loaded = mod?.default || vi;
+      DICT_CACHE[code] = loaded;
+      INFLIGHT_LOADS.delete(code);
+      return loaded;
+    })
+    .catch(() => {
+      INFLIGHT_LOADS.delete(code);
+      return DICT_CACHE.en || vi;
+    });
+
+  INFLIGHT_LOADS.set(code, req);
+  return req;
+}
 
 function getNestedValue(obj, path) {
   if (!obj || !path) return undefined;
@@ -70,43 +93,44 @@ const I18nContext = createContext(null);
 export function I18nProvider({ children }) {
   const [lang, setLangState] = useState(resolveInitialLang);
   const [dict, setDict] = useState(() => DICT_CACHE[resolveInitialLang()] || vi);
+  const [isLoadingLang, setIsLoadingLang] = useState(
+    () => !DICT_CACHE[resolveInitialLang()]
+  );
   const loadSeqRef = useRef(0);
+
+  const preloadLang = useCallback((code) => {
+    if (!VALID_LANG_CODES.has(code) || DICT_CACHE[code]) return;
+    loadLanguageBundle(code);
+  }, []);
 
   const setLang = useCallback((next) => {
     if (!VALID_LANG_CODES.has(next)) return;
     setLangState(next);
     if (DICT_CACHE[next]) {
       setDict(DICT_CACHE[next]);
+      setIsLoadingLang(false);
+    } else {
+      setIsLoadingLang(true);
     }
   }, []);
 
   useEffect(() => {
     if (DICT_CACHE[lang]) {
       setDict(DICT_CACHE[lang]);
-      return undefined;
-    }
-    const loader = LANG_LOADERS[lang];
-    if (!loader) {
-      setDict(vi);
+      setIsLoadingLang(false);
       return undefined;
     }
 
     const seq = ++loadSeqRef.current;
     let active = true;
+    setIsLoadingLang(true);
 
-    loader()
-      .then((mod) => {
-        const loaded = mod?.default || vi;
-        DICT_CACHE[lang] = loaded;
-        if (active && loadSeqRef.current === seq) {
-          setDict(loaded);
-        }
-      })
-      .catch(() => {
-        if (active && loadSeqRef.current === seq) {
-          setDict(vi);
-        }
-      });
+    loadLanguageBundle(lang).then((loaded) => {
+      if (active && loadSeqRef.current === seq) {
+        setDict(loaded);
+        setIsLoadingLang(false);
+      }
+    });
 
     return () => {
       active = false;
@@ -131,25 +155,31 @@ export function I18nProvider({ children }) {
 
   const t = useCallback(
     (path, vars) => {
-      const raw = getNestedValue(dict, path) ?? getNestedValue(vi, path);
+      const raw =
+        getNestedValue(dict, path) ??
+        (lang !== "vi" ? getNestedValue(DICT_CACHE.en, path) : undefined) ??
+        getNestedValue(vi, path);
       if (typeof raw === "string") {
         return interpolate(raw, vars);
       }
       return raw ?? path;
     },
-    [dict]
+    [dict, lang]
   );
 
   const value = useMemo(
     () => ({
       lang,
+      locale: language.locale || "vi-VN",
+      isLoadingLang,
       setLang,
+      preloadLang,
       language,
       languages: LANGUAGES,
       dict,
       t,
     }),
-    [lang, setLang, language, dict, t]
+    [lang, language, isLoadingLang, setLang, preloadLang, dict, t]
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

@@ -1,0 +1,122 @@
+.ts-tour-root {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+}
+
+.ts-tour-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(18, 18, 16, 0.48);
+}
+
+.ts-tour-spotlight {
+  position: fixed;
+  z-index: 1;
+  border-radius: 14px;
+  border: 2.5px solid var(--ts-accent);
+  box-shadow: 0 0 0 9999px rgba(18, 18, 16, 0.42), 0 0 0 6px var(--ts-accent-soft);
+  pointer-events: none;
+  transition: top 0.2s var(--ts-ease), left 0.2s var(--ts-ease),
+    width 0.2s var(--ts-ease), height 0.2s var(--ts-ease);
+}
+
+.ts-tour-card {
+  position: fixed;
+  z-index: 2;
+  width: min(360px, calc(100vw - 24px));
+  padding: 16px 18px;
+  border-radius: var(--ts-r-card);
+  background: var(--ts-surface);
+  color: var(--ts-text);
+  border: 1px solid var(--ts-border-strong);
+  box-shadow: var(--ts-depth-3);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  @media (max-width: 600px) {
+    left: 12px !important;
+    right: 12px !important;
+    top: auto !important;
+    bottom: max(16px, env(safe-area-inset-bottom)) !important;
+    width: auto;
+  }
+
+  h3 {
+    margin: 0;
+    font-family: var(--ts-display);
+    font-size: 16px;
+    color: var(--ts-text);
+  }
+
+  p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--ts-text-2);
+  }
+}
+
+.ts-tour-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ts-tour-step-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ts-accent-soft);
+  color: var(--ts-label);
+  font-family: var(--ts-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ts-tour-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--ts-hair);
+  background: var(--ts-bg);
+  color: var(--ts-text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.ts-tour-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ts-hair);
+}
+
+.ts-tour-skip {
+  border: none;
+  background: transparent;
+  color: var(--ts-text-3);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 4px;
+
+  &:hover {
+    color: var(--ts-text);
+  }
+}
+
+.ts-tour-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  .ts-btn {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+}

@@ -12,6 +12,18 @@ import { useLocation } from "react-router-dom";
 const AiAssistantContext = createContext(null);
 
 const MAX_CACHED_SESSIONS = 8;
+const SESSION_STORAGE_KEY = "nhdinh:ai:sessions:v1";
+
+function loadPersistedSessions() {
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
 
 export function AiAssistantProvider({ children }) {
   const { pathname } = useLocation();
@@ -31,9 +43,17 @@ export function AiAssistantProvider({ children }) {
   });
 
   // Per-session conversation store prevents Task A and Task B from sharing/mixing context
-  const [sessions, setSessions] = useState(() => ({}));
+  const [sessions, setSessions] = useState(loadPersistedSessions);
   const triggerElRef = useRef(null);
   const prevPathRef = useRef(pathname);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessions));
+    } catch {
+      /* sessionStorage may be blocked */
+    }
+  }, [sessions]);
 
   // If user navigates to another route while an error-scoped drawer is open, detach stale callbacks
   useEffect(() => {
@@ -116,6 +136,17 @@ export function AiAssistantProvider({ children }) {
     });
   }, []);
 
+  const clearSession = useCallback((sessionKey) => {
+    setSessions((prev) => ({
+      ...prev,
+      [sessionKey]: {
+        messages: [],
+        suggestions: null,
+        autoAsked: true,
+      },
+    }));
+  }, []);
+
   const activeSession = sessions[activeContext.sessionKey] || {
     messages: [],
     suggestions: null,
@@ -130,8 +161,17 @@ export function AiAssistantProvider({ children }) {
       openAssistant,
       closeAssistant,
       updateSession,
+      clearSession,
     }),
-    [open, activeContext, activeSession, openAssistant, closeAssistant, updateSession]
+    [
+      open,
+      activeContext,
+      activeSession,
+      openAssistant,
+      closeAssistant,
+      updateSession,
+      clearSession,
+    ]
   );
 
   return (

@@ -174,7 +174,7 @@ export default function DownloaderShell({
       </header>
 
       {/* Seamless Unified Video Download Card ("Thẻ tải video liền mạch") */}
-      <section className="ts-surface ts-dl-card" aria-label={title}>
+      <section className="ts-surface ts-dl-card" data-xray="downloader-card" aria-label={title}>
         {/* Dedicated polite screen-reader announcer for key state milestones ONLY (no % spam) */}
         <div
           className="ts-sr-only"
@@ -305,7 +305,7 @@ export default function DownloaderShell({
               "ts-dl-stage-grid" + (isStandby ? " is-standby" : "")
             }
           >
-            <div className="ts-dl-cover-col">
+            <div className="ts-dl-cover-col" data-xray="cover-stage">
               <CoverStage
                 platformId={platformId}
                 platformName={platformName}
@@ -614,11 +614,13 @@ export default function DownloaderShell({
 
         {/* Zone 3: Isolated High-Frequency Progress Panel (zero parent re-renders) */}
         {progressStore && (
-          <DownloadProgressPanel
-            progressStore={progressStore}
-            platformId={platformId}
-            platformName={platformName}
-          />
+          <div data-xray="progress-panel">
+            <DownloadProgressPanel
+              progressStore={progressStore}
+              platformId={platformId}
+              platformName={platformName}
+            />
+          </div>
         )}
 
         {/* Clear, Actionable Error Card (preserves URL & valid choices for 1-click retry) */}
@@ -787,7 +789,9 @@ export default function DownloaderShell({
       </section>
 
       {/* Recent Downloads on This Device */}
-      <RecentDownloads onRedownload={onRedownload} />
+      <div data-xray="recent-downloads">
+        <RecentDownloads onRedownload={onRedownload} />
+      </div>
 
       {/* Helpful Tip Strip */}
       <aside className="ts-dl-tip">

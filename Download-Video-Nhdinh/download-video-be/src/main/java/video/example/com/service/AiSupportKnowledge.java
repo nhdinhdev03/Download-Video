@@ -3,6 +3,7 @@ package video.example.com.service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import video.example.com.model.ErrorCode;
 import video.example.com.model.Platform;
@@ -19,13 +20,26 @@ public final class AiSupportKnowledge {
     public static final String ACTION_CLEAR_URL = "clear_url";
     public static final String ACTION_LOWER_QUALITY = "choose_lower_quality";
 
+    public record ProposedAction(String type, String label, Map<String, Object> params, boolean requiresConfirm) {
+    }
+
     public record SupportGuide(
             String reply,
             List<String> steps,
             boolean canRetry,
             List<String> actions,
             List<String> suggestions,
-            boolean deterministicError) {
+            boolean deterministicError,
+            List<ProposedAction> proposedActions) {
+        public SupportGuide(
+                String reply,
+                List<String> steps,
+                boolean canRetry,
+                List<String> actions,
+                List<String> suggestions,
+                boolean deterministicError) {
+            this(reply, steps, canRetry, actions, suggestions, deterministicError, List.of());
+        }
     }
 
     private AiSupportKnowledge() {
@@ -345,6 +359,119 @@ public final class AiSupportKnowledge {
         }
         String q = question.toLowerCase(Locale.ROOT);
 
+        // 0. Interactive Platform Commands (Developer X-Ray, Adaptive Perf, Guided Tour, Theme/Lang/Font)
+        if (q.contains("xây dựng như thế nào") || q.contains("kiến trúc") || q.contains("x-ray") || q.contains("xray")
+                || q.contains("developer mode") || q.contains("công nghệ gì") || q.contains("tech stack")) {
+            return new SupportGuide(
+                    "Nhdinh Platform được xây dựng bằng React 18 + Vite 5 + TasteSkill SCSS ở Frontend và Java 17 + Spring Boot 3.5 + SSE/yt-dlp/FFmpeg ở Backend.",
+                    List.of(
+                            "Mở bảng Hiệu năng trên thanh đầu trang (hoặc nhấn Alt + Shift + X) để theo dõi tốc độ thực tế và tối ưu chế độ hiển thị.",
+                            "Chọn chế độ AUTO / HIGH / BALANCED / LITE tùy cấu hình thiết bị và theo dõi Core Web Vitals trực tiếp."),
+                    false,
+                    List.of(ACTION_OPEN_GUIDE),
+                    List.of("Xem thông số hiệu năng trang", "Bắt đầu tham quan hướng dẫn", "Máy tôi hơi yếu, website bị giật"),
+                    true,
+                    List.of(
+                            new ProposedAction("OPEN_DEVELOPER_XRAY", "Mở bảng Hiệu năng", Map.of("tab", "performance"), false)));
+        }
+
+        if (q.contains("máy yếu") || q.contains("hơi yếu") || q.contains("bị giật") || q.contains("lag")
+                || q.contains("tiết kiệm hiệu ứng") || q.contains("giảm hiệu ứng") || q.contains("chế độ nhẹ")
+                || q.contains("lite mode")) {
+            return new SupportGuide(
+                    "Bạn nên bật chế độ Tiết kiệm hiệu ứng (LITE) để tắt hiệu ứng 3D, giảm blur/shadow nặng và ưu tiên tốc độ phản hồi tối đa.",
+                    List.of(
+                            "Bấm nút xác nhận bên dưới để chuyển ngay sang chế độ LITE (tự lưu trên trình duyệt này).",
+                            "Các hiệu ứng nghiêng 3D và đổ bóng nặng sẽ được tắt tự động nhưng giữ nguyên toàn bộ chức năng.",
+                            "Bạn có thể đổi lại AUTO / HIGH / BALANCED / LITE bất cứ lúc nào trong Developer X-Ray → Hiệu năng."),
+                    false,
+                    List.of(),
+                    List.of("Xem thông số hiệu năng trang", "Cách tải video về điện thoại như thế nào?", "Website này được xây dựng như thế nào?"),
+                    true,
+                    List.of(
+                            new ProposedAction("REDUCE_ANIMATIONS", "Bật chế độ tiết kiệm hiệu ứng (LITE)", Map.of("mode", "lite"), true),
+                            new ProposedAction("SHOW_PERFORMANCE", "Mở bảng Hiệu năng", Map.of("tab", "performance"), false)));
+        }
+
+        if (q.contains("hiệu năng") || q.contains("performance") || q.contains("web vitals") || q.contains("tốc độ tải trang")) {
+            return new SupportGuide(
+                    "Bạn có thể theo dõi thời gian phản hồi API thực tế, số request phiên hiện tại và Core Web Vitals (LCP, CLS, TTFB, INP) trực tiếp trong Developer X-Ray.",
+                    List.of(
+                            "Bấm Mở bảng Hiệu năng bên dưới để mở ngay tab Hiệu năng.",
+                            "Chuyển đổi giữa AUTO, HIGH, BALANCED và LITE để kiểm tra tác động tức thì."),
+                    false,
+                    List.of(),
+                    List.of("Máy tôi hơi yếu, website bị giật", "Website này được xây dựng như thế nào?"),
+                    true,
+                    List.of(new ProposedAction("SHOW_PERFORMANCE", "Mở bảng Hiệu năng (X-Ray)", Map.of("tab", "performance"), false)));
+        }
+
+        if (q.contains("tham quan") || q.contains("guided tour") || q.contains("tour") || q.contains("giới thiệu web")) {
+            return new SupportGuide(
+                    "Tôi có thể dẫn bạn đi qua nhanh các khu vực nổi bật của Nhdinh Platform bằng chế độ hướng dẫn tương tác từng bước.",
+                    List.of(
+                            "Bấm Bắt đầu tham quan tương tác bên dưới.",
+                            "Dùng phím mũi tên Trái/Phải hoặc nút Tiếp theo/Quay lại để xem từng tính năng, bấm Escape để thoát."),
+                    false,
+                    List.of(),
+                    List.of("Website này được xây dựng như thế nào?", "Máy tôi hơi yếu, website bị giật"),
+                    true,
+                    List.of(new ProposedAction("START_GUIDED_TOUR", "Bắt đầu tham quan tương tác", Map.of(), false)));
+        }
+
+        if (q.contains("chế độ tối") || q.contains("dark mode") || q.contains("chế độ sáng") || q.contains("light mode")
+                || q.contains("đổi giao diện") || q.contains("theme")) {
+            String targetTheme = (q.contains("tối") || q.contains("dark")) ? "dark"
+                    : (q.contains("sáng") || q.contains("light")) ? "light" : "system";
+            String label = "dark".equals(targetTheme) ? "Chuyển sang Chế độ tối"
+                    : "light".equals(targetTheme) ? "Chuyển sang Chế độ sáng" : "Dùng theo giao diện hệ thống";
+            return new SupportGuide(
+                    "Bạn có thể đổi giữa Chế độ sáng, Chế độ tối hoặc Theo hệ thống ngay lập tức.",
+                    List.of("Bấm xác nhận bên dưới để áp dụng ngay giao diện bạn chọn."),
+                    false,
+                    List.of(),
+                    List.of("Tăng cỡ chữ cho dễ đọc", "Máy tôi hơi yếu, website bị giật"),
+                    true,
+                    List.of(new ProposedAction("CHANGE_THEME", label, Map.of("theme", targetTheme), true)));
+        }
+
+        if (q.contains("cỡ chữ") || q.contains("chữ nhỏ") || q.contains("chữ lớn") || q.contains("font size")) {
+            return new SupportGuide(
+                    "Bạn có thể bật chế độ cỡ chữ lớn hơn (+12%) để đọc thoải mái trên màn hình nhỏ hoặc độ phân giải cao.",
+                    List.of("Bấm xác nhận bên dưới để bật cỡ chữ lớn (tự lưu trên trình duyệt)."),
+                    false,
+                    List.of(),
+                    List.of("Chuyển sang chế độ tối", "Máy tôi hơi yếu, website bị giật"),
+                    true,
+                    List.of(new ProposedAction("INCREASE_FONT_SIZE", "Bật cỡ chữ lớn (+12%)", Map.of("scale", "large"), true)));
+        }
+
+        if (q.contains("đổi ngôn ngữ") || q.contains("tiếng anh") || q.contains("english") || q.contains("language")) {
+            String targetLang = (q.contains("anh") || q.contains("english")) ? "en" : "vi";
+            String label = "en".equals(targetLang) ? "Chuyển sang Tiếng Anh (EN)" : "Chuyển sang Tiếng Việt (VI)";
+            return new SupportGuide(
+                    "Ứng dụng hỗ trợ đa ngôn ngữ (Tiếng Việt mặc định, English, Nhật, Hàn, Trung, Thái, Indo, Tây Ban Nha).",
+                    List.of("Bấm xác nhận bên dưới để chuyển ngôn ngữ ngay."),
+                    false,
+                    List.of(),
+                    List.of("Bắt đầu tham quan hướng dẫn"),
+                    true,
+                    List.of(new ProposedAction("CHANGE_LANGUAGE", label, Map.of("lang", targetLang), true)));
+        }
+
+        if (q.contains("liên hệ") || q.contains("góp ý") || q.contains("báo lỗi cho admin") || q.contains("feedback")) {
+            return new SupportGuide(
+                    "Bạn có thể liên hệ trực tiếp với quản trị viên qua Email hỗ trợ hoặc mở báo lỗi trên GitHub.",
+                    List.of(
+                            "Bấm Mở hộp Liên hệ bên dưới (hoặc nút Liên hệ màu xanh ở góc dưới phải màn hình).",
+                            "Sao chép email hỗ trợ hoặc gửi mô tả lỗi chi tiết kèm nền tảng và mã lỗi."),
+                    false,
+                    List.of(ACTION_OPEN_GUIDE),
+                    List.of("Bắt đầu tham quan hướng dẫn"),
+                    true,
+                    List.of(new ProposedAction("OPEN_FEEDBACK", "Mở hộp Liên hệ & Báo lỗi", Map.of(), false)));
+        }
+
         // 1. "Tôi có thể thử lại ngay không?"
         if (q.contains("thử lại") || q.contains("tai lai") || q.contains("tải lại") || q.contains("retry")) {
             if (errorCode != null) {
@@ -518,7 +645,10 @@ public final class AiSupportKnowledge {
                 "âm thanh", "tiktok", "facebook", "fb", "instagram", "capcut", "youtube", "youtu",
                 "logo", "watermark", "xem trước", "preview", "điện thoại", "iphone", "android",
                 "safari", "chrome", "mạng", "chậm", "timeout", "phát", "codec", "vlc", "ffmpeg",
-                "gần đây", "lịch sử", "bản quyền", "hỗ trợ", "cách dùng", "hướng dẫn", "nhdinh"
+                "gần đây", "lịch sử", "bản quyền", "hỗ trợ", "cách dùng", "hướng dẫn", "nhdinh",
+                "x-ray", "xray", "kiến trúc", "xây dựng", "công nghệ", "hiệu năng", "performance",
+                "máy yếu", "giật", "lag", "lite", "hiệu ứng", "tour", "tham quan", "theme",
+                "tối", "sáng", "dark", "light", "ngôn ngữ", "english", "cỡ chữ", "font", "liên hệ", "góp ý"
         };
         for (String kw : inScopeKeywords) {
             if (q.contains(kw)) {
