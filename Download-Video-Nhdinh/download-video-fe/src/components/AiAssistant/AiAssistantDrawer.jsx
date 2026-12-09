@@ -1,14 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  FaBolt,
   FaBookOpen,
+  FaCheck,
+  FaCompressAlt,
   FaExclamationTriangle,
+  FaExpandAlt,
   FaInfoCircle,
   FaPaperPlane,
+  FaRegCopy,
   FaRobot,
+  FaStopCircle,
   FaSyncAlt,
   FaTimes,
+  FaTrash,
 } from "react-icons/fa";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import {
+  executeValidatedAiAction,
+  sanitizeProposedActions,
+} from "../../features/ai-assistant/actionRegistry";
+import { usePlatformSettings } from "../../features/performance/PlatformSettingsContext";
+import { useClipboardCopy } from "../../hooks/useClipboardCopy";
 import { useI18n } from "../../i18n/I18nContext";
 import { API_BASE } from "../../utils/api";
 import { useAiAssistant } from "./AiAssistantContext";
@@ -31,6 +44,25 @@ const STAGE_KEYS = {
   download: "assistant.stages.download",
 };
 
+/** Safe inline text renderer for **bold** and `code` tokens — zero dangerouslySetInnerHTML. */
+function SafeFormattedText({ text }) {
+  const str = String(text || "");
+  const parts = str.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code key={idx} className="ts-ai-inline-code">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
 function defaultSuggestionsFor(ctx, t) {
   if (ctx?.mode === "error" || ctx?.errorCode) {
     return [
@@ -41,22 +73,40 @@ function defaultSuggestionsFor(ctx, t) {
   }
   return [
     t("assistant.suggestions.howToMobile"),
-    t("assistant.suggestions.missingQuality"),
-    t("assistant.suggestions.playbackMode"),
+    t("assistant.suggestions.howBuilt"),
+    t("assistant.suggestions.reduceEffects"),
   ];
 }
 
 export default function AiAssistantDrawer() {
-  const { t } = useI18n();
-  const { open, activeContext, activeSession, closeAssistant, updateSession } =
-    useAiAssistant();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { lang, setLang, t } = useI18n();
+  const {
+    themeMode,
+    effectivePerf,
+    setThemeMode,
+    setPerfPreference,
+    setFontScale,
+  } = usePlatformSettings();
+  const {
+    open,
+    activeContext,
+    activeSession,
+    closeAssistant,
+    updateSession,
+    clearSession,
+  } = useAiAssistant();
+  const { copiedKey, copy } = useClipboardCopy();
 
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [streamingText, setStreamingText] = useState("");
   const [requestError, setRequestError] = useState(null);
+  const [viewMode, setViewMode] = useState("side"); // side | floating | expanded | fullscreen
 
   const inputRef = useRef(null);
-  const closeBtnRef = useRef(null);
+  const bodyRef = useRef(null);
   const messagesEndRef = useRef(null);
   const abortRef = useRef(null);
   const reqSeqRef = useRef(0);
@@ -80,10 +130,10 @@ export default function AiAssistantDrawer() {
     abortRef.current = null;
     reqSeqRef.current += 1;
     setBusy(false);
+    setStreamingText("");
     setRequestError(null);
   }, [activeContext?.sessionKey, open]);
 
-  // Focus input / close button cleanly when drawer opens
   useEffect(() => {
     if (!open) return undefined;
     const id = requestAnimationFrame(() => {
@@ -92,7 +142,6 @@ export default function AiAssistantDrawer() {
     return () => cancelAnimationFrame(id);
   }, [open, activeContext?.sessionKey]);
 
-  // Escape closes and returns focus to opener button
   useEffect(() => {
     if (!open) return undefined;
     const onKeyDown = (e) => {
@@ -105,14 +154,131 @@ export default function AiAssistantDrawer() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, closeAssistant]);
 
-  // Scroll latest reply into view cleanly
+  // Smart auto-scroll: only scroll if near bottom or new message just arrived
   useEffect(() => {
     if (!open) return;
-    messagesEndRef.current?.scrollIntoView?.({
-      behavior: "auto",
-      block: "end",
-    });
-  }, [open, messages.length, busy]);
+    const el = bodyRef.current;
+    if (el) {
+      const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+      if (distFromBottom < 140 || busy) {
+        messagesEndRef.current?.scrollIntoView?.({
+          behavior: "auto",
+          block: "end",
+        });
+      }
+    }
+  }, [open, messages.length, busy, streamingText]);
+
+  const stopGenerating = useCallback(() => {
+    const partial = streamingText.trim();
+    abortRef.current?.abort();
+    abortRef.current = null;
+    reqSeqRef.current += 1;
+    setBusy(false);
+    setStreamingText("");
+    if (partial && activeContext) {
+      updateSession(activeContext.sessionKey, (cur) => ({
+        ...cur,
+        messages: [
+          ...cur.messages,
+          {
+            id: `a_stop_${Date.now()}`,
+            role: "assistant",
+            text: `${partial}…`,
+            steps: [],
+            source: "ai",
+            aiStatus: "stopped",
+            statusNotice: t("assistant.stoppedNotice"),
+            canRetry: false,
+            actions: [],
+            proposedActions: [],
+          },
+        ],
+      }));
+    }
+  }, [streamingText, activeContext, updateSession]);
+
+  const commitFinalResponse = useCallback(
+    (targetSessionKey, seq, status, data, originalQuestion) => {
+      if (status === 429) {
+        const limitMsg = data.error || t("assistant.errors.rateLimited");
+        setRequestError({
+          kind: "rate_limited",
+          message: limitMsg,
+          lastQuestion: originalQuestion,
+        });
+        if (data.reply) {
+          const safeActions = Array.isArray(data.actions)
+            ? data.actions.filter((a) => ALLOWED_ACTIONS.has(a))
+            : [];
+          updateSession(targetSessionKey, (cur) => ({
+            ...cur,
+            suggestions: Array.isArray(data.suggestions)
+              ? data.suggestions
+              : cur.suggestions,
+            messages: [
+              ...cur.messages,
+              {
+                id: `a_${Date.now()}_${seq}`,
+                role: "assistant",
+                text: String(data.reply),
+                steps: Array.isArray(data.steps)
+                  ? data.steps.slice(0, 3).map(String)
+                  : [],
+                source: data.source || "guide",
+                aiStatus: "rate_limited",
+                statusNotice: limitMsg,
+                canRetry: Boolean(data.canRetry),
+                actions: safeActions,
+                proposedActions: sanitizeProposedActions(data.proposedActions),
+              },
+            ],
+          }));
+        }
+        return;
+      }
+
+      if (status >= 400) {
+        setRequestError({
+          kind: "unavailable",
+          message: data.error || t("assistant.errors.unavailable"),
+          lastQuestion: originalQuestion,
+        });
+        return;
+      }
+
+      const safeActions = Array.isArray(data.actions)
+        ? data.actions.filter((a) => ALLOWED_ACTIONS.has(a))
+        : [];
+      const replyText = String(data.reply || "");
+      const replySteps = Array.isArray(data.steps)
+        ? data.steps.slice(0, 3).map(String)
+        : [];
+
+      updateSession(targetSessionKey, (cur) => ({
+        ...cur,
+        suggestions: Array.isArray(data.suggestions)
+          ? data.suggestions
+          : cur.suggestions,
+        messages: [
+          ...cur.messages,
+          {
+            id: `a_${Date.now()}_${seq}`,
+            role: "assistant",
+            text: replyText,
+            steps: replySteps,
+            source: data.source || "guide",
+            aiStatus: data.aiStatus || "ok",
+            statusNotice: data.statusNotice ? String(data.statusNotice) : "",
+            canRetry: Boolean(data.canRetry),
+            actions: safeActions,
+            proposedActions: sanitizeProposedActions(data.proposedActions),
+          },
+        ],
+      }));
+    },
+    [t, updateSession]
+  );
 
   const askQuestion = useCallback(
     async (rawText, { skipUserEcho = false } = {}) => {
@@ -133,7 +299,6 @@ export default function AiAssistantDrawer() {
       abortRef.current = controller;
       const seq = ++reqSeqRef.current;
 
-      // Build sanitized recent turn history before appending new question
       const recentHistory = messages
         .filter((m) => m && (m.role === "user" || m.role === "assistant") && m.text)
         .slice(-MAX_HISTORY_SEND)
@@ -143,6 +308,7 @@ export default function AiAssistantDrawer() {
         }));
 
       setRequestError(null);
+      setStreamingText("");
       setBusy(true);
 
       if (!skipUserEcho) {
@@ -162,108 +328,144 @@ export default function AiAssistantDrawer() {
       }, REQUEST_TIMEOUT_MS);
 
       try {
+        // Minimal verified context only — NEVER sends full video URL, cookies, or tokens
         const payload = {
           question: text,
           context: {
+            page: pathname,
             platform: activeContext.platform || null,
             stage: activeContext.stage || null,
             errorCode: activeContext.errorCode || null,
             quality: activeContext.quality || null,
+            lang,
+            theme: themeMode,
+            perfMode: effectivePerf,
           },
           history: recentHistory,
         };
 
-        const res = await fetch(`${API_BASE}/assistant/ask`, {
+        // Prefer streaming SSE endpoint when browser supports ReadableStream, fallback cleanly to /ask
+        const canStream =
+          typeof ReadableStream !== "undefined" &&
+          typeof TextDecoder !== "undefined" &&
+          activeContext.mode !== "error";
+
+        const endpoint = canStream
+          ? `${API_BASE}/assistant/stream`
+          : `${API_BASE}/assistant/ask`;
+
+        let res = await fetch(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
           signal: controller.signal,
         });
-        const data = await res.json().catch(() => ({}));
 
-        // Ignore stale response if user switched task or closed drawer
+        // Graceful fallback if /stream is mocked or returns non-SSE in test/older proxy
+        const contentType = res.headers?.get?.("content-type") || "";
+        if (canStream && (!contentType.includes("text/event-stream") || !res.body?.getReader)) {
+          const jsonCheck = await res.json().catch(() => null);
+          if (jsonCheck && (jsonCheck.reply || jsonCheck.error)) {
+            if (
+              reqSeqRef.current !== seq ||
+              sessionKeyRef.current !== targetSessionKey
+            ) {
+              return;
+            }
+            commitFinalResponse(
+              targetSessionKey,
+              seq,
+              res.status,
+              jsonCheck,
+              text
+            );
+            return;
+          }
+          res = await fetch(`${API_BASE}/assistant/ask`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            signal: controller.signal,
+          });
+        }
+
+        if (contentType.includes("text/event-stream") && res.body?.getReader) {
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buf = "";
+          let acc = "";
+          let receivedDone = false;
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (
+              reqSeqRef.current !== seq ||
+              sessionKeyRef.current !== targetSessionKey
+            ) {
+              reader.cancel().catch(() => {});
+              return;
+            }
+            buf += decoder.decode(value, { stream: true });
+            let idx;
+            while ((idx = buf.indexOf("\n\n")) >= 0) {
+              const block = buf.slice(0, idx);
+              buf = buf.slice(idx + 2);
+              for (const line of block.split("\n")) {
+                if (!line.startsWith("data:")) continue;
+                try {
+                  const evt = JSON.parse(line.slice(5).trim());
+                  if (evt.type === "delta" && evt.chunk) {
+                    acc += evt.chunk;
+                    setStreamingText(acc);
+                  } else if (evt.type === "done") {
+                    receivedDone = true;
+                    setStreamingText("");
+                    commitFinalResponse(
+                      targetSessionKey,
+                      seq,
+                      evt.httpStatus || 200,
+                      evt,
+                      text
+                    );
+                  } else if (evt.type === "error") {
+                    receivedDone = true;
+                    setStreamingText("");
+                    commitFinalResponse(
+                      targetSessionKey,
+                      seq,
+                      evt.status || 400,
+                      evt,
+                      text
+                    );
+                  }
+                } catch {
+                  /* ignore malformed SSE chunk */
+                }
+              }
+            }
+          }
+          if (!receivedDone && acc) {
+            setStreamingText("");
+            commitFinalResponse(
+              targetSessionKey,
+              seq,
+              200,
+              { reply: acc, steps: [], source: "ai", aiStatus: "ok" },
+              text
+            );
+          }
+          return;
+        }
+
+        const data = await res.json().catch(() => ({}));
         if (
           reqSeqRef.current !== seq ||
           sessionKeyRef.current !== targetSessionKey
         ) {
           return;
         }
-
-        if (res.status === 429) {
-          const limitMsg = data.error || t("assistant.errors.rateLimited");
-          setRequestError({
-            kind: "rate_limited",
-            message: limitMsg,
-            lastQuestion: text,
-          });
-          // If backend returned verified fallback guide alongside 429, still display it!
-          if (data.reply) {
-            const safeActions = Array.isArray(data.actions)
-              ? data.actions.filter((a) => ALLOWED_ACTIONS.has(a))
-              : [];
-            updateSession(targetSessionKey, (cur) => ({
-              ...cur,
-              suggestions: Array.isArray(data.suggestions)
-                ? data.suggestions
-                : cur.suggestions,
-              messages: [
-                ...cur.messages,
-                {
-                  id: `a_${Date.now()}_${seq}`,
-                  role: "assistant",
-                  text: String(data.reply),
-                  steps: Array.isArray(data.steps)
-                    ? data.steps.slice(0, 3).map(String)
-                    : [],
-                  source: data.source || "guide",
-                  aiStatus: "rate_limited",
-                  statusNotice: limitMsg,
-                  canRetry: Boolean(data.canRetry),
-                  actions: safeActions,
-                },
-              ],
-            }));
-          }
-          return;
-        }
-
-        if (!res.ok) {
-          setRequestError({
-            kind: "unavailable",
-            message: data.error || t("assistant.errors.unavailable"),
-            lastQuestion: text,
-          });
-          return;
-        }
-
-        const safeActions = Array.isArray(data.actions)
-          ? data.actions.filter((a) => ALLOWED_ACTIONS.has(a))
-          : [];
-        const replyText = String(data.reply || "");
-        const replySteps = Array.isArray(data.steps)
-          ? data.steps.slice(0, 3).map(String)
-          : [];
-
-        updateSession(targetSessionKey, (cur) => ({
-          ...cur,
-          suggestions: Array.isArray(data.suggestions)
-            ? data.suggestions
-            : cur.suggestions,
-          messages: [
-            ...cur.messages,
-            {
-              id: `a_${Date.now()}_${seq}`,
-              role: "assistant",
-              text: replyText,
-              steps: replySteps,
-              source: data.source || "guide",
-              aiStatus: data.aiStatus || "ok",
-              statusNotice: data.statusNotice ? String(data.statusNotice) : "",
-              canRetry: Boolean(data.canRetry),
-              actions: safeActions,
-            },
-          ],
-        }));
+        commitFinalResponse(targetSessionKey, seq, res.status, data, text);
       } catch (err) {
         if (
           reqSeqRef.current !== seq ||
@@ -271,6 +473,7 @@ export default function AiAssistantDrawer() {
         ) {
           return;
         }
+        setStreamingText("");
         if (timedOut) {
           setRequestError({
             kind: "timeout",
@@ -294,10 +497,20 @@ export default function AiAssistantDrawer() {
         }
       }
     },
-    [activeContext, messages, t, updateSession]
+    [
+      activeContext,
+      messages,
+      pathname,
+      lang,
+      themeMode,
+      effectivePerf,
+      t,
+      updateSession,
+      commitFinalResponse,
+    ]
   );
 
-  // When opened from a failed download card for the first time, automatically diagnose the error once
+  // Auto-diagnose once on first open from a failed download card
   useEffect(() => {
     if (!open || !activeContext || activeContext.mode !== "error") return;
     if (activeSession?.autoAsked || messages.length > 0) return;
@@ -341,22 +554,45 @@ export default function AiAssistantDrawer() {
     fn();
   };
 
-  const handleClearAction = () => {
+  const handleClearUrlAction = () => {
     const fn = activeContext.onClearUrl;
     if (typeof fn !== "function") return;
     closeAssistant({ restoreFocus: false });
     fn();
   };
 
+  const handleProposedAction = (action) => {
+    executeValidatedAiAction(action, {
+      navigate,
+      setThemeMode,
+      setLang,
+      setPerfPreference,
+      setFontScale,
+      closeAssistant,
+      t,
+    });
+  };
+
+  const cycleViewMode = () => {
+    setViewMode((prev) => {
+      if (prev === "side") return "expanded";
+      if (prev === "expanded") return "floating";
+      return "side";
+    });
+  };
+
   return (
-    <div className="ts-ai-root" role="presentation">
+    <div
+      className={`ts-ai-root is-mode-${viewMode}`}
+      role="presentation"
+    >
       <div
         className="ts-ai-backdrop"
         onClick={() => closeAssistant({ restoreFocus: true })}
         aria-hidden="true"
       />
       <aside
-        className="ts-ai-drawer"
+        className={`ts-ai-drawer is-mode-${viewMode}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="ts-ai-title"
@@ -373,20 +609,49 @@ export default function AiAssistantDrawer() {
               <p className="ts-ai-subtitle">{t("assistant.subtitle")}</p>
             </div>
           </div>
-          <button
-            ref={closeBtnRef}
-            type="button"
-            className="ts-ai-close"
-            onClick={() => closeAssistant({ restoreFocus: true })}
-            aria-label={t("assistant.closeAria")}
-          >
-            <FaTimes size={14} aria-hidden="true" />
-          </button>
+
+          <div className="ts-ai-head-controls">
+            {messages.length > 0 && (
+              <button
+                type="button"
+                className="ts-ai-icon-btn"
+                onClick={() => clearSession(activeContext.sessionKey)}
+                aria-label={t("assistant.clearChat")}
+                title={t("assistant.clearChat")}
+              >
+                <FaTrash size={12} aria-hidden="true" />
+              </button>
+            )}
+            <button
+              type="button"
+              className="ts-ai-icon-btn"
+              onClick={cycleViewMode}
+              aria-label={t("assistant.resizeFrame")}
+              title={t("assistant.resizeFrameTitle")}
+            >
+              {viewMode === "expanded" || viewMode === "fullscreen" ? (
+                <FaCompressAlt size={12} aria-hidden="true" />
+              ) : (
+                <FaExpandAlt size={12} aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              className="ts-ai-close"
+              onClick={() => closeAssistant({ restoreFocus: true })}
+              aria-label={t("assistant.closeAria")}
+            >
+              <FaTimes size={14} aria-hidden="true" />
+            </button>
+          </div>
         </header>
 
-        {/* Verified Error Context Bar (never includes full URL, cookie or raw log) */}
+        {/* Verified Error Context Bar */}
         {activeContext.mode === "error" && (
-          <div className="ts-ai-context-bar" aria-label={t("assistant.contextAria")}>
+          <div
+            className="ts-ai-context-bar"
+            aria-label={t("assistant.contextAria")}
+          >
             {activeContext.platformName && (
               <span className="ts-ai-ctx-chip">
                 {t("assistant.ctxPlatform", {
@@ -407,8 +672,9 @@ export default function AiAssistantDrawer() {
           </div>
         )}
 
-        {/* Messages Thread (strictly plain React text, zero HTML execution) */}
+        {/* Messages Thread */}
         <div
+          ref={bodyRef}
           className="ts-ai-body"
           role="log"
           aria-live="polite"
@@ -435,12 +701,18 @@ export default function AiAssistantDrawer() {
               typeof activeContext.onClearUrl === "function";
             const showGuideLink =
               msg.role === "assistant" && msg.actions?.includes("open_guide");
+            const proposed = Array.isArray(msg.proposedActions)
+              ? msg.proposedActions
+              : [];
+            const fullCopyText = [
+              msg.text,
+              ...(msg.steps || []).map((s, i) => `${i + 1}. ${s}`),
+            ]
+              .filter(Boolean)
+              .join("\n");
 
             return (
-              <article
-                key={msg.id}
-                className={`ts-ai-msg is-${msg.role}`}
-              >
+              <article key={msg.id} className={`ts-ai-msg is-${msg.role}`}>
                 {msg.role === "assistant" && msg.statusNotice && (
                   <p className="ts-ai-status-note">
                     <FaInfoCircle size={12} aria-hidden="true" />
@@ -448,17 +720,21 @@ export default function AiAssistantDrawer() {
                   </p>
                 )}
 
-                <p className="ts-ai-msg-text">{msg.text}</p>
+                <p className="ts-ai-msg-text">
+                  <SafeFormattedText text={msg.text} />
+                </p>
 
                 {Array.isArray(msg.steps) && msg.steps.length > 0 && (
                   <ol className="ts-ai-steps">
                     {msg.steps.slice(0, 3).map((step, idx) => (
-                      <li key={idx}>{step}</li>
+                      <li key={idx}>
+                        <SafeFormattedText text={step} />
+                      </li>
                     ))}
                   </ol>
                 )}
 
-                {(showRetryBtn || showClearBtn || showGuideLink) && (
+                {msg.role === "assistant" && (
                   <div className="ts-ai-msg-actions">
                     {showRetryBtn && (
                       <button
@@ -470,15 +746,37 @@ export default function AiAssistantDrawer() {
                         <span>{t("assistant.retryDownload")}</span>
                       </button>
                     )}
+
+                    {proposed.map((act) => (
+                      <button
+                        key={`${msg.id}_${act.type}`}
+                        type="button"
+                        className={`ts-btn ${
+                          act.requiresConfirm ? "ts-btn-accent" : "ts-btn-light"
+                        } ts-ai-action-btn`}
+                        onClick={() => handleProposedAction(act)}
+                      >
+                        <FaBolt size={11} aria-hidden="true" />
+                        <span>
+                          {act.requiresConfirm
+                            ? t("assistant.confirmPrefix", {
+                                label: act.label,
+                              })
+                            : act.label}
+                        </span>
+                      </button>
+                    ))}
+
                     {showClearBtn && (
                       <button
                         type="button"
                         className="ts-ai-action-link"
-                        onClick={handleClearAction}
+                        onClick={handleClearUrlAction}
                       >
                         {t("downloader.clearUrl")}
                       </button>
                     )}
+
                     {showGuideLink && (
                       <Link
                         to="/guide"
@@ -489,6 +787,20 @@ export default function AiAssistantDrawer() {
                         <span>{t("assistant.openGuide")}</span>
                       </Link>
                     )}
+
+                    <button
+                      type="button"
+                      className="ts-ai-copy-btn"
+                      onClick={() => copy(fullCopyText, msg.id)}
+                      aria-label={t("assistant.copyReply")}
+                      title={t("assistant.copyShort")}
+                    >
+                      {copiedKey === msg.id ? (
+                        <FaCheck size={11} aria-hidden="true" />
+                      ) : (
+                        <FaRegCopy size={11} aria-hidden="true" />
+                      )}
+                    </button>
                   </div>
                 )}
               </article>
@@ -501,12 +813,28 @@ export default function AiAssistantDrawer() {
               role="status"
               aria-busy="true"
             >
-              <span className="ts-ai-typing-dots" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
-              <span>{t("assistant.thinking")}</span>
+              {streamingText ? (
+                <p className="ts-ai-msg-text">
+                  <SafeFormattedText text={streamingText} />
+                </p>
+              ) : (
+                <>
+                  <span className="ts-ai-typing-dots" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <span>{t("assistant.thinking")}</span>
+                </>
+              )}
+              <button
+                type="button"
+                className="ts-ai-stop-btn"
+                onClick={stopGenerating}
+              >
+                <FaStopCircle size={12} aria-hidden="true" />
+                <span>{t("assistant.stopBtn")}</span>
+              </button>
             </div>
           )}
 
@@ -556,7 +884,7 @@ export default function AiAssistantDrawer() {
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Contextual Suggested Questions */}
+        {/* Contextual Suggested Questions + Composer */}
         <div className="ts-ai-foot">
           <div
             className="ts-ai-suggestions"

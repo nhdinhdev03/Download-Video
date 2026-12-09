@@ -8,6 +8,9 @@ function canUseFinePointerDepth() {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
     return false;
   }
+  if (document.documentElement?.dataset?.perf === "lite") {
+    return false;
+  }
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     return false;
   }

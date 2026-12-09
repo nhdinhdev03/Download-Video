@@ -1,25 +1,53 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
-  FaArrowRight,
   FaBars,
   FaCheck,
+  FaCompass,
   FaDownload,
   FaGlobe,
   FaMoon,
   FaSun,
+  FaTachometerAlt,
   FaTimes,
 } from "react-icons/fa";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { AiAssistantProvider } from "../components/AiAssistant/AiAssistantContext";
-import AiAssistantDrawer from "../components/AiAssistant/AiAssistantDrawer";
+import {
+  AiAssistantProvider,
+  useAiAssistant,
+} from "../components/AiAssistant/AiAssistantContext";
 import CopyrightNoticeModal, {
   isCopyrightAcknowledged,
   persistCopyrightAcknowledged,
 } from "../components/CopyrightNotice/CopyrightNoticeModal";
 import FloatingSupportDock from "../components/FloatingSupportDock/FloatingSupportDock";
+import {
+  DeveloperXRayProvider,
+  useDeveloperXRay,
+} from "../features/developer-xray/DeveloperXRayContext";
+import {
+  GuidedTourProvider,
+  useGuidedTour,
+} from "../features/guided-tour/GuidedTourContext";
+import { installMetricsObserver } from "../features/performance/metricsStore";
+import {
+  PlatformSettingsProvider,
+  usePlatformSettings,
+} from "../features/performance/PlatformSettingsContext";
 import { useI18n } from "../i18n/I18nContext";
+import ToastHost from "../shared/components/ToastHost";
 import { trackPageView } from "../utils/analytics";
 import "./MainLayout.scss";
+
+// Heavy interactive overlays are lazy-loaded strictly on demand (zero initial homepage bundle tax)
+const AiAssistantDrawer = lazy(() =>
+  import("../components/AiAssistant/AiAssistantDrawer")
+);
+const DeveloperXRayOverlay = lazy(() =>
+  import("../features/developer-xray/DeveloperXRayOverlay")
+);
+const GuidedTourOverlay = lazy(() =>
+  import("../features/guided-tour/GuidedTourOverlay")
+);
 
 export const PALETTES = [
   {
@@ -67,24 +95,25 @@ const ROUTE_TITLE_KEYS = {
 };
 
 const VALID_PALETTE_IDS = new Set(PALETTES.map((p) => p.id));
-const THEME_STORAGE_KEY = "theme:mode:v2";
 
-export default function MainLayout({ children }) {
+function MainLayoutInner({ children }) {
   const location = useLocation();
-  const { lang, setLang, language, languages, t } = useI18n();
+  const { lang, setLang, preloadLang, language, languages, t } = useI18n();
+  const {
+    dark,
+    themeMode,
+    setThemeMode,
+    toggleDark,
+    perfPreference,
+    effectivePerf,
+    setPerfPreference,
+  } = usePlatformSettings();
+  const { enabled: xrayEnabled, toggleXRay } = useDeveloperXRay();
+  const { open: aiOpen } = useAiAssistant();
+  const { active: tourActive, startTour } = useGuidedTour();
+
   const paletteRef = useRef(null);
   const langRef = useRef(null);
-
-  const [dark, setDark] = useState(() => {
-    try {
-      const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      if (saved === "dark") return true;
-      if (saved === "light") return false;
-    } catch {
-      /* Storage can be disabled. */
-    }
-    return false;
-  });
 
   const [palette, setPalette] = useState(() => {
     try {
@@ -124,13 +153,8 @@ export default function MainLayout({ children }) {
   const activePaletteName = t(`palettes.${activePalette.id}`);
 
   useEffect(() => {
-    document.body.classList.toggle("dark-mode", dark);
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, dark ? "dark" : "light");
-    } catch {
-      /* Optional preference. */
-    }
-  }, [dark]);
+    installMetricsObserver();
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.palette = palette;
@@ -185,7 +209,6 @@ export default function MainLayout({ children }) {
     };
   }, []);
 
-  // Only attach global Escape & outside-click listeners while a popover or mobile drawer is open
   const hasOpenOverlay = menuOpen || paletteOpen || langOpen;
   useEffect(() => {
     if (!hasOpenOverlay) return undefined;
@@ -213,16 +236,16 @@ export default function MainLayout({ children }) {
   }, [hasOpenOverlay]);
 
   return (
-    <AiAssistantProvider>
-      <div
-        className={"ts-shell" + (dark ? " dark-mode" : "")}
-        data-palette={palette}
-      >
+    <div
+      className={"ts-shell" + (dark ? " dark-mode" : "")}
+      data-palette={palette}
+    >
       <a className="ts-skip" href="#vd-content">
         {t("nav.skipToContent")}
       </a>
 
       <header
+        data-xray="app-header"
         className={
           "ts-header" +
           (scrolled ? " is-scrolled" : "") +
@@ -249,6 +272,20 @@ export default function MainLayout({ children }) {
           </nav>
 
           <div className="ts-nav-right">
+            {/* Performance Optimization Panel Toggle */}
+            <button
+              type="button"
+              className={
+                "ts-icon-btn ts-xray-nav-btn" + (xrayEnabled ? " is-active" : "")
+              }
+              onClick={(e) => toggleXRay(e.currentTarget)}
+              aria-label={t("xray.tabPerformance")}
+              aria-pressed={xrayEnabled}
+              title={`${t("xray.tabPerformance")} (Alt+Shift+X)`}
+            >
+              <FaTachometerAlt size={14} aria-hidden="true" />
+            </button>
+
             {/* Multi-Language Switcher */}
             <div className="ts-lang-anchor" ref={langRef}>
               <button
@@ -273,7 +310,9 @@ export default function MainLayout({ children }) {
                   role="menu"
                   aria-label={t("nav.languageHeading")}
                 >
-                  <p className="ts-palette-heading">{t("nav.languageHeading")}</p>
+                  <p className="ts-palette-heading">
+                    {t("nav.languageHeading")}
+                  </p>
                   {languages.map((item) => {
                     const active = item.code === lang;
                     return (
@@ -286,6 +325,8 @@ export default function MainLayout({ children }) {
                           "ts-palette-option ts-lang-option" +
                           (active ? " is-active" : "")
                         }
+                        onMouseEnter={() => preloadLang(item.code)}
+                        onFocus={() => preloadLang(item.code)}
                         onClick={() => {
                           setLang(item.code);
                           setLangOpen(false);
@@ -309,7 +350,7 @@ export default function MainLayout({ children }) {
               )}
             </div>
 
-            {/* Signal Accent Palette Switcher */}
+            {/* Signal Accent Palette, Theme Mode & Adaptive Performance Switcher */}
             <div className="ts-palette-anchor" ref={paletteRef}>
               <button
                 type="button"
@@ -372,6 +413,43 @@ export default function MainLayout({ children }) {
                       </button>
                     );
                   })}
+
+                  <div className="ts-popover-sep" />
+                  <p className="ts-palette-heading">{t("nav.themeHeading")}</p>
+                  <div className="ts-popover-seg">
+                    {[
+                      { id: "light", label: t("nav.themeLight") },
+                      { id: "system", label: t("nav.themeSystem") },
+                      { id: "dark", label: t("nav.themeDark") },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className={themeMode === opt.id ? "is-active" : ""}
+                        onClick={() => setThemeMode(opt.id)}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <p className="ts-palette-heading" style={{ marginTop: 8 }}>
+                    {t("nav.effectsHeading", {
+                      mode: effectivePerf.toUpperCase(),
+                    })}
+                  </p>
+                  <div className="ts-popover-seg">
+                    {["auto", "high", "balanced", "lite"].map((mode) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        className={perfPreference === mode ? "is-active" : ""}
+                        onClick={() => setPerfPreference(mode)}
+                      >
+                        {mode.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -379,7 +457,7 @@ export default function MainLayout({ children }) {
             <button
               type="button"
               className="ts-icon-btn"
-              onClick={() => setDark((prev) => !prev)}
+              onClick={toggleDark}
               aria-label={
                 dark ? t("nav.switchToLight") : t("nav.switchToDark")
               }
@@ -387,14 +465,6 @@ export default function MainLayout({ children }) {
             >
               {dark ? <FaSun /> : <FaMoon />}
             </button>
-
-            <Link
-              className="ts-btn ts-btn-accent ts-nav-cta"
-              to="/download/tiktok"
-            >
-              <span>{t("nav.downloadNow")}</span>
-              <FaArrowRight size={11} aria-hidden="true" />
-            </Link>
 
             <button
               type="button"
@@ -434,6 +504,33 @@ export default function MainLayout({ children }) {
                   </NavLink>
                 ))}
               </nav>
+
+              <div className="ts-mobile-tools">
+                <button
+                  type="button"
+                  className={
+                    "ts-btn ts-btn-ghost" + (xrayEnabled ? " is-active" : "")
+                  }
+                  onClick={() => {
+                    setMenuOpen(false);
+                    toggleXRay();
+                  }}
+                >
+                  <FaTachometerAlt size={13} aria-hidden="true" />
+                  <span>{t("xray.tabPerformance")}</span>
+                </button>
+                <button
+                  type="button"
+                  className="ts-btn ts-btn-ghost"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    startTour();
+                  }}
+                >
+                  <FaCompass size={13} aria-hidden="true" />
+                  <span>{t("nav.guidedTour")}</span>
+                </button>
+              </div>
 
               <div className="ts-mobile-langs">
                 <span className="ts-mobile-pal-label">
@@ -484,17 +581,6 @@ export default function MainLayout({ children }) {
                   })}
                 </div>
               </div>
-
-              <div className="ts-mobile-foot">
-                <Link
-                  className="ts-btn ts-btn-accent"
-                  to="/download/tiktok"
-                  onClick={() => setMenuOpen(false)}
-                >
-                  <FaDownload aria-hidden="true" />
-                  <span>{t("nav.startDownload")}</span>
-                </Link>
-              </div>
             </div>
           </>
         )}
@@ -506,96 +592,75 @@ export default function MainLayout({ children }) {
         </div>
       </main>
 
+      {/* Compact, Clean Architectural Studio Footer (no duplicated giant CTA or watermark) */}
       <footer className="ts-footer">
-        <div className="ts-footer-rule" aria-hidden="true" />
-        <div className="ts-footer-body">
-          <div className="ts-wrap ts-footer-grid">
-            <div className="ts-foot-cta">
-              <p className="ts-foot-eyebrow">{t("footer.eyebrow")}</p>
-              <h2>{t("footer.heading")}</h2>
-              <p className="ts-foot-desc">{t("footer.desc")}</p>
-              <div className="ts-foot-actions">
-                <Link className="ts-btn ts-btn-accent" to="/download/tiktok">
-                  <span>{t("footer.openTiktok")}</span>
-                  <FaArrowRight size={12} aria-hidden="true" />
-                </Link>
-                <Link className="ts-foot-ghost" to="/guide">
-                  {t("footer.viewGuide")}
-                </Link>
-              </div>
-            </div>
-
-            <div className="ts-foot-cols">
-              <nav
-                aria-label={t("footer.platformsHeading")}
-                className="ts-foot-col"
-              >
-                <h3>{t("footer.platformsHeading")}</h3>
-                <ul>
-                  <li>
-                    <Link to="/download/tiktok">{t("footer.tiktokLink")}</Link>
-                  </li>
-                  <li>
-                    <Link to="/download/facebook">
-                      {t("footer.facebookLink")}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/download/instagram">
-                      {t("footer.instagramLink")}
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/download/capcut">{t("footer.capcutLink")}</Link>
-                  </li>
-                  <li>
-                    <Link to="/download/youtube">{t("footer.youtubeLink")}</Link>
-                  </li>
-                </ul>
-              </nav>
-
-              <nav
-                aria-label={t("footer.resourcesHeading")}
-                className="ts-foot-col"
-              >
-                <h3>{t("footer.resourcesHeading")}</h3>
-                <ul>
-                  <li>
-                    <Link to="/">{t("footer.homeLink")}</Link>
-                  </li>
-                  <li>
-                    <Link to="/guide">{t("footer.guideLink")}</Link>
-                  </li>
-                  <li>
-                    <Link to="/guide#luu-y">{t("footer.copyrightLink")}</Link>
-                  </li>
-                  <li>
-                    <Link to="/admin/analytics">{t("footer.adminLink")}</Link>
-                  </li>
-                </ul>
-              </nav>
-            </div>
+        <div className="ts-wrap ts-footer-compact">
+          <div className="ts-foot-brand-col">
+            <Link className="ts-brand" to="/" aria-label="Nhdinh Downloader">
+              <span className="ts-brand-mark" aria-hidden="true">
+                <FaDownload />
+              </span>
+              <span className="ts-brand-name">Nhdinh</span>
+            </Link>
+            <p className="ts-foot-tagline">{t("footer.desc")}</p>
           </div>
 
-          <div className="ts-wrap ts-foot-meta">
-            <span>© {new Date().getFullYear()} Nhdinh Downloader</span>
-            <span>{t("footer.disclaimer")}</span>
-          </div>
+          <div className="ts-foot-links-row">
+            <nav aria-label={t("footer.platformsHeading")} className="ts-foot-col">
+              <h3>{t("footer.platformsHeading")}</h3>
+              <ul>
+                <li><Link to="/download/tiktok">TikTok</Link></li>
+                <li><Link to="/download/facebook">Facebook</Link></li>
+                <li><Link to="/download/instagram">Instagram</Link></li>
+                <li><Link to="/download/capcut">CapCut</Link></li>
+                <li><Link to="/download/youtube">YouTube</Link></li>
+              </ul>
+            </nav>
 
-          <div className="ts-wordmark-wrap" aria-hidden="true">
-            <div className="ts-fs-word">NHDINH</div>
+            <nav aria-label={t("footer.resourcesHeading")} className="ts-foot-col">
+              <h3>{t("footer.resourcesHeading")}</h3>
+              <ul>
+                <li><Link to="/guide">{t("footer.guideLink")}</Link></li>
+                <li><Link to="/guide#luu-y">{t("footer.copyrightLink")}</Link></li>
+                <li><Link to="/admin/analytics">{t("footer.adminLink")}</Link></li>
+              </ul>
+            </nav>
           </div>
+        </div>
+
+        <div className="ts-wrap ts-foot-meta">
+          <span>© {new Date().getFullYear()} Nhdinh Downloader</span>
+          <span>{t("footer.disclaimer")}</span>
         </div>
       </footer>
 
-        <CopyrightNoticeModal
-          open={copyrightOpen && !location.pathname.startsWith("/admin")}
-          onClose={handleCloseCopyright}
-        />
+      <CopyrightNoticeModal
+        open={copyrightOpen && !location.pathname.startsWith("/admin")}
+        onClose={handleCloseCopyright}
+      />
 
-        <FloatingSupportDock />
-        <AiAssistantDrawer />
-      </div>
-    </AiAssistantProvider>
+      {!menuOpen && <FloatingSupportDock />}
+      <ToastHost />
+
+      <Suspense fallback={null}>
+        {aiOpen && <AiAssistantDrawer />}
+        {xrayEnabled && <DeveloperXRayOverlay />}
+        {tourActive && <GuidedTourOverlay />}
+      </Suspense>
+    </div>
+  );
+}
+
+export default function MainLayout({ children }) {
+  return (
+    <PlatformSettingsProvider>
+      <DeveloperXRayProvider>
+        <GuidedTourProvider>
+          <AiAssistantProvider>
+            <MainLayoutInner>{children}</MainLayoutInner>
+          </AiAssistantProvider>
+        </GuidedTourProvider>
+      </DeveloperXRayProvider>
+    </PlatformSettingsProvider>
   );
 }

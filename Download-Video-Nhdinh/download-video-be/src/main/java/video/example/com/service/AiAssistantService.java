@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Semaphore;
 import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Service;
@@ -51,6 +52,7 @@ public class AiAssistantService {
     private final AiAssistantProperties props;
     private final AiProviderClient providerClient;
     private final Map<String, Deque<Long>> rateBuckets = new ConcurrentHashMap<>();
+    private final Semaphore concurrencyGate = new Semaphore(8);
 
     public record AskContext(String platform, String stage, String errorCode, String quality) {
     }
@@ -149,9 +151,9 @@ public class AiAssistantService {
 
         boolean hasFollowUpHistory = !cleanHistory.isEmpty();
 
-        // 1. Prioritize verified deterministic guides for known errors & direct FAQ queries
+        // 1. Prioritize verified deterministic guides for known errors & direct FAQ/interactive queries
         if (topicGuide != null && (!hasFollowUpHistory || topicGuide.deterministicError())) {
-            if (!hasFollowUpHistory || !props.isConfigured()) {
+            if (!hasFollowUpHistory || !props.isConfigured() || !topicGuide.proposedActions().isEmpty()) {
                 return new AskResponse(200, buildBody(
                         topicGuide.reply(),
                         topicGuide.steps(),
@@ -160,6 +162,7 @@ public class AiAssistantService {
                         null,
                         topicGuide.canRetry(),
                         topicGuide.actions(),
+                        topicGuide.proposedActions(),
                         topicGuide.suggestions(),
                         platform, stage, errorCode));
             }
@@ -167,41 +170,57 @@ public class AiAssistantService {
 
         // 2. Contextual follow-ups or open questions -> call AI provider when configured
         if (props.isConfigured()) {
-            String systemPrompt = buildSystemPrompt(platform, stage, errorCode, quality, errorGuide);
-            List<AiProviderClient.ChatTurn> outbound = new ArrayList<>(cleanHistory);
-            outbound.add(new AiProviderClient.ChatTurn("user", cleanQuestion));
-
-            AiProviderClient.ProviderResult aiRes = providerClient.generate(systemPrompt, outbound);
-            if (aiRes.status() == AiProviderClient.Status.OK && aiRes.text() != null && !aiRes.text().isBlank()) {
-                ParsedAnswer parsed = parsePlainTextAnswer(aiRes.text());
-                boolean canRetry = AiSupportKnowledge.isRetryableCode(errorCode);
-                List<String> actions = errorCode != null
-                        ? AiSupportKnowledge.defaultActionsFor(errorCode)
-                        : List.of(AiSupportKnowledge.ACTION_OPEN_GUIDE);
-                return new AskResponse(200, buildBody(
-                        parsed.reply(),
-                        parsed.steps(),
-                        "ai",
-                        "ok",
-                        null,
-                        canRetry,
-                        actions,
-                        AiSupportKnowledge.suggestionsFor(errorCode, platform),
-                        platform, stage, errorCode));
+            if (!concurrencyGate.tryAcquire()) {
+                return fallbackResponse(
+                        topicGuide,
+                        errorGuide,
+                        "rate_limited",
+                        "Hệ thống AI đang phục vụ nhiều yêu cầu đồng thời. Đang hiển thị hướng dẫn có sẵn.",
+                        platform, stage, errorCode);
             }
+            try {
+                String systemPrompt = buildSystemPrompt(platform, stage, errorCode, quality, errorGuide);
+                List<AiProviderClient.ChatTurn> outbound = new ArrayList<>(cleanHistory);
+                outbound.add(new AiProviderClient.ChatTurn("user", cleanQuestion));
 
-            // Provider timeout / rate-limit / unavailable -> fall back cleanly to fixed guide if available
-            String aiStatus = switch (aiRes.status()) {
-                case TIMEOUT -> "timeout";
-                case RATE_LIMITED -> "rate_limited";
-                default -> "unavailable";
-            };
-            String notice = switch (aiRes.status()) {
-                case TIMEOUT -> "Trợ lý AI phản hồi quá thời gian chờ. Hệ thống đang hiển thị hướng dẫn có sẵn.";
-                case RATE_LIMITED -> "Dịch vụ AI đang tạm hết lượt xử lý. Hệ thống đang hiển thị hướng dẫn có sẵn.";
-                default -> "Dịch vụ AI hiện tạm không khả dụng. Hệ thống đang hiển thị hướng dẫn có sẵn.";
-            };
-            return fallbackResponse(topicGuide, errorGuide, aiStatus, notice, platform, stage, errorCode);
+                AiProviderClient.ProviderResult aiRes = providerClient.generate(systemPrompt, outbound);
+                if (aiRes.status() == AiProviderClient.Status.OK && aiRes.text() != null && !aiRes.text().isBlank()) {
+                    ParsedAnswer parsed = parsePlainTextAnswer(aiRes.text());
+                    boolean canRetry = AiSupportKnowledge.isRetryableCode(errorCode);
+                    List<String> actions = errorCode != null
+                            ? AiSupportKnowledge.defaultActionsFor(errorCode)
+                            : List.of(AiSupportKnowledge.ACTION_OPEN_GUIDE);
+                    List<AiSupportKnowledge.ProposedAction> proposed = topicGuide != null
+                            ? topicGuide.proposedActions()
+                            : List.of();
+                    return new AskResponse(200, buildBody(
+                            parsed.reply(),
+                            parsed.steps(),
+                            "ai",
+                            "ok",
+                            null,
+                            canRetry,
+                            actions,
+                            proposed,
+                            AiSupportKnowledge.suggestionsFor(errorCode, platform),
+                            platform, stage, errorCode));
+                }
+
+                // Provider timeout / rate-limit / unavailable -> fall back cleanly to fixed guide if available
+                String aiStatus = switch (aiRes.status()) {
+                    case TIMEOUT -> "timeout";
+                    case RATE_LIMITED -> "rate_limited";
+                    default -> "unavailable";
+                };
+                String notice = switch (aiRes.status()) {
+                    case TIMEOUT -> "Trợ lý AI phản hồi quá thời gian chờ. Hệ thống đang hiển thị hướng dẫn có sẵn.";
+                    case RATE_LIMITED -> "Dịch vụ AI đang tạm hết lượt xử lý. Hệ thống đang hiển thị hướng dẫn có sẵn.";
+                    default -> "Dịch vụ AI hiện tạm không khả dụng. Hệ thống đang hiển thị hướng dẫn có sẵn.";
+                };
+                return fallbackResponse(topicGuide, errorGuide, aiStatus, notice, platform, stage, errorCode);
+            } finally {
+                concurrencyGate.release();
+            }
         }
 
         // 3. AI disabled / no API key configured -> deterministic guide or honest clarification request
@@ -227,6 +246,7 @@ public class AiAssistantService {
                     statusNotice,
                     best.canRetry(),
                     best.actions(),
+                    best.proposedActions(),
                     best.suggestions(),
                     platform, stage, errorCode));
         }
@@ -395,6 +415,23 @@ public class AiAssistantService {
             String platform,
             String stage,
             String errorCode) {
+        return buildBody(reply, steps, source, aiStatus, statusNotice, canRetry, actions, List.of(), suggestions,
+                platform, stage, errorCode);
+    }
+
+    private static Map<String, Object> buildBody(
+            String reply,
+            List<String> steps,
+            String source,
+            String aiStatus,
+            String statusNotice,
+            boolean canRetry,
+            List<String> actions,
+            List<AiSupportKnowledge.ProposedAction> proposedActions,
+            List<String> suggestions,
+            String platform,
+            String stage,
+            String errorCode) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("reply", reply);
         body.put("steps", capSteps(steps));
@@ -405,9 +442,27 @@ public class AiAssistantService {
         }
         body.put("canRetry", canRetry);
         body.put("actions", actions != null ? actions : List.of());
+        body.put("proposedActions", serializeProposedActions(proposedActions));
         body.put("suggestions", suggestions != null ? suggestions : List.of());
         body.put("context", contextMap(platform, stage, errorCode));
         return body;
+    }
+
+    private static List<Map<String, Object>> serializeProposedActions(
+            List<AiSupportKnowledge.ProposedAction> actions) {
+        if (actions == null || actions.isEmpty()) {
+            return List.of();
+        }
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (AiSupportKnowledge.ProposedAction a : actions) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("type", a.type());
+            item.put("label", a.label());
+            item.put("params", a.params() != null ? a.params() : Map.of());
+            item.put("requiresConfirm", a.requiresConfirm());
+            list.add(item);
+        }
+        return list;
     }
 
     private static Map<String, Object> contextMap(String platform, String stage, String errorCode) {

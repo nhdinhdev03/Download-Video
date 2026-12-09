@@ -1,0 +1,322 @@
+.ts-xray-dock {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 130;
+  max-width: 980px;
+  margin: 0 auto;
+  border-radius: var(--ts-r-card);
+  background: var(--ts-surface);
+  color: var(--ts-text);
+  border: 1px solid var(--ts-border-strong);
+  box-shadow: var(--ts-depth-3);
+  display: flex;
+  flex-direction: column;
+  max-height: min(50dvh, 420px);
+  overflow: hidden;
+  animation: tsXRayIn 0.18s var(--ts-ease-expo) both;
+
+  @media (max-width: 640px) {
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    max-height: 62dvh;
+  }
+}
+
+.ts-xray-head {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ts-hair);
+  background: var(--ts-sunk);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ts-xray-brand {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ts-xray-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: var(--ts-accent);
+  color: #ffffff;
+  font-family: var(--ts-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.ts-xray-safe-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ts-success-bg);
+  color: var(--ts-success);
+  font-family: var(--ts-mono);
+  font-size: 11px;
+  font-weight: 600;
+
+  code {
+    font-weight: 700;
+  }
+}
+
+.ts-xray-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--ts-hair);
+  background: var(--ts-surface);
+  color: var(--ts-text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--ts-bg);
+  }
+}
+
+.ts-xray-body {
+  padding: 14px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.ts-xray-muted {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--ts-text-2);
+}
+
+.ts-xray-perf {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ts-xray-perf-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 12px;
+
+  @media (max-width: 768px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ts-xray-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ts-xray-metric {
+  padding: 10px;
+  border-radius: var(--ts-r-inner);
+  background: var(--ts-bg);
+  border: 1px solid var(--ts-hair);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  span {
+    font-size: 11px;
+    color: var(--ts-text-3);
+  }
+
+  strong {
+    font-family: var(--ts-mono);
+    font-size: 14px;
+    color: var(--ts-text);
+  }
+
+  small {
+    font-size: 11px;
+    color: var(--ts-text-2);
+  }
+}
+
+.ts-xray-adaptive {
+  padding: 12px;
+  border-radius: var(--ts-r-inner);
+  background: var(--ts-bg);
+  border: 1px solid var(--ts-hair);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ts-xray-adaptive-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+
+  code {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--ts-accent-soft);
+    color: var(--ts-label);
+    font-family: var(--ts-mono);
+    font-size: 11px;
+  }
+}
+
+.ts-xray-adaptive-pills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+
+  button {
+    min-height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--ts-hair);
+    background: var(--ts-surface);
+    color: var(--ts-text-2);
+    font-family: var(--ts-mono);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+
+    &.is-active {
+      background: var(--ts-accent);
+      border-color: var(--ts-accent);
+      color: #ffffff;
+    }
+  }
+}
+
+.ts-xray-font-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ts-hair);
+  font-size: 12px;
+  color: var(--ts-text-2);
+}
+
+.ts-xray-font-pills {
+  display: inline-flex;
+  gap: 5px;
+
+  button {
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid var(--ts-hair);
+    background: var(--ts-surface);
+    color: var(--ts-text-2);
+    font-family: var(--ts-mono);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+
+    &.is-active {
+      background: var(--ts-accent);
+      border-color: var(--ts-accent);
+      color: #ffffff;
+    }
+  }
+}
+
+.ts-xray-req-log {
+  padding: 10px 12px;
+  border-radius: var(--ts-r-inner);
+  background: var(--ts-bg);
+  border: 1px solid var(--ts-hair);
+
+  ul {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-family: var(--ts-mono);
+    font-size: 11.5px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--ts-hair);
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    code {
+      flex: 1 1 160px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .is-ok {
+      color: var(--ts-success);
+      font-weight: 600;
+    }
+
+    .is-err {
+      color: var(--ts-error);
+      font-weight: 600;
+    }
+  }
+}
+
+.ts-xray-req-head {
+  font-size: 12px;
+  color: var(--ts-text-2);
+}
+
+.ts-xray-origin {
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+
+  &.is-real {
+    background: var(--ts-success-bg);
+    color: var(--ts-success);
+  }
+}
+
+@keyframes tsXRayIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-xray-dock {
+    animation: none !important;
+  }
+}

@@ -243,48 +243,6 @@
   color: var(--ts-error);
 }
 
-// Step 2 Mini Workbench Strip
-.ts-demo-box {
-  margin-top: 16px;
-  padding: 12px;
-  border-radius: var(--ts-r-inner);
-  background: var(--ts-sunk);
-  border: 1px solid var(--ts-hair);
-  box-shadow: var(--ts-well-shadow);
-}
-
-.ts-demo-input {
-  padding: 8px 8px 8px 14px;
-  border-radius: 10px;
-  background: var(--ts-surface);
-  border: 1px solid var(--ts-hair);
-  box-shadow: var(--ts-depth-1);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-family: var(--ts-mono);
-  font-size: 12.5px;
-  color: var(--ts-text-2);
-
-  span:first-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-.ts-demo-btn {
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: var(--ts-ink);
-  color: var(--ts-bg);
-  font-family: var(--ts-sans);
-  font-size: 12.5px;
-  font-weight: 600;
-  flex-shrink: 0;
-}
-
 // Step 3 Quality Demo
 .ts-quality-demo {
   margin-top: 16px;
@@ -324,24 +282,32 @@
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
-  padding: 18px;
+  padding: 16px;
   text-decoration: none;
   color: var(--ts-text);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  transition: transform 0.18s var(--ts-ease), border-color 0.16s var(--ts-ease),
+    box-shadow 0.18s var(--ts-ease);
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: var(--ts-border-strong);
+    box-shadow: var(--ts-depth-2);
+
+    .ts-guide-plat-arrow {
+      color: var(--ts-accent);
+
+      svg {
+        transform: translateX(3px);
+      }
+    }
+  }
 
   @media (min-width: 641px) {
     &:last-child:nth-child(odd) {
       grid-column: 1 / -1;
-    }
-  }
-
-  &:hover .ts-guide-plat-arrow {
-    color: var(--ts-accent);
-
-    svg {
-      transform: translateX(3px);
     }
   }
 }
@@ -350,13 +316,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-
-.ts-guide-plat-code {
-  font-family: var(--ts-mono);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ts-text-3);
+  gap: 10px;
 }
 
 .ts-guide-plat-text {

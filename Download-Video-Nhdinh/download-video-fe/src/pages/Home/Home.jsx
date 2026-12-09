@@ -4,8 +4,6 @@ import {
   FaBolt,
   FaCheckCircle,
   FaChevronDown,
-  FaCut,
-  FaDownload,
   FaEye,
   FaLink,
   FaPaste,
@@ -119,11 +117,9 @@ export default function Home() {
 
   return (
     <div className="ts-home">
-      {/* Asymmetric 12-Col Hero with 3D Perspective Floor & Spatial Broadcast Deck */}
+      {/* Focused Studio Hero: Quick Paste Console + Clean 5-Platform Switcher */}
       <section className="ts-hero" aria-labelledby="ts-hero-title">
-        <div className="ts-hero-floor" aria-hidden="true" />
         <div className="ts-wrap ts-hero-grid">
-          {/* Left: Flat 2D Precision Command Console */}
           <div className="ts-hero-console ts-fade-up">
             <p className="ts-eyebrow ts-hero-eyebrow">
               <span className="ts-signal-dot" aria-hidden="true" />
@@ -140,6 +136,7 @@ export default function Home() {
 
             <form
               className="ts-quick-bar"
+              data-xray="quick-url-bar"
               onSubmit={handleQuickSubmit}
               noValidate
             >
@@ -228,56 +225,47 @@ export default function Home() {
               </p>
             )}
 
-            <div className="ts-hero-foot">
-              <Link to="/guide" className="ts-btn ts-btn-light">
-                <span>{t("home.viewGuide")}</span>
-                <FaArrowRight size={12} aria-hidden="true" />
-              </Link>
-              <div className="ts-hero-facts">
-                {facts.map((item) => (
-                  <span key={item} className="ts-chip">
-                    {item}
-                  </span>
-                ))}
-              </div>
+            <div className="ts-hero-facts">
+              {facts.map((item) => (
+                <span key={item} className="ts-chip">
+                  {item}
+                </span>
+              ))}
             </div>
           </div>
 
-          {/* Right: 3D 4-Channel Broadcast Monitor Deck */}
-          <div className="ts-hero-deck-col ts-fade-up">
-            <div className="ts-deck-tabs-wrap">
-              <div
-                className="ts-tabs ts-deck-tabs"
-                role="tablist"
-                aria-label={t("home.deckTablistAria")}
-              >
-                {localizedPlatforms.map((tab, idx) => (
-                  <button
-                    key={tab.id}
-                    ref={(el) => {
-                      tabRefs.current[idx] = el;
-                    }}
-                    type="button"
-                    role="tab"
-                    id={`tab-${tab.id}`}
-                    aria-selected={activeTab === tab.id}
-                    aria-controls={`panel-${tab.id}`}
-                    tabIndex={activeTab === tab.id ? 0 : -1}
-                    className="ts-tab"
-                    onClick={() => setActiveTab(tab.id)}
-                    onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  >
-                    {tab.name}
-                  </button>
-                ))}
-              </div>
+          {/* Right: Clean Single-Focal 5-Platform Channel Switcher (no fake progress/viewfinder) */}
+          <div
+            className="ts-hero-deck-col ts-fade-up"
+            data-xray="platform-showcase"
+          >
+            <div
+              className="ts-tabs ts-deck-tabs"
+              role="tablist"
+              aria-label={t("home.deckTablistAria")}
+            >
+              {localizedPlatforms.map((tab, idx) => (
+                <button
+                  key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`tab-${tab.id}`}
+                  aria-selected={activeTab === tab.id}
+                  aria-controls={`panel-${tab.id}`}
+                  tabIndex={activeTab === tab.id ? 0 : -1}
+                  className="ts-tab"
+                  onClick={() => setActiveTab(tab.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                >
+                  {tab.name}
+                </button>
+              ))}
             </div>
 
-            <SpatialSurface
-              maxTilt={5}
-              glare
-              className="ts-surface ts-deck-card"
-            >
+            <SpatialSurface maxTilt={3} glare className="ts-surface ts-deck-card">
               <div
                 key={currentTab.id}
                 id={`panel-${currentTab.id}`}
@@ -286,7 +274,7 @@ export default function Home() {
                 className="ts-deck-panel"
                 data-tab={currentTab.id}
               >
-                <div className="ts-deck-top ts-z-1">
+                <div className="ts-deck-top">
                   <div className="ts-deck-id">
                     <span
                       className={`ts-dl-badge ts-dl-badge-${currentTab.id}`}
@@ -305,29 +293,12 @@ export default function Home() {
                   </span>
                 </div>
 
-                {/* Adaptive Recessed Viewport with Lifted Z-2 Optical Pill */}
-                <div className="ts-deck-screen" aria-hidden="true">
-                  <span className="ts-vf-corner tl" />
-                  <span className="ts-vf-corner tr" />
-                  <span className="ts-vf-corner bl" />
-                  <span className="ts-vf-corner br" />
-                  <div className="ts-deck-screen-badge ts-z-2">
-                    <span className="ts-deck-play">
-                      <FaDownload size={13} />
-                    </span>
-                    <div className="ts-deck-caption">
-                      <strong>{currentTab.showcase.previewTitle}</strong>
-                      <span>{currentTab.showcase.previewMeta}</span>
-                    </div>
-                  </div>
-                </div>
-
                 <div className="ts-deck-body">
                   <h2>{currentTab.showcase.title}</h2>
                   <p>{currentTab.showcase.desc}</p>
 
                   <div className="ts-deck-sample">
-                    <code>{currentTab.showcase.sample}</code>
+                    <code>{currentTab.rule}</code>
                   </div>
 
                   <div className="ts-deck-tags">
@@ -340,24 +311,10 @@ export default function Home() {
                   </div>
                 </div>
 
-                <div className="ts-deck-meter ts-z-1" aria-hidden="true">
-                  <div className="ts-deck-meter-head">
-                    <span>{t("home.streamStatus")}</span>
-                    <strong>{currentTab.showcase.previewProgress}%</strong>
-                  </div>
-                  <div className="ts-deck-bar">
-                    <span
-                      style={{
-                        width: `${currentTab.showcase.previewProgress}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-
                 <div className="ts-deck-footer">
                   <Link
                     to={currentTab.route}
-                    className="ts-btn ts-btn-dark ts-deck-cta"
+                    className="ts-btn ts-btn-accent ts-deck-cta"
                   >
                     <span>{currentTab.showcase.cta}</span>
                     <FaArrowRight size={12} aria-hidden="true" />
@@ -370,183 +327,47 @@ export default function Home() {
       </section>
 
       {/* Recent Downloads on This Device */}
-      <div className="ts-home-recent-section">
+      <div className="ts-home-recent-section" data-xray="recent-downloads">
         <div className="ts-wrap">
           <RecentDownloads />
         </div>
       </div>
 
-      {/* Section 1: 2x2 Spatial Dispatch Tray */}
-      <section
-        className="ts-section"
-        id="vd-tools"
-        aria-labelledby="ts-platforms-title"
-      >
-        <div className="ts-wrap">
-          <div className="ts-section-head">
-            <p className="ts-eyebrow">{t("home.platformsEyebrow")}</p>
-            <h2 id="ts-platforms-title" className="ts-h2">
-              {t("home.platformsTitle")}
-            </h2>
-            <p className="ts-lede">{t("home.platformsLede")}</p>
-          </div>
-
-          <div className="ts-dispatch-tray">
-            {localizedPlatforms.map(
-              ({
-                id,
-                name,
-                route,
-                Icon,
-                shortDesc,
-                badge,
-                channelCode,
-                rule,
-              }) => (
-                <SpatialSurface
-                  key={id}
-                  as={Link}
-                  to={route}
-                  maxTilt={4.5}
-                  glare
-                  className={`ts-surface ts-dispatch-card ts-dispatch-${id}`}
-                >
-                  <div className="ts-dispatch-top">
-                    <span className={`ts-dl-badge ts-dl-badge-${id} ts-z-2`}>
-                      <Icon aria-hidden="true" />
-                    </span>
-                    <div className="ts-dispatch-meta">
-                      <span className="ts-chip ts-chip-success">{badge}</span>
-                    </div>
-                  </div>
-                  <h3 className="ts-z-1">{name}</h3>
-                  <p>{shortDesc}</p>
-                  <code className="ts-dispatch-rule">{rule}</code>
-                  <span className="ts-dispatch-more">
-                    {t("home.openTool")}{" "}
-                    <FaArrowRight size={11} aria-hidden="true" />
-                  </span>
-                </SpatialSurface>
-              )
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* Section 2: 7:5 Asymmetric Studio Architecture Bento */}
+      {/* Compact 3-Step Workflow Strip (replaces redundant platform grid & fake wireframe bento) */}
       <section className="ts-section" aria-labelledby="ts-features-title">
         <div className="ts-wrap">
           <div className="ts-section-head">
-            <p className="ts-eyebrow">{t("home.archEyebrow")}</p>
+            <p className="ts-eyebrow">{t("home.pipelineEyebrow")}</p>
             <h2 id="ts-features-title" className="ts-h2">
-              {t("home.archTitle")}
+              {t("home.pipelineTitle")}
             </h2>
-            <p className="ts-lede">{t("home.archLede")}</p>
           </div>
 
-          <div className="ts-bento-grid">
-            {/* Left 7-col: 3-Stage Signal Pipeline */}
-            <SpatialSurface
-              maxTilt={3}
-              glare
-              className="ts-surface ts-bento-pipeline"
-            >
-              <div className="ts-bento-head">
-                <span className="ts-eyebrow">{t("home.pipelineEyebrow")}</span>
-                <h3>{t("home.pipelineTitle")}</h3>
-              </div>
-
-              <ol className="ts-pipeline-list">
-                {pipelineStages.map(
-                  ({ eyebrow, title, desc, chip }, idx) => {
-                    const StageIcon = PIPELINE_ICONS[idx] || FaBolt;
-                    const step = `0${idx + 1}`;
-                    return (
-                      <li key={step} className="ts-pipeline-item">
-                        <div className="ts-pipeline-rail" aria-hidden="true">
-                          <span className="ts-pipeline-num ts-z-1">
-                            <StageIcon size={13} />
-                          </span>
-                        </div>
-                        <div className="ts-pipeline-content">
-                          <div className="ts-pipeline-meta">
-                            <span className="ts-pipeline-step">
-                              {step} · {eyebrow}
-                            </span>
-                            <span className="ts-chip">{chip}</span>
-                          </div>
-                          <h4>{title}</h4>
-                          <p>{desc}</p>
-                        </div>
-                      </li>
-                    );
-                  }
-                )}
-              </ol>
-            </SpatialSurface>
-
-            {/* Right 5-col: CapCut 2.5D Before/After Delogo Frame Stack */}
-            <SpatialSurface
-              maxTilt={4.5}
-              glare
-              className="ts-surface ts-bento-delogo"
-            >
-              <div className="ts-bento-head">
-                <span className="ts-eyebrow">
-                  <FaCut size={11} aria-hidden="true" />
-                  {t("home.delogoEyebrow")}
-                </span>
-                <h3>{t("home.delogoTitle")}</h3>
-              </div>
-
-              <div className="ts-delogo-stage" aria-hidden="true">
-                <div className="ts-delogo-frame is-before">
-                  <div className="ts-delogo-bar">
-                    <span>{t("home.delogoBefore")}</span>
-                    <span className="ts-delogo-wm">CapCut · @ID</span>
-                  </div>
-                  <div className="ts-delogo-lines">
-                    <i />
-                    <i />
-                  </div>
-                </div>
-
-                <div className="ts-delogo-frame is-after ts-z-2">
-                  <div className="ts-delogo-bar">
-                    <span>{t("home.delogoAfter")}</span>
-                    <span className="ts-chip ts-chip-success">
-                      {t("home.delogoBadge")}
+          <ol className="ts-workflow-strip">
+            {pipelineStages.map(({ eyebrow, title, desc, chip }, idx) => {
+              const StageIcon = PIPELINE_ICONS[idx] || FaBolt;
+              const step = `0${idx + 1}`;
+              return (
+                <li key={step} className="ts-surface ts-workflow-card">
+                  <div className="ts-workflow-top">
+                    <span className="ts-pipeline-num" aria-hidden="true">
+                      <StageIcon size={13} />
                     </span>
+                    <span className="ts-chip">{chip}</span>
                   </div>
-                  <div className="ts-delogo-preview">
-                    <span className="ts-delogo-reticle" />
-                    <div className="ts-delogo-spec">
-                      <strong>1080p · 60fps · MP4</strong>
-                      <span>{t("home.delogoSpecMeta")}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <p className="ts-delogo-desc">
-                {t("home.delogoDescPrefix")} <code>/tv2/</code>{" "}
-                {t("home.delogoDescMid")} <code>/template-detail/</code>
-                {t("home.delogoDescSuffix")}
-              </p>
-
-              <Link
-                to="/download/capcut"
-                className="ts-btn ts-btn-accent ts-delogo-cta"
-              >
-                <span>{t("home.delogoCta")}</span>
-                <FaArrowRight size={12} aria-hidden="true" />
-              </Link>
-            </SpatialSurface>
-          </div>
+                  <span className="ts-pipeline-step">
+                    {step} · {eyebrow}
+                  </span>
+                  <h3>{title}</h3>
+                  <p>{desc}</p>
+                </li>
+              );
+            })}
+          </ol>
         </div>
       </section>
 
-      {/* Section 3: Interactive Accordion FAQ */}
+      {/* Smooth CSS Grid Interactive FAQ Accordion */}
       <section className="ts-section" aria-labelledby="ts-faq-title">
         <div className="ts-wrap">
           <div className="ts-section-head">
@@ -581,11 +402,15 @@ export default function Home() {
                       </span>
                     </button>
                   </h3>
-                  {isOpen && (
-                    <div id={panelId} className="ts-faq-panel">
+                  <div
+                    id={panelId}
+                    className="ts-faq-collapse"
+                    aria-hidden={!isOpen}
+                  >
+                    <div className="ts-faq-panel">
                       <p>{a}</p>
                     </div>
-                  )}
+                  </div>
                 </article>
               );
             })}

@@ -36,14 +36,35 @@
   min-width: 0;
   animation: tsAiSlideRight 0.22s var(--ts-ease-expo) both;
 
+  &.is-mode-expanded {
+    width: min(600px, 100vw);
+  }
+
+  &.is-mode-floating {
+    width: min(420px, calc(100vw - 32px));
+    height: min(640px, calc(100dvh - 36px));
+    margin: auto 18px 18px auto;
+    border: 1px solid var(--ts-border-strong);
+    border-radius: var(--ts-r-card);
+  }
+
   @media (max-width: 768px) {
     width: 100%;
     height: auto;
     max-height: min(86dvh, 680px);
+    margin: 0;
     border-left: none;
     border-top: 1px solid var(--ts-border-strong);
     border-radius: 20px 20px 0 0;
     animation: tsAiSlideUp 0.22s var(--ts-ease-expo) both;
+
+    &.is-mode-expanded,
+    &.is-mode-floating {
+      width: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      border-radius: 0;
+    }
   }
 }
 
@@ -104,8 +125,8 @@
 }
 
 .ts-ai-close {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 10px;
   border: 1px solid var(--ts-hair);
   background: var(--ts-bg);
@@ -119,6 +140,71 @@
   &:hover {
     background: var(--ts-sunk);
   }
+}
+
+.ts-ai-head-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ts-ai-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--ts-hair);
+  background: var(--ts-bg);
+  color: var(--ts-text-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--ts-sunk);
+    color: var(--ts-text);
+  }
+}
+
+.ts-ai-inline-code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--ts-sunk);
+  font-family: var(--ts-mono);
+  font-size: 12.5px;
+}
+
+.ts-ai-copy-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--ts-hair);
+  background: var(--ts-surface);
+  color: var(--ts-text-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  margin-left: auto;
+
+  &:hover {
+    background: var(--ts-sunk);
+    color: var(--ts-text);
+  }
+}
+
+.ts-ai-stop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 8px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--ts-border-strong);
+  background: var(--ts-surface);
+  color: var(--ts-text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .ts-ai-context-bar {

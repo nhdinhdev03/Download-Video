@@ -1,0 +1,82 @@
+.ts-toast-host {
+  position: fixed;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 170;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  width: min(420px, calc(100vw - 24px));
+}
+
+.ts-toast {
+  pointer-events: auto;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: var(--ts-r-inner);
+  background: var(--ts-ink);
+  color: var(--ts-bg);
+  border: 1px solid var(--ts-border-strong);
+  box-shadow: var(--ts-depth-2);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  animation: tsToastIn 0.18s var(--ts-ease-expo) both;
+
+  span {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  &.is-success svg {
+    color: #34d399;
+  }
+
+  &.is-error svg,
+  &.is-warn svg {
+    color: #fbbf24;
+  }
+}
+
+.ts-toast-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  opacity: 0.72;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+@keyframes tsToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-toast {
+    animation: none;
+  }
+}
