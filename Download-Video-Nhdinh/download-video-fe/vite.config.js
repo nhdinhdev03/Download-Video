@@ -12,13 +12,17 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,jpg,jpeg,svg}"],
         maximumFileSizeToCacheInBytes: 3000000,
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+        navigateFallbackDenylist: [/^\/api\//],
       },
       includeAssets: ["favicon.ico", "logo192.jpg", "logo512.png"],
       manifest: {
         name: "Nhdinh Downloader",
         short_name: "Nhdinh",
         description:
-          "Tải video nhanh, miễn phí, chất lượng cao từ TikTok, Facebook, Instagram và CapCut không logo.",
+          "Tải video nhanh, miễn phí, chất lượng cao từ YouTube, TikTok, Facebook, Instagram và CapCut không logo.",
         theme_color: "#f8f7f4",
         background_color: "#f8f7f4",
         display: "standalone",

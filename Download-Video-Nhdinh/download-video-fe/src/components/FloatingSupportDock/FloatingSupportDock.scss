@@ -1,0 +1,322 @@
+.ts-fab-dock {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+
+  @media (max-width: 640px) {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    gap: 9px;
+  }
+}
+
+.ts-fab-btn {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px;
+  cursor: pointer;
+  font-family: var(--ts-sans);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    0 8px 20px -6px rgba(18, 18, 16, 0.34),
+    0 2px 6px rgba(18, 18, 16, 0.18);
+  transition: transform 0.16s var(--ts-ease),
+    box-shadow 0.16s var(--ts-ease),
+    filter 0.16s var(--ts-ease);
+
+  span {
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  &:hover {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36),
+      0 12px 26px -6px rgba(18, 18, 16, 0.42),
+      0 3px 8px rgba(18, 18, 16, 0.22);
+  }
+
+  &:active {
+    transform: translateY(0) scale(0.97);
+  }
+
+  @media (max-width: 640px) {
+    width: 54px;
+    height: 54px;
+
+    span {
+      font-size: 9.5px;
+    }
+  }
+}
+
+.ts-fab-ai {
+  background: var(--ts-accent);
+
+  &:hover {
+    background: var(--ts-accent-hover);
+  }
+}
+
+.ts-fab-contact {
+  background: #1d5bd6;
+
+  &:hover,
+  &.is-open {
+    background: #1749b0;
+  }
+}
+
+// Floating Contact Popover anchored directly above the bottom-right buttons
+.ts-contact-popover {
+  width: min(326px, calc(100vw - 24px));
+  padding: 16px;
+  border-radius: var(--ts-r-card);
+  background: var(--ts-surface);
+  color: var(--ts-text);
+  border: 1px solid var(--ts-border-strong);
+  box-shadow: var(--ts-depth-3);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transform-origin: bottom right;
+  animation: tsContactPop 0.18s var(--ts-ease-expo) both;
+}
+
+.ts-contact-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+
+  h3 {
+    margin: 0;
+    font-family: var(--ts-display);
+    font-size: 16px;
+    line-height: 1.2;
+    color: var(--ts-text);
+  }
+
+  p {
+    margin: 3px 0 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--ts-text-2);
+  }
+}
+
+.ts-contact-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid var(--ts-hair);
+  background: var(--ts-bg);
+  color: var(--ts-text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:hover {
+    background: var(--ts-sunk);
+  }
+}
+
+.ts-contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ts-contact-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--ts-r-inner);
+  background: var(--ts-bg);
+  border: 1px solid var(--ts-hair);
+
+  .ts-contact-link {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 4px;
+  }
+}
+
+.ts-contact-item {
+  padding: 10px;
+  border-radius: var(--ts-r-inner);
+  background: var(--ts-bg);
+  border: 1px solid var(--ts-hair);
+  transition: background-color 0.14s var(--ts-ease),
+    border-color 0.14s var(--ts-ease);
+
+  &:hover {
+    background: var(--ts-sunk);
+    border-color: var(--ts-border-strong);
+  }
+}
+
+.ts-contact-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--ts-text);
+  min-width: 0;
+}
+
+.ts-contact-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  flex-shrink: 0;
+
+  &.is-mail {
+    background: #1d5bd6;
+  }
+
+  &.is-gh {
+    background: #1f2328;
+  }
+
+  &.is-zalo {
+    background: #0068ff;
+  }
+
+  &.is-fb {
+    background: #0866ff;
+  }
+
+  &.is-tg {
+    background: #229ed9;
+  }
+}
+
+.ts-contact-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+
+  strong {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ts-text);
+    line-height: 1.25;
+  }
+
+  span {
+    font-size: 12px;
+    color: var(--ts-text-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.ts-contact-ext {
+  color: var(--ts-text-3);
+  flex-shrink: 0;
+}
+
+.ts-contact-copy {
+  width: 36px;
+  min-height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--ts-hair);
+  background: var(--ts-surface);
+  color: var(--ts-text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+
+  &:hover {
+    background: var(--ts-sunk);
+  }
+
+  &.is-copied {
+    border-color: var(--ts-success);
+    color: var(--ts-success);
+    background: var(--ts-success-bg);
+  }
+}
+
+.ts-contact-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ts-hair);
+}
+
+.ts-contact-ai-cta {
+  width: 100%;
+  min-height: 40px;
+  justify-content: center;
+  font-size: 13.5px;
+}
+
+.ts-contact-guide-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  border-radius: var(--ts-r-btn);
+  border: 1px solid var(--ts-hair);
+  background: var(--ts-bg);
+  color: var(--ts-text-2);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--ts-sunk);
+    color: var(--ts-text);
+  }
+}
+
+@keyframes tsContactPop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-fab-btn,
+  .ts-contact-popover {
+    animation: none !important;
+    transition: none !important;
+  }
+}

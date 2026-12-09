@@ -8,6 +8,7 @@ const PlatformDownloader = lazy(() =>
   import("./components/DownloaderShell/PlatformDownloader")
 );
 const Guide = lazy(() => import("./pages/Guide/Guide"));
+const AdminAnalytics = lazy(() => import("./pages/Admin/AdminAnalytics"));
 const NotFound = lazy(() => import("./pages/NotFound/NotFound"));
 
 function RouteFallback() {
@@ -49,6 +50,8 @@ function App() {
                 element={<PlatformDownloader platformId="youtube" />}
               />
               <Route path="/guide" element={<Guide />} />
+              <Route path="/admin" element={<AdminAnalytics />} />
+              <Route path="/admin/analytics" element={<AdminAnalytics />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>

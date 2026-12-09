@@ -1,6 +1,7 @@
 package video.example.com.controller;
 
 import java.io.IOException;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
@@ -31,7 +32,7 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<Map<String, String>> api(ApiException e) {
-        return body(HttpStatus.valueOf(e.status()), e.getMessage());
+        return body(HttpStatus.valueOf(e.status()), e.code(), e.getMessage());
     }
 
     @ExceptionHandler({ HttpMessageNotReadableException.class, MissingServletRequestParameterException.class })
@@ -106,6 +107,15 @@ public class ApiExceptionHandler {
     }
 
     private static ResponseEntity<Map<String, String>> body(HttpStatus status, String message) {
-        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(Map.of("error", message));
+        return body(status, null, message);
+    }
+
+    private static ResponseEntity<Map<String, String>> body(HttpStatus status, String code, String message) {
+        Map<String, String> payload = new LinkedHashMap<>();
+        payload.put("error", message);
+        if (code != null && !code.isBlank()) {
+            payload.put("code", code);
+        }
+        return ResponseEntity.status(status).contentType(MediaType.APPLICATION_JSON).body(payload);
     }
 }

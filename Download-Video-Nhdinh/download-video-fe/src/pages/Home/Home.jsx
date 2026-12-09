@@ -43,6 +43,7 @@ export default function Home() {
   const [quickHintKey, setQuickHintKey] = useState("");
   const [openFaq, setOpenFaq] = useState(0);
   const tabRefs = useRef([]);
+  const quickInputRef = useRef(null);
 
   const localizedPlatforms = PLATFORMS_LIST.map((base) => {
     const loc = dict.platforms?.[base.id];
@@ -103,6 +104,7 @@ export default function Home() {
       }
     } catch {
       setQuickHintKey("home.hintPasteManual");
+      quickInputRef.current?.focus();
     }
   }
 
@@ -148,12 +150,27 @@ export default function Home() {
                 {t("home.quickLabel")}
               </label>
               <input
+                ref={quickInputRef}
                 id="ts-quick-url"
                 type="url"
+                inputMode="url"
+                enterKeyHint="go"
+                autoCapitalize="none"
+                autoCorrect="off"
                 value={quickUrl}
                 onChange={(e) => {
                   setQuickUrl(e.target.value);
                   if (quickHintKey) setQuickHintKey("");
+                }}
+                onPaste={(e) => {
+                  const text = e.clipboardData?.getData("text")?.trim();
+                  if (!text) return;
+                  const target = detectPlatformRoute(text);
+                  if (target) {
+                    e.preventDefault();
+                    setQuickHintKey("");
+                    navigate(target);
+                  }
                 }}
                 placeholder={t("home.quickPlaceholder")}
                 autoComplete="off"
@@ -277,9 +294,7 @@ export default function Home() {
                       <ActiveIcon aria-hidden="true" />
                     </span>
                     <div>
-                      <span className="ts-deck-code">
-                        {currentTab.channelCode} · {currentTab.name}
-                      </span>
+                      <span className="ts-deck-code">{currentTab.name}</span>
                       <strong className="ts-deck-spec">
                         {currentTab.specTag}
                       </strong>
@@ -401,7 +416,6 @@ export default function Home() {
                       <Icon aria-hidden="true" />
                     </span>
                     <div className="ts-dispatch-meta">
-                      <span className="ts-dispatch-code">{channelCode}</span>
                       <span className="ts-chip ts-chip-success">{badge}</span>
                     </div>
                   </div>
@@ -507,7 +521,7 @@ export default function Home() {
                   <div className="ts-delogo-preview">
                     <span className="ts-delogo-reticle" />
                     <div className="ts-delogo-spec">
-                      <strong>1080p · 60fps · H.264</strong>
+                      <strong>1080p · 60fps · MP4</strong>
                       <span>{t("home.delogoSpecMeta")}</span>
                     </div>
                   </div>

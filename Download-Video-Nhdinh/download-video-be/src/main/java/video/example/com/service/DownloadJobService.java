@@ -29,6 +29,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import video.example.com.config.DownloaderProperties;
 import video.example.com.model.ApiException;
+import video.example.com.model.ErrorCode;
 import video.example.com.model.Platform;
 import video.example.com.model.Quality;
 
@@ -92,7 +93,8 @@ public class DownloadJobService {
             executor.execute(() -> run(job, platform, url, quality, originalCodec, listener));
         } catch (RejectedExecutionException e) {
             jobs.remove(id);
-            throw new ApiException(503, "Máy chủ đang bận với nhiều lượt tải. Hãy thử lại sau ít phút.");
+            throw new ApiException(503, ErrorCode.SERVER_BUSY,
+                    "Máy chủ đang bận với nhiều lượt tải. Hãy thử lại sau ít phút.");
         }
         synchronized (job) {
             if (!job.started) {
@@ -136,18 +138,21 @@ public class DownloadJobService {
                 Thread.currentThread().interrupt();
             }
             if (job.timedOut) {
-                fail(job, listener, "Video tải quá lâu nên đã bị dừng. Hãy chọn chất lượng thấp hơn rồi thử lại.");
+                fail(job, listener, ErrorCode.TIMEOUT,
+                        "Video tải quá lâu nên đã bị dừng. Hãy chọn chất lượng thấp hơn rồi thử lại.");
             } else if (job.cancelled) {
                 job.finishedAt = Instant.now();
                 job.finished = true;
                 discard(job);
-            } else if (e instanceof YtDlpService.DownloadFailedException || e instanceof ApiException) {
-                fail(job, listener, e.getMessage());
+            } else if (e instanceof YtDlpService.DownloadFailedException dfe) {
+                fail(job, listener, dfe.code(), dfe.getMessage());
+            } else if (e instanceof ApiException ae) {
+                fail(job, listener, ae.code() != null ? ae.code() : ErrorCode.PROCESSING_FAILED, ae.getMessage());
             } else if (e instanceof InterruptedException) {
-                fail(job, listener, "Máy chủ đang dừng. Hãy thử lại sau.");
+                fail(job, listener, ErrorCode.SERVER_BUSY, "Máy chủ đang dừng. Hãy thử lại sau.");
             } else {
                 log.error("Download error for {}", UrlSafety.redactForLog(url), e);
-                fail(job, listener, ErrorTranslator.GENERIC);
+                fail(job, listener, ErrorCode.PROCESSING_FAILED, ErrorTranslator.GENERIC);
             }
         } finally {
             timeout.cancel(false);
@@ -156,11 +161,11 @@ public class DownloadJobService {
         }
     }
 
-    private void fail(Job job, DownloadListener listener, String message) {
+    private void fail(Job job, DownloadListener listener, String code, String message) {
         job.finishedAt = Instant.now();
         job.finished = true;
         if (!job.cancelled || job.timedOut) {
-            listener.onError(message);
+            listener.onError(code, message);
         }
         discard(job);
     }

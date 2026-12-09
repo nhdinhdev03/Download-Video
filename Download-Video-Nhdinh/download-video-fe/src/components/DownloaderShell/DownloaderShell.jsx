@@ -14,6 +14,7 @@ import {
   FaPaste,
   FaRedo,
   FaRegCopy,
+  FaRobot,
   FaSlidersH,
   FaSpinner,
   FaStopCircle,
@@ -21,20 +22,21 @@ import {
   FaTimes,
   FaUser,
 } from "react-icons/fa";
-import { Link, NavLink } from "react-router-dom";
-import { PLATFORMS_LIST } from "../../config/platforms";
+import { Link } from "react-router-dom";
 import { useI18n } from "../../i18n/I18nContext";
-import { buildFormatOptions, formatCodecLabel } from "../../utils/formatOptions";
 import {
-  detectPlatform,
+  buildFormatOptions,
+  formatFriendlyResolution,
+} from "../../utils/formatOptions";
+import {
   extractUrl,
   formatDuration,
   formatElapsed,
   formatFileSize,
   isValidPlatformUrl,
-  PLATFORM_LABELS,
 } from "../../utils/validateUrl";
 import CoverStage from "../CoverStage/CoverStage";
+import { useAiAssistant } from "../AiAssistant/AiAssistantContext";
 import RecentDownloads from "../RecentDownloads/RecentDownloads";
 import DownloadProgressPanel from "./DownloadProgressPanel";
 import "./DownloaderShell.scss";
@@ -65,7 +67,6 @@ export default function DownloaderShell({
   announcement = "",
   error,
   errorInfo,
-  wrongPlatform,
   notice,
   result,
   preview,
@@ -84,6 +85,7 @@ export default function DownloaderShell({
   onRedownload,
 }) {
   const { t } = useI18n();
+  const { openAssistant } = useAiAssistant();
   const [thumbFailed, setThumbFailed] = useState(false);
   const qualityGroupRef = useRef(null);
 
@@ -98,18 +100,6 @@ export default function DownloaderShell({
   const liveValid = Boolean(
     cleanedUrl && isValidPlatformUrl(platformId, cleanedUrl)
   );
-  const liveDetected =
-    !liveValid && cleanedUrl ? detectPlatform(cleanedUrl) : null;
-  const liveWrongPlatform =
-    liveDetected && liveDetected !== platformId
-      ? {
-          id: liveDetected,
-          name: PLATFORM_LABELS[liveDetected] || liveDetected,
-          route: `/download/${liveDetected}?url=${encodeURIComponent(
-            cleanedUrl
-          )}`,
-        }
-      : null;
 
   const { options: formatOptions, isSingleOption } = useMemo(
     () => buildFormatOptions(preview, t),
@@ -121,34 +111,25 @@ export default function DownloaderShell({
     [formatOptions, quality]
   );
   const activeDetail = selectedOption?.detail || null;
-  const activeCodec = formatCodecLabel(activeDetail?.vcodec || preview?.vcodec || "");
-  const activeHdr = activeDetail ? Boolean(activeDetail.hdr) : Boolean(preview?.hdr);
+  const activeResLabel = formatFriendlyResolution(
+    activeDetail?.height || preview?.height || 0
+  );
+  const activeFps = activeDetail?.fps || preview?.fps || null;
 
   const durationStr = formatDuration(preview?.duration);
   const sizeStr = formatFileSize(activeDetail?.filesize ?? preview?.filesize);
   const resultSizeStr = formatFileSize(result?.size);
-  const resultCodecLabel = formatCodecLabel(result?.codec);
   const needsPlaybackTip =
     Boolean(result?.codec) &&
     ["av1", "vp9", "hevc"].includes(String(result.codec).toLowerCase());
   const showThumb = Boolean(preview?.image) && !thumbFailed;
 
   const healthStatus = serverHealth?.status || "online";
-  const hwEncoder = serverHealth?.info?.h264Encoder;
-  const hwHevcEncoder = serverHealth?.info?.hevcEncoder;
-  const isGpuEncoder =
-    hwEncoder && hwEncoder !== "libx264" && hwEncoder !== "unknown";
-  const isGpuHevc =
-    hwHevcEncoder && hwHevcEncoder !== "libx265" && hwHevcEncoder !== "unknown";
-  const gpuLabel = isGpuEncoder
-    ? isGpuHevc
-      ? " · GPU H.264/HEVC"
-      : " · GPU H.264"
-    : "";
   const missingFfmpeg =
     healthStatus === "online" && serverHealth?.info?.ffmpeg === false;
 
   const canRetryPrimary = Boolean(error && errorInfo?.canRetry && onRetry);
+  const isStandby = !preview && !isPreviewing;
   const revealKey = preview
     ? `${preview.id || preview.sourceUrl || "ready"}`
     : "standby";
@@ -158,36 +139,16 @@ export default function DownloaderShell({
       className="ts-wrap ts-dl-page ts-fade-up"
       data-platform={platformId}
     >
-      {/* Platform Switcher Track */}
-      <div className="ts-dl-switcher">
-        <nav className="ts-tabs" aria-label={t("downloader.switcherAria")}>
-          {PLATFORMS_LIST.map(({ id, name, route, Icon: TabIcon }) => (
-            <NavLink
-              key={id}
-              to={route}
-              className={({ isActive }) =>
-                "ts-tab" + (isActive ? " is-active" : "")
-              }
-            >
-              <TabIcon size={13} aria-hidden="true" />
-              <span>{name}</span>
-            </NavLink>
-          ))}
-        </nav>
-      </div>
-
-      {/* Studio Header */}
+      {/* Compact Studio Header */}
       <header className="ts-dl-head">
         <div className="ts-dl-title-row">
           <span className={`ts-dl-badge ts-dl-badge-${platformId}`}>
             <Icon aria-hidden="true" />
           </span>
-          <span className="ts-chip">{channelCode}</span>
           {healthStatus === "online" && (
             <span className="ts-chip ts-chip-success ts-dl-status-chip">
               <span className="ts-status-dot is-online" aria-hidden="true" />
               {t("downloader.healthOnline")}
-              {gpuLabel}
             </span>
           )}
           {healthStatus === "checking" && (
@@ -262,9 +223,6 @@ export default function DownloaderShell({
           <div className="ts-dl-input-zone">
             <div className="ts-dl-label-row">
               <label htmlFor="ts-dl-url" className="ts-dl-label">
-                <span className="ts-dl-step-pill">
-                  {t("downloader.urlStepBadge")}
-                </span>
                 <span>
                   {t("downloader.urlLabel", { platform: platformName })}
                 </span>
@@ -284,6 +242,10 @@ export default function DownloaderShell({
                 id="ts-dl-url"
                 ref={inputRef}
                 type="url"
+                inputMode="url"
+                enterKeyHint="go"
+                autoCapitalize="none"
+                autoCorrect="off"
                 value={url}
                 aria-invalid={Boolean(error)}
                 onChange={(event) => onUrlChange(event.target.value)}
@@ -326,25 +288,6 @@ export default function DownloaderShell({
                   <FaSpinner className="ts-spin" size={11} aria-hidden="true" />
                   <span>{pasteAck}</span>
                 </p>
-              ) : !error && !busy && !result && liveWrongPlatform ? (
-                <div className="ts-dl-live-switch">
-                  <span>
-                    {t("downloader.liveWrongPlatform", {
-                      detected: liveWrongPlatform.name,
-                    })}
-                  </span>
-                  <Link
-                    to={liveWrongPlatform.route}
-                    className="ts-dl-switch-btn"
-                  >
-                    <span>
-                      {t("downloader.switchPlatformCta", {
-                        platform: liveWrongPlatform.name,
-                      })}
-                    </span>
-                    <FaArrowRight size={11} aria-hidden="true" />
-                  </Link>
-                </div>
               ) : !error && !busy && !result && liveValid && !preview ? (
                 <p className="ts-dl-live-ready">
                   <FaCheckCircle size={12} aria-hidden="true" />
@@ -356,8 +299,12 @@ export default function DownloaderShell({
             </div>
           </div>
 
-          {/* Zone 2: Unified Media & Decision Stage (Reserved Cover + Stationary Info & Primary CTA) */}
-          <div className="ts-dl-stage-grid">
+          {/* Zone 2: Unified Media & Decision Stage (Cover collapses cleanly in mobile standby so CTA sits above fold) */}
+          <div
+            className={
+              "ts-dl-stage-grid" + (isStandby ? " is-standby" : "")
+            }
+          >
             <div className="ts-dl-cover-col">
               <CoverStage
                 platformId={platformId}
@@ -379,7 +326,9 @@ export default function DownloaderShell({
               <div
                 key={revealKey}
                 className={
-                  "ts-dl-meta-block" + (preview ? " is-revealed" : "")
+                  "ts-dl-meta-block" +
+                  (preview ? " is-revealed" : "") +
+                  (isStandby ? " is-standby-meta" : "")
                 }
               >
                 <div className="ts-dl-meta-top">
@@ -388,7 +337,7 @@ export default function DownloaderShell({
                       ? t("downloader.previewEyebrow", {
                           platform: platformName,
                         })
-                      : `${channelCode} · ${platformName}`}
+                      : platformName}
                   </span>
                   <span
                     className={
@@ -420,28 +369,15 @@ export default function DownloaderShell({
                           {preview.uploader}
                         </span>
                       )}
-                      {preview.height && (
+                      {activeResLabel && (
                         <span className="ts-chip ts-chip-accent">
-                          {preview.width && preview.height
-                            ? `${preview.width}×${preview.height}`
-                            : `${preview.height}p`}
+                          {activeResLabel}
                         </span>
                       )}
-                      {preview.fps && (
-                        <span
-                          className={
-                            "ts-chip" +
-                            (preview.fps >= 50 ? " ts-chip-accent" : "")
-                          }
-                        >
-                          {preview.fps}fps
+                      {activeFps && activeFps >= 50 && (
+                        <span className="ts-chip ts-chip-accent">
+                          {activeFps}fps
                         </span>
-                      )}
-                      {activeHdr && (
-                        <span className="ts-chip ts-chip-accent">HDR</span>
-                      )}
-                      {activeCodec && (
-                        <span className="ts-chip">{activeCodec}</span>
                       )}
                       {durationStr && (
                         <span className="ts-chip">
@@ -695,16 +631,6 @@ export default function DownloaderShell({
                 <span className="ts-dl-alert-hint">{errorInfo.hint}</span>
               )}
               <div className="ts-dl-alert-actions">
-                {wrongPlatform && (
-                  <Link to={wrongPlatform.route} className="ts-dl-switch-btn">
-                    <span>
-                      {t("downloader.switchPlatformCta", {
-                        platform: wrongPlatform.name,
-                      })}
-                    </span>
-                    <FaArrowRight size={11} aria-hidden="true" />
-                  </Link>
-                )}
                 {errorInfo?.kind === "empty" && (
                   <button
                     type="button"
@@ -715,7 +641,9 @@ export default function DownloaderShell({
                     <span>{t("downloader.paste")}</span>
                   </button>
                 )}
-                {errorInfo?.kind === "invalid" && url && (
+                {(errorInfo?.kind === "invalid" ||
+                  errorInfo?.kind === "unsupported") &&
+                  url && (
                   <button
                     type="button"
                     className="ts-dl-switch-btn"
@@ -725,6 +653,35 @@ export default function DownloaderShell({
                     <span>{t("downloader.clearUrl")}</span>
                   </button>
                 )}
+                <button
+                  type="button"
+                  className="ts-dl-switch-btn ts-dl-ai-btn"
+                  onClick={(e) =>
+                    openAssistant(
+                      {
+                        mode: "error",
+                        platform: platformId,
+                        platformName,
+                        stage:
+                          errorInfo?.stage ||
+                          (errorInfo?.lastAction === "preview"
+                            ? "preview"
+                            : "download"),
+                        errorCode: errorInfo?.code || "PROCESSING_FAILED",
+                        quality,
+                        canRetry: Boolean(errorInfo?.canRetry),
+                        errorSummary: error,
+                        errorId: errorInfo?.id || `${platformId}_${Date.now()}`,
+                        onRetry: errorInfo?.canRetry && onRetry ? onRetry : null,
+                        onClearUrl: url && onClear ? onClear : null,
+                      },
+                      e.currentTarget
+                    )
+                  }
+                >
+                  <FaRobot size={12} aria-hidden="true" />
+                  <span>{t("assistant.askAboutError")}</span>
+                </button>
               </div>
             </div>
           </div>
@@ -758,11 +715,6 @@ export default function DownloaderShell({
                 )}
               </div>
               <div className="ts-dl-result-badges">
-                {resultCodecLabel && (
-                  <span className="ts-chip ts-chip-accent">
-                    {resultCodecLabel}
-                  </span>
-                )}
                 {platformId === "youtube" &&
                   !result.transcoded &&
                   result.quality !== "mp3" && (
@@ -789,19 +741,13 @@ export default function DownloaderShell({
 
             {result.transcoded && (
               <p className="ts-dl-result-hint">
-                {resultCodecLabel
-                  ? t("downloader.resultTranscodedCompatNote", {
-                      codec: resultCodecLabel,
-                    })
-                  : t("downloader.resultTranscodedNote")}
+                {t("downloader.resultTranscodedCompatNote")}
               </p>
             )}
 
             {needsPlaybackTip && (
               <p className="ts-dl-codec-tip">
-                {t("downloader.resultCodecPlaybackTip", {
-                  codec: resultCodecLabel,
-                })}
+                {t("downloader.resultCodecPlaybackTip")}
               </p>
             )}
 

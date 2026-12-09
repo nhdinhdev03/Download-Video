@@ -73,7 +73,6 @@ export default function PlatformDownloader({ platformId }) {
       announcement={dl.announcement}
       error={dl.error}
       errorInfo={dl.errorInfo}
-      wrongPlatform={dl.wrongPlatform}
       notice={dl.notice}
       result={dl.result}
       preview={dl.preview}

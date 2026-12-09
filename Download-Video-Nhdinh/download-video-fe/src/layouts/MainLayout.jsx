@@ -10,7 +10,15 @@ import {
   FaTimes,
 } from "react-icons/fa";
 import { Link, NavLink, useLocation } from "react-router-dom";
+import { AiAssistantProvider } from "../components/AiAssistant/AiAssistantContext";
+import AiAssistantDrawer from "../components/AiAssistant/AiAssistantDrawer";
+import CopyrightNoticeModal, {
+  isCopyrightAcknowledged,
+  persistCopyrightAcknowledged,
+} from "../components/CopyrightNotice/CopyrightNoticeModal";
+import FloatingSupportDock from "../components/FloatingSupportDock/FloatingSupportDock";
 import { useI18n } from "../i18n/I18nContext";
+import { trackPageView } from "../utils/analytics";
 import "./MainLayout.scss";
 
 export const PALETTES = [
@@ -54,6 +62,8 @@ const ROUTE_TITLE_KEYS = {
   "/download/capcut": "meta.routeTitles.capcut",
   "/download/youtube": "meta.routeTitles.youtube",
   "/guide": "meta.routeTitles.guide",
+  "/admin": "meta.routeTitles.adminAnalytics",
+  "/admin/analytics": "meta.routeTitles.adminAnalytics",
 };
 
 const VALID_PALETTE_IDS = new Set(PALETTES.map((p) => p.id));
@@ -90,6 +100,14 @@ export default function MainLayout({ children }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [copyrightOpen, setCopyrightOpen] = useState(
+    () => !isCopyrightAcknowledged()
+  );
+
+  const handleCloseCopyright = () => {
+    persistCopyrightAcknowledged();
+    setCopyrightOpen(false);
+  };
 
   const navItems = [
     [t("nav.home"), "/"],
@@ -135,6 +153,10 @@ export default function MainLayout({ children }) {
     setMenuOpen(false);
     setPaletteOpen(false);
     setLangOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    trackPageView(location.pathname);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -191,10 +213,11 @@ export default function MainLayout({ children }) {
   }, [hasOpenOverlay]);
 
   return (
-    <div
-      className={"ts-shell" + (dark ? " dark-mode" : "")}
-      data-palette={palette}
-    >
+    <AiAssistantProvider>
+      <div
+        className={"ts-shell" + (dark ? " dark-mode" : "")}
+        data-palette={palette}
+      >
       <a className="ts-skip" href="#vd-content">
         {t("nav.skipToContent")}
       </a>
@@ -546,6 +569,9 @@ export default function MainLayout({ children }) {
                   <li>
                     <Link to="/guide#luu-y">{t("footer.copyrightLink")}</Link>
                   </li>
+                  <li>
+                    <Link to="/admin/analytics">{t("footer.adminLink")}</Link>
+                  </li>
                 </ul>
               </nav>
             </div>
@@ -561,6 +587,15 @@ export default function MainLayout({ children }) {
           </div>
         </div>
       </footer>
-    </div>
+
+        <CopyrightNoticeModal
+          open={copyrightOpen && !location.pathname.startsWith("/admin")}
+          onClose={handleCloseCopyright}
+        />
+
+        <FloatingSupportDock />
+        <AiAssistantDrawer />
+      </div>
+    </AiAssistantProvider>
   );
 }

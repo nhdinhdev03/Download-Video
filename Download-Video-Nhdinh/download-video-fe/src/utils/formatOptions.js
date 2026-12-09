@@ -7,6 +7,14 @@ function formatResTag(height) {
   return `${height}p`;
 }
 
+export function formatFriendlyResolution(height) {
+  if (!height || typeof height !== "number") return "";
+  if (height >= 4320) return "8K";
+  if (height >= 2160) return "4K";
+  if (height >= 1440) return "2K";
+  return `${height}p`;
+}
+
 export function formatCodecLabel(codec) {
   if (!codec) return "";
   const c = String(codec).toLowerCase();
@@ -37,7 +45,7 @@ function buildVideoLabel({ height, fps, hasAudio, t, isBest = false }) {
 /**
  * Builds decision-friendly format options strictly from verified backend VideoInfo data.
  * - Never advertises a resolution higher than what the source actually provides.
- * - Never duplicates "Best" and the highest resolution as two separate choices.
+ * - Only labels "Chất lượng gốc" when backend confirms a YouTube lossless/original source tier.
  * - Only appends "Có âm thanh" when preview.audioAvailable is confirmed true.
  * - Signals `isSingleOption: true` when backend offers only 1 format so UI can skip redundant selection.
  */
@@ -80,6 +88,7 @@ export function buildFormatOptions(preview, t) {
       : null);
   const topDetail = topHeight ? detailByHeight.get(topHeight) || null : null;
   const topFps = topDetail?.fps && topDetail.fps >= 50 ? topDetail.fps : highFps;
+  const supportsOriginalLabel = preview.platform === "youtube";
 
   const options = [
     {
@@ -90,11 +99,11 @@ export function buildFormatOptions(preview, t) {
             fps: topFps,
             hasAudio,
             t,
-            isBest: preview.platform === "youtube",
+            isBest: supportsOriginalLabel,
           })
         : hasAudio
-        ? `${t("downloader.formatOriginalBest")} · ${t("downloader.formatWithAudio")}`
-        : t("downloader.formatOriginalBest"),
+        ? `${t("downloader.formatAutoBest")} · ${t("downloader.formatWithAudio")}`
+        : t("downloader.formatAutoBest"),
       isAudio: false,
       detail: topDetail,
     },

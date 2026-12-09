@@ -13,6 +13,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import jakarta.servlet.http.HttpServletResponse;
 import video.example.com.model.ApiException;
+import video.example.com.model.ErrorCode;
 import video.example.com.model.Platform;
 import video.example.com.model.Quality;
 import video.example.com.model.VideoInfo;
@@ -46,14 +47,17 @@ public class YouTubeController {
             @RequestParam(required = false) String url,
             @RequestParam(required = false, defaultValue = "best") String quality,
             @RequestParam(required = false, defaultValue = "compatible") String compat,
+            @RequestParam(required = false) String clickId,
             HttpServletResponse response) {
         return videoController.openDownloadStream(
                 () -> {
                     String clean = validateYouTubeUrl(url);
                     Quality q = Quality.parse(quality);
                     boolean originalCodec = "original".equalsIgnoreCase(compat == null ? "" : compat.trim());
-                    return new VideoController.DownloadTarget(Platform.YOUTUBE, clean, q, originalCodec);
+                    return new VideoController.DownloadTarget(Platform.YOUTUBE, clean, q, originalCodec, clickId);
                 },
+                Platform.YOUTUBE,
+                clickId,
                 response);
     }
 
@@ -62,14 +66,15 @@ public class YouTubeController {
         if (!Platform.YOUTUBE.matches(clean)) {
             Platform other = Platform.detect(clean).orElse(null);
             if (other != null) {
-                throw new ApiException(400, "Đây là link " + other.displayName() + ", không phải YouTube. "
-                        + "Hãy mở trang tải " + other.displayName() + ".");
+                throw new ApiException(400, ErrorCode.UNSUPPORTED_PLATFORM,
+                        "Đây là link " + other.displayName() + ", không phải YouTube. "
+                                + "Hãy mở trang tải " + other.displayName() + ".");
             }
-            throw new ApiException(400,
+            throw new ApiException(400, ErrorCode.UNSUPPORTED_PLATFORM,
                     "Chỉ hỗ trợ liên kết từ youtube.com, www.youtube.com, m.youtube.com hoặc youtu.be.");
         }
         if (!Platform.isValidYouTubeVideoUrl(clean)) {
-            throw new ApiException(400,
+            throw new ApiException(400, ErrorCode.INVALID_URL,
                     "Liên kết YouTube chưa trỏ tới một video cụ thể. Hãy dán link /watch?v=..., /shorts/... hoặc youtu.be/...");
         }
         return clean;
