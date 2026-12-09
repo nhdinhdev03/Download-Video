@@ -14,7 +14,7 @@ import {
 } from "react-icons/fa";
 import { Link, useLocation } from "react-router-dom";
 import { CONTACT_CONFIG } from "../../config/contact";
-import { PLATFORM_MAP } from "../../config/platforms";
+import { PLATFORM_NAV_MAP } from "../../config/navigation";
 import { useDeveloperXRay } from "../../features/developer-xray/DeveloperXRayContext";
 import { useClipboardCopy } from "../../hooks/useClipboardCopy";
 import { useI18n } from "../../i18n/I18nContext";
@@ -26,7 +26,7 @@ function detectRoutePlatform(pathname) {
   const match = /^\/download\/([a-z0-9_-]+)/i.exec(pathname || "");
   if (!match) return null;
   const id = match[1].toLowerCase();
-  return PLATFORM_MAP[id] || null;
+  return PLATFORM_NAV_MAP[id] || null;
 }
 
 export default function FloatingSupportDock() {

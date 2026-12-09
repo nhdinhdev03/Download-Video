@@ -1,16 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import {
-  FaBars,
-  FaCheck,
-  FaCompass,
-  FaDownload,
-  FaGlobe,
-  FaMoon,
-  FaSun,
-  FaTachometerAlt,
-  FaTimes,
-} from "react-icons/fa";
-import { Link, NavLink, useLocation } from "react-router-dom";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import {
   AiAssistantProvider,
   useAiAssistant,
@@ -20,6 +9,10 @@ import CopyrightNoticeModal, {
   persistCopyrightAcknowledged,
 } from "../components/CopyrightNotice/CopyrightNoticeModal";
 import FloatingSupportDock from "../components/FloatingSupportDock/FloatingSupportDock";
+import Footer from "../components/Footer/Footer";
+import Header from "../components/Header/Header";
+import { PALETTES, VALID_PALETTE_IDS } from "../config/navigation";
+import { PLATFORM_NAV_MAP } from "../config/navigation";
 import {
   DeveloperXRayProvider,
   useDeveloperXRay,
@@ -38,6 +31,8 @@ import ToastHost from "../shared/components/ToastHost";
 import { trackPageView } from "../utils/analytics";
 import "./MainLayout.scss";
 
+export { PALETTES };
+
 // Heavy interactive overlays are lazy-loaded strictly on demand (zero initial homepage bundle tax)
 const AiAssistantDrawer = lazy(() =>
   import("../components/AiAssistant/AiAssistantDrawer")
@@ -48,39 +43,6 @@ const DeveloperXRayOverlay = lazy(() =>
 const GuidedTourOverlay = lazy(() =>
   import("../features/guided-tour/GuidedTourOverlay")
 );
-
-export const PALETTES = [
-  {
-    id: "vermilion",
-    swatch: "#e04819",
-    themeColor: "#f8f7f4",
-    darkThemeColor: "#0d0e0d",
-  },
-  {
-    id: "emerald",
-    swatch: "#0d8a5f",
-    themeColor: "#f8f7f4",
-    darkThemeColor: "#0d0e0d",
-  },
-  {
-    id: "amber",
-    swatch: "#c97a10",
-    themeColor: "#f8f7f4",
-    darkThemeColor: "#0d0e0d",
-  },
-  {
-    id: "cobalt",
-    swatch: "#1d5bd6",
-    themeColor: "#f8f7f4",
-    darkThemeColor: "#0d0e0d",
-  },
-  {
-    id: "crimson",
-    swatch: "#c8234b",
-    themeColor: "#f8f7f4",
-    darkThemeColor: "#0d0e0d",
-  },
-];
 
 const ROUTE_TITLE_KEYS = {
   "/": "meta.routeTitles.home",
@@ -94,11 +56,15 @@ const ROUTE_TITLE_KEYS = {
   "/admin/analytics": "meta.routeTitles.adminAnalytics",
 };
 
-const VALID_PALETTE_IDS = new Set(PALETTES.map((p) => p.id));
+function detectRoutePlatform(pathname) {
+  const match = /^\/download\/([a-z0-9_-]+)/i.exec(pathname || "");
+  if (!match) return null;
+  return PLATFORM_NAV_MAP[match[1].toLowerCase()] || null;
+}
 
 function MainLayoutInner({ children }) {
   const location = useLocation();
-  const { lang, setLang, preloadLang, language, languages, t } = useI18n();
+  const { lang, t } = useI18n();
   const {
     dark,
     themeMode,
@@ -109,11 +75,8 @@ function MainLayoutInner({ children }) {
     setPerfPreference,
   } = usePlatformSettings();
   const { enabled: xrayEnabled, toggleXRay } = useDeveloperXRay();
-  const { open: aiOpen } = useAiAssistant();
+  const { open: aiOpen, openAssistant } = useAiAssistant();
   const { active: tourActive, startTour } = useGuidedTour();
-
-  const paletteRef = useRef(null);
-  const langRef = useRef(null);
 
   const [palette, setPalette] = useState(() => {
     try {
@@ -126,31 +89,36 @@ function MainLayoutInner({ children }) {
   });
 
   const [menuOpen, setMenuOpen] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const [langOpen, setLangOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [copyrightOpen, setCopyrightOpen] = useState(
     () => !isCopyrightAcknowledged()
   );
 
-  const handleCloseCopyright = () => {
-    persistCopyrightAcknowledged();
-    setCopyrightOpen(false);
-  };
-
-  const navItems = [
-    [t("nav.home"), "/"],
-    ["TikTok", "/download/tiktok"],
-    ["Facebook", "/download/facebook"],
-    ["Instagram", "/download/instagram"],
-    ["CapCut", "/download/capcut"],
-    ["YouTube", "/download/youtube"],
-    [t("nav.guide"), "/guide"],
-  ];
-
   const activePalette =
     PALETTES.find((p) => p.id === palette) || PALETTES[0];
-  const activePaletteName = t(`palettes.${activePalette.id}`);
+
+  const handleCloseCopyright = useCallback(() => {
+    persistCopyrightAcknowledged();
+    setCopyrightOpen(false);
+  }, []);
+
+  const handleOpenCopyright = useCallback(() => {
+    setCopyrightOpen(true);
+  }, []);
+
+  const handleOpenAi = useCallback(
+    (triggerEl) => {
+      const routePlatform = detectRoutePlatform(location.pathname);
+      openAssistant(
+        {
+          mode: "help",
+          platform: routePlatform?.id || null,
+          platformName: routePlatform?.name || null,
+        },
+        triggerEl
+      );
+    },
+    [location.pathname, openAssistant]
+  );
 
   useEffect(() => {
     installMetricsObserver();
@@ -172,12 +140,27 @@ function MainLayoutInner({ children }) {
     }
   }, [palette, activePalette, dark]);
 
+  // Smooth hash navigation or scroll-to-top on route change
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "auto" });
-    setMenuOpen(false);
-    setPaletteOpen(false);
-    setLangOpen(false);
-  }, [location.pathname]);
+    if (location.hash) {
+      const targetId = location.hash.slice(1);
+      const timer = setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          const reduced =
+            window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ||
+            document.documentElement.dataset.perf === "lite";
+          el.scrollIntoView?.({
+            behavior: reduced ? "auto" : "smooth",
+            block: "start",
+          });
+        }
+      }, 60);
+      return () => clearTimeout(timer);
+    }
+    window.scrollTo?.({ top: 0, behavior: "auto" });
+    return undefined;
+  }, [location.pathname, location.hash]);
 
   useEffect(() => {
     trackPageView(location.pathname);
@@ -189,52 +172,6 @@ function MainLayoutInner({ children }) {
     document.title = t(titleKey);
   }, [location.pathname, lang, t]);
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 12);
-    };
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
-
-  useEffect(() => {
-    const mq = window.matchMedia?.("(min-width: 901px)");
-    const handleMedia = (e) => {
-      if (e.matches) setMenuOpen(false);
-    };
-    mq?.addEventListener?.("change", handleMedia);
-    return () => {
-      mq?.removeEventListener?.("change", handleMedia);
-    };
-  }, []);
-
-  const hasOpenOverlay = menuOpen || paletteOpen || langOpen;
-  useEffect(() => {
-    if (!hasOpenOverlay) return undefined;
-    const handleKey = (e) => {
-      if (e.key === "Escape") {
-        setMenuOpen(false);
-        setPaletteOpen(false);
-        setLangOpen(false);
-      }
-    };
-    const handlePointerDown = (e) => {
-      if (paletteRef.current && !paletteRef.current.contains(e.target)) {
-        setPaletteOpen(false);
-      }
-      if (langRef.current && !langRef.current.contains(e.target)) {
-        setLangOpen(false);
-      }
-    };
-    window.addEventListener("keydown", handleKey);
-    document.addEventListener("mousedown", handlePointerDown);
-    return () => {
-      window.removeEventListener("keydown", handleKey);
-      document.removeEventListener("mousedown", handlePointerDown);
-    };
-  }, [hasOpenOverlay]);
-
   return (
     <div
       className={"ts-shell" + (dark ? " dark-mode" : "")}
@@ -244,347 +181,23 @@ function MainLayoutInner({ children }) {
         {t("nav.skipToContent")}
       </a>
 
-      <header
-        data-xray="app-header"
-        className={
-          "ts-header" +
-          (scrolled ? " is-scrolled" : "") +
-          (menuOpen ? " is-open" : "")
-        }
-      >
-        <div className="ts-wrap ts-header-inner">
-          <Link className="ts-brand" to="/" aria-label="Nhdinh Downloader">
-            <span className="ts-brand-mark" aria-hidden="true">
-              <FaDownload />
-            </span>
-            <span className="ts-brand-text">
-              <span className="ts-brand-name">Nhdinh</span>
-              <span className="ts-brand-tag">STUDIO</span>
-            </span>
-          </Link>
-
-          <nav className="ts-nav-links" aria-label={t("nav.mainNav")}>
-            {navItems.map(([label, path]) => (
-              <NavLink end={path === "/"} key={path} to={path}>
-                {label}
-              </NavLink>
-            ))}
-          </nav>
-
-          <div className="ts-nav-right">
-            {/* Performance Optimization Panel Toggle */}
-            <button
-              type="button"
-              className={
-                "ts-icon-btn ts-xray-nav-btn" + (xrayEnabled ? " is-active" : "")
-              }
-              onClick={(e) => toggleXRay(e.currentTarget)}
-              aria-label={t("xray.tabPerformance")}
-              aria-pressed={xrayEnabled}
-              title={`${t("xray.tabPerformance")} (Alt+Shift+X)`}
-            >
-              <FaTachometerAlt size={14} aria-hidden="true" />
-            </button>
-
-            {/* Multi-Language Switcher */}
-            <div className="ts-lang-anchor" ref={langRef}>
-              <button
-                type="button"
-                className="ts-lang-btn"
-                onClick={() => {
-                  setLangOpen((prev) => !prev);
-                  setPaletteOpen(false);
-                }}
-                aria-label={t("nav.changeLanguage")}
-                aria-haspopup="menu"
-                aria-expanded={langOpen}
-                title={`${t("nav.languageHeading")}: ${language.nativeName}`}
-              >
-                <FaGlobe size={13} aria-hidden="true" />
-                <span>{language.short}</span>
-              </button>
-
-              {langOpen && (
-                <div
-                  className="ts-lang-popover"
-                  role="menu"
-                  aria-label={t("nav.languageHeading")}
-                >
-                  <p className="ts-palette-heading">
-                    {t("nav.languageHeading")}
-                  </p>
-                  {languages.map((item) => {
-                    const active = item.code === lang;
-                    return (
-                      <button
-                        key={item.code}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={active}
-                        className={
-                          "ts-palette-option ts-lang-option" +
-                          (active ? " is-active" : "")
-                        }
-                        onMouseEnter={() => preloadLang(item.code)}
-                        onFocus={() => preloadLang(item.code)}
-                        onClick={() => {
-                          setLang(item.code);
-                          setLangOpen(false);
-                        }}
-                      >
-                        <span className="ts-lang-code">{item.short}</span>
-                        <span className="ts-palette-name">
-                          {item.nativeName}
-                        </span>
-                        {active && (
-                          <FaCheck
-                            size={11}
-                            className="ts-palette-check"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Signal Accent Palette, Theme Mode & Adaptive Performance Switcher */}
-            <div className="ts-palette-anchor" ref={paletteRef}>
-              <button
-                type="button"
-                className="ts-icon-btn ts-palette-btn"
-                onClick={() => {
-                  setPaletteOpen((prev) => !prev);
-                  setLangOpen(false);
-                }}
-                aria-label={t("nav.changePalette")}
-                aria-haspopup="menu"
-                aria-expanded={paletteOpen}
-                title={`${t("nav.paletteHeading")}: ${activePaletteName}`}
-              >
-                <span
-                  className="ts-palette-orb"
-                  style={{ background: activePalette.swatch }}
-                  aria-hidden="true"
-                />
-              </button>
-
-              {paletteOpen && (
-                <div
-                  className="ts-palette-popover"
-                  role="menu"
-                  aria-label={t("nav.paletteHeading")}
-                >
-                  <p className="ts-palette-heading">
-                    {t("nav.paletteHeading")}
-                  </p>
-                  {PALETTES.map((item) => {
-                    const active = item.id === palette;
-                    const name = t(`palettes.${item.id}`);
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        role="menuitemradio"
-                        aria-checked={active}
-                        className={
-                          "ts-palette-option" + (active ? " is-active" : "")
-                        }
-                        onClick={() => {
-                          setPalette(item.id);
-                          setPaletteOpen(false);
-                        }}
-                      >
-                        <span
-                          className="ts-palette-dot"
-                          style={{ background: item.swatch }}
-                          aria-hidden="true"
-                        />
-                        <span className="ts-palette-name">{name}</span>
-                        {active && (
-                          <FaCheck
-                            size={11}
-                            className="ts-palette-check"
-                            aria-hidden="true"
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
-
-                  <div className="ts-popover-sep" />
-                  <p className="ts-palette-heading">{t("nav.themeHeading")}</p>
-                  <div className="ts-popover-seg">
-                    {[
-                      { id: "light", label: t("nav.themeLight") },
-                      { id: "system", label: t("nav.themeSystem") },
-                      { id: "dark", label: t("nav.themeDark") },
-                    ].map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        className={themeMode === opt.id ? "is-active" : ""}
-                        onClick={() => setThemeMode(opt.id)}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <p className="ts-palette-heading" style={{ marginTop: 8 }}>
-                    {t("nav.effectsHeading", {
-                      mode: effectivePerf.toUpperCase(),
-                    })}
-                  </p>
-                  <div className="ts-popover-seg">
-                    {["auto", "high", "balanced", "lite"].map((mode) => (
-                      <button
-                        key={mode}
-                        type="button"
-                        className={perfPreference === mode ? "is-active" : ""}
-                        onClick={() => setPerfPreference(mode)}
-                      >
-                        {mode.toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <button
-              type="button"
-              className="ts-icon-btn"
-              onClick={toggleDark}
-              aria-label={
-                dark ? t("nav.switchToLight") : t("nav.switchToDark")
-              }
-              title={dark ? t("nav.lightModeTitle") : t("nav.darkModeTitle")}
-            >
-              {dark ? <FaSun /> : <FaMoon />}
-            </button>
-
-            <button
-              type="button"
-              className="ts-menu-btn"
-              aria-label={menuOpen ? t("nav.closeMenu") : t("nav.openMenu")}
-              aria-expanded={menuOpen}
-              aria-controls="ts-mobile-drawer"
-              onClick={() => setMenuOpen((prev) => !prev)}
-            >
-              {menuOpen ? <FaTimes /> : <FaBars />}
-            </button>
-          </div>
-        </div>
-
-        {menuOpen && (
-          <>
-            <div
-              className="ts-drawer-backdrop"
-              onClick={() => setMenuOpen(false)}
-              aria-hidden="true"
-            />
-            <div
-              id="ts-mobile-drawer"
-              className="ts-mobile-drawer"
-              role="dialog"
-              aria-label={t("nav.mobileMenu")}
-            >
-              <nav className="ts-mobile-links" aria-label={t("nav.mobileNav")}>
-                {navItems.map(([label, path]) => (
-                  <NavLink
-                    end={path === "/"}
-                    key={path}
-                    to={path}
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    {label}
-                  </NavLink>
-                ))}
-              </nav>
-
-              <div className="ts-mobile-tools">
-                <button
-                  type="button"
-                  className={
-                    "ts-btn ts-btn-ghost" + (xrayEnabled ? " is-active" : "")
-                  }
-                  onClick={() => {
-                    setMenuOpen(false);
-                    toggleXRay();
-                  }}
-                >
-                  <FaTachometerAlt size={13} aria-hidden="true" />
-                  <span>{t("xray.tabPerformance")}</span>
-                </button>
-                <button
-                  type="button"
-                  className="ts-btn ts-btn-ghost"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    startTour();
-                  }}
-                >
-                  <FaCompass size={13} aria-hidden="true" />
-                  <span>{t("nav.guidedTour")}</span>
-                </button>
-              </div>
-
-              <div className="ts-mobile-langs">
-                <span className="ts-mobile-pal-label">
-                  {t("nav.languageHeading")}
-                </span>
-                <div className="ts-mobile-lang-grid">
-                  {languages.map((item) => (
-                    <button
-                      key={item.code}
-                      type="button"
-                      className={
-                        "ts-mobile-lang-chip" +
-                        (item.code === lang ? " is-active" : "")
-                      }
-                      aria-label={t("nav.selectLanguage", {
-                        name: item.nativeName,
-                      })}
-                      aria-pressed={item.code === lang}
-                      onClick={() => setLang(item.code)}
-                    >
-                      {item.short}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="ts-mobile-palettes">
-                <span className="ts-mobile-pal-label">
-                  {t("nav.paletteHeading")}
-                </span>
-                <div className="ts-mobile-swatches">
-                  {PALETTES.map((item) => {
-                    const name = t(`palettes.${item.id}`);
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        className={
-                          "ts-mobile-swatch" +
-                          (item.id === palette ? " is-active" : "")
-                        }
-                        style={{ background: item.swatch }}
-                        aria-label={t("nav.selectPalette", { name })}
-                        aria-pressed={item.id === palette}
-                        onClick={() => setPalette(item.id)}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </>
-        )}
-      </header>
+      <Header
+        palette={palette}
+        setPalette={setPalette}
+        dark={dark}
+        themeMode={themeMode}
+        setThemeMode={setThemeMode}
+        toggleDark={toggleDark}
+        perfPreference={perfPreference}
+        effectivePerf={effectivePerf}
+        setPerfPreference={setPerfPreference}
+        xrayEnabled={xrayEnabled}
+        onTogglePerformance={toggleXRay}
+        onOpenAi={handleOpenAi}
+        onStartTour={startTour}
+        menuOpen={menuOpen}
+        setMenuOpen={setMenuOpen}
+      />
 
       <main id="vd-content" tabIndex={-1} className="ts-main">
         <div key={location.pathname} className="ts-route-stage">
@@ -592,47 +205,11 @@ function MainLayoutInner({ children }) {
         </div>
       </main>
 
-      {/* Compact, Clean Architectural Studio Footer (no duplicated giant CTA or watermark) */}
-      <footer className="ts-footer">
-        <div className="ts-wrap ts-footer-compact">
-          <div className="ts-foot-brand-col">
-            <Link className="ts-brand" to="/" aria-label="Nhdinh Downloader">
-              <span className="ts-brand-mark" aria-hidden="true">
-                <FaDownload />
-              </span>
-              <span className="ts-brand-name">Nhdinh</span>
-            </Link>
-            <p className="ts-foot-tagline">{t("footer.desc")}</p>
-          </div>
-
-          <div className="ts-foot-links-row">
-            <nav aria-label={t("footer.platformsHeading")} className="ts-foot-col">
-              <h3>{t("footer.platformsHeading")}</h3>
-              <ul>
-                <li><Link to="/download/tiktok">TikTok</Link></li>
-                <li><Link to="/download/facebook">Facebook</Link></li>
-                <li><Link to="/download/instagram">Instagram</Link></li>
-                <li><Link to="/download/capcut">CapCut</Link></li>
-                <li><Link to="/download/youtube">YouTube</Link></li>
-              </ul>
-            </nav>
-
-            <nav aria-label={t("footer.resourcesHeading")} className="ts-foot-col">
-              <h3>{t("footer.resourcesHeading")}</h3>
-              <ul>
-                <li><Link to="/guide">{t("footer.guideLink")}</Link></li>
-                <li><Link to="/guide#luu-y">{t("footer.copyrightLink")}</Link></li>
-                <li><Link to="/admin/analytics">{t("footer.adminLink")}</Link></li>
-              </ul>
-            </nav>
-          </div>
-        </div>
-
-        <div className="ts-wrap ts-foot-meta">
-          <span>© {new Date().getFullYear()} Nhdinh Downloader</span>
-          <span>{t("footer.disclaimer")}</span>
-        </div>
-      </footer>
+      <Footer
+        onOpenAi={handleOpenAi}
+        onTogglePerformance={toggleXRay}
+        onOpenCopyright={handleOpenCopyright}
+      />
 
       <CopyrightNoticeModal
         open={copyrightOpen && !location.pathname.startsWith("/admin")}
