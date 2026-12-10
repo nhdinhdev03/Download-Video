@@ -14,7 +14,10 @@ import {
   FaUsers,
 } from "react-icons/fa";
 import { Link } from "react-router-dom";
-import { PLATFORMS_LIST } from "../../config/platforms";
+import {
+  PLATFORM_NAV_ITEMS,
+  PLATFORM_NAV_MAP,
+} from "../../config/navigation";
 import { useI18n } from "../../i18n/I18nContext";
 import { API_BASE } from "../../utils/api";
 import "./AdminAnalytics.scss";
@@ -524,14 +527,6 @@ export default function AdminAnalytics() {
     setPreset("custom");
   };
 
-  const platformIcons = useMemo(() => {
-    const map = {};
-    for (const item of PLATFORMS_LIST) {
-      map[item.id] = item;
-    }
-    return map;
-  }, []);
-
   if (authState === "checking") {
     return (
       <div className="ts-adm-page">
@@ -793,7 +788,7 @@ export default function AdminAnalytics() {
               >
                 {t("adminAnalytics.platformAll")}
               </button>
-              {PLATFORMS_LIST.map((p) => (
+              {PLATFORM_NAV_ITEMS.map((p) => (
                 <button
                   key={p.id}
                   type="button"
@@ -968,7 +963,7 @@ export default function AdminAnalytics() {
                   </thead>
                   <tbody>
                     {(summary.byPlatform || []).map((row) => {
-                      const meta = platformIcons[row.platform];
+                      const meta = PLATFORM_NAV_MAP[row.platform];
                       const Icon = meta?.Icon;
                       const totalOutcomes =
                         (row.filesReady || 0) + (row.failed || 0);

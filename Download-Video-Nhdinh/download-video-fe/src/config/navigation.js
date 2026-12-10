@@ -62,7 +62,6 @@ export const PLATFORM_NAV_ITEMS = [
     name: "TikTok",
     route: "/download/tiktok",
     Icon: FaTiktok,
-    channelCode: "CH-01",
     specTag: "4K · HD · MP4/MP3",
     accentHex: "#141311",
     footerLabelKey: "footer.tiktokLink",
@@ -72,7 +71,6 @@ export const PLATFORM_NAV_ITEMS = [
     name: "Facebook",
     route: "/download/facebook",
     Icon: FaFacebook,
-    channelCode: "CH-02",
     specTag: "HD · REELS · MP4",
     accentHex: "#1858d6",
     footerLabelKey: "footer.facebookLink",
@@ -82,7 +80,6 @@ export const PLATFORM_NAV_ITEMS = [
     name: "Instagram",
     route: "/download/instagram",
     Icon: FaInstagram,
-    channelCode: "CH-03",
     specTag: "REELS · 60FPS · MP3",
     accentHex: "#c8234b",
     footerLabelKey: "footer.instagramLink",
@@ -92,7 +89,6 @@ export const PLATFORM_NAV_ITEMS = [
     name: "CapCut",
     route: "/download/capcut",
     Icon: FaCut,
-    channelCode: "CH-04",
     specTag: "KHÔNG LOGO · HD · MP4",
     accentHex: "#0d8a5f",
     footerLabelKey: "footer.capcutLink",
@@ -102,7 +98,6 @@ export const PLATFORM_NAV_ITEMS = [
     name: "YouTube",
     route: "/download/youtube",
     Icon: FaYoutube,
-    channelCode: "CH-05",
     specTag: "8K / 4K · MP4 / MP3",
     accentHex: "#cc0000",
     footerLabelKey: "footer.youtubeLink",
@@ -112,6 +107,12 @@ export const PLATFORM_NAV_ITEMS = [
 export const PLATFORM_NAV_MAP = Object.fromEntries(
   PLATFORM_NAV_ITEMS.map((item) => [item.id, item])
 );
+
+/** Resolves platform navigation metadata from `/download/<platform>` routes. */
+export function detectRoutePlatform(pathname) {
+  const match = /^\/download\/([a-z0-9_-]+)/i.exec(pathname || "");
+  return match ? PLATFORM_NAV_MAP[match[1].toLowerCase()] || null : null;
+}
 
 /**
  * Real interactive tools & utilities exposed in Header "Tools" dropdown

@@ -56,7 +56,6 @@ export default function PlatformDownloader({ platformId }) {
       placeholder={loc.placeholder || meta.placeholder}
       tip={loc.tip || meta.tip}
       rule={meta.rule}
-      channelCode={meta.channelCode}
       specTag={meta.specTag}
       badge={loc.badge || meta.badge}
       serverHealth={serverHealth}

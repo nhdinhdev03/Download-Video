@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
@@ -89,13 +90,6 @@ public class VideoController {
             Quality quality,
             boolean originalCodec,
             String clickId) {
-        public DownloadTarget(Platform platform, String cleanUrl, Quality quality) {
-            this(platform, cleanUrl, quality, false, null);
-        }
-
-        public DownloadTarget(Platform platform, String cleanUrl, Quality quality, boolean originalCodec) {
-            this(platform, cleanUrl, quality, originalCodec, null);
-        }
     }
 
     @FunctionalInterface
@@ -114,10 +108,6 @@ public class VideoController {
             Quality q = Quality.parse(quality);
             return new DownloadTarget(p, clean, q, false, clickId);
         }, fallbackPlatform, clickId, response);
-    }
-
-    SseEmitter openDownloadStream(TargetResolver targetResolver, HttpServletResponse response) {
-        return openDownloadStream(targetResolver, null, null, response);
     }
 
     SseEmitter openDownloadStream(TargetResolver targetResolver, Platform fallbackPlatform, String fallbackClickId,
@@ -165,8 +155,8 @@ public class VideoController {
             public void onProgress(int percent, String speed, String eta) {
                 synchronized (sendLock) {
                     if (percent == lastPercent
-                            && java.util.Objects.equals(speed, lastSpeed)
-                            && java.util.Objects.equals(eta, lastEta)) {
+                            && Objects.equals(speed, lastSpeed)
+                            && Objects.equals(eta, lastEta)) {
                         return;
                     }
                     lastPercent = percent;
@@ -196,12 +186,7 @@ public class VideoController {
 
             @Override
             public void onDone(String jobId, Path file, long size) {
-                DownloadTarget target = resolvedTarget.get();
-                if (target != null) {
-                    analytics.recordDownloadOutcome(target.clickId(), target.platform(), true);
-                } else if (fallbackPlatform != null) {
-                    analytics.recordDownloadOutcome(fallbackClickId, fallbackPlatform, true);
-                }
+                recordOutcome(true);
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("type", "done");
                 m.put("id", jobId);
@@ -222,12 +207,7 @@ public class VideoController {
 
             @Override
             public void onError(String code, String message) {
-                DownloadTarget target = resolvedTarget.get();
-                if (target != null) {
-                    analytics.recordDownloadOutcome(target.clickId(), target.platform(), false);
-                } else if (fallbackPlatform != null) {
-                    analytics.recordDownloadOutcome(fallbackClickId, fallbackPlatform, false);
-                }
+                recordOutcome(false);
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("type", "error");
                 m.put("message", message);
@@ -236,6 +216,15 @@ public class VideoController {
                 }
                 send(m);
                 finish();
+            }
+
+            private void recordOutcome(boolean fileReady) {
+                DownloadTarget target = resolvedTarget.get();
+                if (target != null) {
+                    analytics.recordDownloadOutcome(target.clickId(), target.platform(), fileReady);
+                } else if (fallbackPlatform != null) {
+                    analytics.recordDownloadOutcome(fallbackClickId, fallbackPlatform, fileReady);
+                }
             }
 
             private void send(Map<String, ?> data) {

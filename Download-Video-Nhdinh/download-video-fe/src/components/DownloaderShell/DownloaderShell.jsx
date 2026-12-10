@@ -50,7 +50,6 @@ export default function DownloaderShell({
   placeholder,
   tip,
   rule,
-  channelCode = "CH-01",
   specTag = "HD · MP4/MP3",
   badge = "Sẵn sàng",
   serverHealth,
@@ -311,7 +310,6 @@ export default function DownloaderShell({
                 platformName={platformName}
                 icon={Icon}
                 specTag={specTag}
-                channelCode={channelCode}
                 preview={preview}
                 isLoading={isPreviewing}
                 showThumb={showThumb}

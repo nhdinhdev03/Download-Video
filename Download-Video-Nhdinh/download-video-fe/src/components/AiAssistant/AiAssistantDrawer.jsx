@@ -196,10 +196,40 @@ export default function AiAssistantDrawer() {
         ],
       }));
     }
-  }, [streamingText, activeContext, updateSession]);
+  }, [streamingText, activeContext, updateSession, t]);
 
   const commitFinalResponse = useCallback(
     (targetSessionKey, seq, status, data, originalQuestion) => {
+      const appendAssistantMessage = (overrides = {}) => {
+        const safeActions = Array.isArray(data.actions)
+          ? data.actions.filter((a) => ALLOWED_ACTIONS.has(a))
+          : [];
+        updateSession(targetSessionKey, (cur) => ({
+          ...cur,
+          suggestions: Array.isArray(data.suggestions)
+            ? data.suggestions
+            : cur.suggestions,
+          messages: [
+            ...cur.messages,
+            {
+              id: `a_${Date.now()}_${seq}`,
+              role: "assistant",
+              text: String(data.reply || ""),
+              steps: Array.isArray(data.steps)
+                ? data.steps.slice(0, 3).map(String)
+                : [],
+              source: data.source || "guide",
+              aiStatus: data.aiStatus || "ok",
+              statusNotice: data.statusNotice ? String(data.statusNotice) : "",
+              canRetry: Boolean(data.canRetry),
+              actions: safeActions,
+              proposedActions: sanitizeProposedActions(data.proposedActions),
+              ...overrides,
+            },
+          ],
+        }));
+      };
+
       if (status === 429) {
         const limitMsg = data.error || t("assistant.errors.rateLimited");
         setRequestError({
@@ -208,32 +238,10 @@ export default function AiAssistantDrawer() {
           lastQuestion: originalQuestion,
         });
         if (data.reply) {
-          const safeActions = Array.isArray(data.actions)
-            ? data.actions.filter((a) => ALLOWED_ACTIONS.has(a))
-            : [];
-          updateSession(targetSessionKey, (cur) => ({
-            ...cur,
-            suggestions: Array.isArray(data.suggestions)
-              ? data.suggestions
-              : cur.suggestions,
-            messages: [
-              ...cur.messages,
-              {
-                id: `a_${Date.now()}_${seq}`,
-                role: "assistant",
-                text: String(data.reply),
-                steps: Array.isArray(data.steps)
-                  ? data.steps.slice(0, 3).map(String)
-                  : [],
-                source: data.source || "guide",
-                aiStatus: "rate_limited",
-                statusNotice: limitMsg,
-                canRetry: Boolean(data.canRetry),
-                actions: safeActions,
-                proposedActions: sanitizeProposedActions(data.proposedActions),
-              },
-            ],
-          }));
+          appendAssistantMessage({
+            aiStatus: "rate_limited",
+            statusNotice: limitMsg,
+          });
         }
         return;
       }
@@ -247,35 +255,7 @@ export default function AiAssistantDrawer() {
         return;
       }
 
-      const safeActions = Array.isArray(data.actions)
-        ? data.actions.filter((a) => ALLOWED_ACTIONS.has(a))
-        : [];
-      const replyText = String(data.reply || "");
-      const replySteps = Array.isArray(data.steps)
-        ? data.steps.slice(0, 3).map(String)
-        : [];
-
-      updateSession(targetSessionKey, (cur) => ({
-        ...cur,
-        suggestions: Array.isArray(data.suggestions)
-          ? data.suggestions
-          : cur.suggestions,
-        messages: [
-          ...cur.messages,
-          {
-            id: `a_${Date.now()}_${seq}`,
-            role: "assistant",
-            text: replyText,
-            steps: replySteps,
-            source: data.source || "guide",
-            aiStatus: data.aiStatus || "ok",
-            statusNotice: data.statusNotice ? String(data.statusNotice) : "",
-            canRetry: Boolean(data.canRetry),
-            actions: safeActions,
-            proposedActions: sanitizeProposedActions(data.proposedActions),
-          },
-        ],
-      }));
+      appendAssistantMessage();
     },
     [t, updateSession]
   );
@@ -547,15 +527,7 @@ export default function AiAssistantDrawer() {
     askQuestion(trimmed);
   };
 
-  const handleRetryAction = () => {
-    const fn = activeContext.onRetry;
-    if (typeof fn !== "function") return;
-    closeAssistant({ restoreFocus: false });
-    fn();
-  };
-
-  const handleClearUrlAction = () => {
-    const fn = activeContext.onClearUrl;
+  const runContextAction = (fn) => {
     if (typeof fn !== "function") return;
     closeAssistant({ restoreFocus: false });
     fn();
@@ -740,7 +712,7 @@ export default function AiAssistantDrawer() {
                       <button
                         type="button"
                         className="ts-btn ts-btn-accent ts-ai-action-btn"
-                        onClick={handleRetryAction}
+                        onClick={() => runContextAction(activeContext.onRetry)}
                       >
                         <FaSyncAlt size={12} aria-hidden="true" />
                         <span>{t("assistant.retryDownload")}</span>
@@ -771,7 +743,7 @@ export default function AiAssistantDrawer() {
                       <button
                         type="button"
                         className="ts-ai-action-link"
-                        onClick={handleClearUrlAction}
+                        onClick={() => runContextAction(activeContext.onClearUrl)}
                       >
                         {t("downloader.clearUrl")}
                       </button>

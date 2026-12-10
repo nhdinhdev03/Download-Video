@@ -1,14 +1,11 @@
 package video.example.com.service;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.regex.Pattern;
 
@@ -51,7 +48,7 @@ public class AiAssistantService {
 
     private final AiAssistantProperties props;
     private final AiProviderClient providerClient;
-    private final Map<String, Deque<Long>> rateBuckets = new ConcurrentHashMap<>();
+    private final SlidingWindowLimiter rateLimiter = new SlidingWindowLimiter(RATE_WINDOW_MS);
     private final Semaphore concurrencyGate = new Semaphore(8);
 
     public record AskContext(String platform, String stage, String errorCode, String quality) {
@@ -336,21 +333,7 @@ public class AiAssistantService {
     }
 
     private boolean allowRequest(String clientIp) {
-        String key = (clientIp == null || clientIp.isBlank()) ? "unknown" : clientIp.trim();
-        Deque<Long> bucket = rateBuckets.computeIfAbsent(key, k -> new ArrayDeque<>());
-        long now = System.currentTimeMillis();
-        long cutoff = now - RATE_WINDOW_MS;
-        int maxPerMin = props.safeRateLimitPerMinute();
-        synchronized (bucket) {
-            while (!bucket.isEmpty() && bucket.peekFirst() < cutoff) {
-                bucket.removeFirst();
-            }
-            if (bucket.size() >= maxPerMin) {
-                return false;
-            }
-            bucket.addLast(now);
-            return true;
-        }
+        return rateLimiter.tryAcquire(clientIp, props.safeRateLimitPerMinute());
     }
 
     private record ParsedAnswer(String reply, List<String> steps) {
