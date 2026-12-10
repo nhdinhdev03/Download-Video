@@ -92,13 +92,8 @@ public interface AiProviderClient {
         }
 
         private ProviderResult callGemini(String systemPrompt, List<ChatTurn> turns) throws Exception {
-            String base = (props.baseUrl() == null || props.baseUrl().isBlank())
-                    ? DEFAULT_GEMINI_BASE
-                    : props.baseUrl().trim().replaceAll("/+$", "");
-            String model = (props.model() == null || props.model().isBlank())
-                    ? "gemini-2.5-flash"
-                    : props.model().trim();
-            URI uri = URI.create(base + "/models/" + model + ":generateContent");
+            URI uri = URI.create(resolveBaseUrl(DEFAULT_GEMINI_BASE)
+                    + "/models/" + resolveModel("gemini-2.5-flash") + ":generateContent");
 
             List<Map<String, Object>> contents = new ArrayList<>();
             for (ChatTurn turn : turns) {
@@ -115,24 +110,12 @@ public interface AiProviderClient {
                     "temperature", 0.25,
                     "maxOutputTokens", 380));
 
-            HttpRequest request = HttpRequest.newBuilder(uri)
-                    .timeout(Duration.ofSeconds(props.safeTimeoutSeconds()))
-                    .header("Content-Type", "application/json")
-                    .header("x-goog-api-key", props.apiKey().trim())
-                    .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body), StandardCharsets.UTF_8))
-                    .build();
-
-            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            int status = response.statusCode();
-            if (status == 429) {
-                return ProviderResult.fail(Status.RATE_LIMITED);
-            }
-            if (status < 200 || status >= 300) {
-                log.warn("Gemini API returned HTTP {}", status);
-                return ProviderResult.fail(Status.UNAVAILABLE);
+            ProviderResult res = postJson(uri, "x-goog-api-key", props.apiKey().trim(), body, "Gemini");
+            if (res.status() != Status.OK) {
+                return res;
             }
 
-            JsonNode root = mapper.readTree(response.body());
+            JsonNode root = mapper.readTree(res.text());
             JsonNode parts = root.path("candidates").path(0).path("content").path("parts");
             if (parts.isArray()) {
                 StringBuilder sb = new StringBuilder();
@@ -153,13 +136,7 @@ public interface AiProviderClient {
         }
 
         private ProviderResult callOpenAi(String systemPrompt, List<ChatTurn> turns) throws Exception {
-            String base = (props.baseUrl() == null || props.baseUrl().isBlank())
-                    ? DEFAULT_OPENAI_BASE
-                    : props.baseUrl().trim().replaceAll("/+$", "");
-            String model = (props.model() == null || props.model().isBlank())
-                    ? "gpt-4o-mini"
-                    : props.model().trim();
-            URI uri = URI.create(base + "/chat/completions");
+            URI uri = URI.create(resolveBaseUrl(DEFAULT_OPENAI_BASE) + "/chat/completions");
 
             List<Map<String, String>> messages = new ArrayList<>();
             messages.add(Map.of("role", "system", "content", systemPrompt));
@@ -169,15 +146,47 @@ public interface AiProviderClient {
             }
 
             Map<String, Object> body = new LinkedHashMap<>();
-            body.put("model", model);
+            body.put("model", resolveModel("gpt-4o-mini"));
             body.put("messages", messages);
             body.put("temperature", 0.25);
             body.put("max_tokens", 380);
 
+            ProviderResult res = postJson(
+                    uri, "Authorization", "Bearer " + props.apiKey().trim(), body, "OpenAI-compatible");
+            if (res.status() != Status.OK) {
+                return res;
+            }
+
+            JsonNode root = mapper.readTree(res.text());
+            String content = root.path("choices").path(0).path("message").path("content").asText("");
+            if (content != null && !content.isBlank()) {
+                return ProviderResult.ok(content.trim());
+            }
+            return ProviderResult.fail(Status.UNAVAILABLE);
+        }
+
+        private String resolveBaseUrl(String defaultBase) {
+            return (props.baseUrl() == null || props.baseUrl().isBlank())
+                    ? defaultBase
+                    : props.baseUrl().trim().replaceAll("/+$", "");
+        }
+
+        private String resolveModel(String defaultModel) {
+            return (props.model() == null || props.model().isBlank())
+                    ? defaultModel
+                    : props.model().trim();
+        }
+
+        private ProviderResult postJson(
+                URI uri,
+                String authHeader,
+                String authValue,
+                Map<String, Object> body,
+                String providerLabel) throws Exception {
             HttpRequest request = HttpRequest.newBuilder(uri)
                     .timeout(Duration.ofSeconds(props.safeTimeoutSeconds()))
                     .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + props.apiKey().trim())
+                    .header(authHeader, authValue)
                     .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body), StandardCharsets.UTF_8))
                     .build();
 
@@ -187,16 +196,10 @@ public interface AiProviderClient {
                 return ProviderResult.fail(Status.RATE_LIMITED);
             }
             if (status < 200 || status >= 300) {
-                log.warn("OpenAI-compatible API returned HTTP {}", status);
+                log.warn("{} API returned HTTP {}", providerLabel, status);
                 return ProviderResult.fail(Status.UNAVAILABLE);
             }
-
-            JsonNode root = mapper.readTree(response.body());
-            String content = root.path("choices").path(0).path("message").path("content").asText("");
-            if (content != null && !content.isBlank()) {
-                return ProviderResult.ok(content.trim());
-            }
-            return ProviderResult.fail(Status.UNAVAILABLE);
+            return ProviderResult.ok(response.body());
         }
     }
 }

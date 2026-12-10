@@ -1,16 +1,10 @@
-import { extractUrl } from "./validateUrl";
+import { extractUrl, PLATFORM_HOSTS } from "./validateUrl";
 
 export const RECENT_STORAGE_KEY = "nhdinh-downloader:recent:v1";
 export const MAX_RECENT_ITEMS = 20;
 export const RECENT_UPDATED_EVENT = "nhdinh:recent-updated";
 
-const VALID_PLATFORMS = new Set([
-  "tiktok",
-  "facebook",
-  "instagram",
-  "capcut",
-  "youtube",
-]);
+const VALID_PLATFORMS = new Set(Object.keys(PLATFORM_HOSTS));
 
 /**
  * Normalizes a source URL for deduplication: lowercases protocol and hostname

@@ -8,7 +8,7 @@ import {
   FaTrashAlt,
 } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
-import { PLATFORM_MAP } from "../../config/platforms";
+import { PLATFORM_NAV_MAP } from "../../config/navigation";
 import { useClipboardCopy } from "../../hooks/useClipboardCopy";
 import { useRecentDownloads } from "../../hooks/useRecentDownloads";
 import { useI18n } from "../../i18n/I18nContext";
@@ -146,7 +146,7 @@ function RecentDownloads({ onRedownload, className = "" }) {
       ) : (
         <ul className="ts-recent-list">
           {items.map((item) => {
-            const meta = PLATFORM_MAP[item.platform];
+            const meta = PLATFORM_NAV_MAP[item.platform];
             const PlatformIcon = meta?.Icon;
             const platformLabel =
               PLATFORM_LABELS[item.platform] || item.platform;

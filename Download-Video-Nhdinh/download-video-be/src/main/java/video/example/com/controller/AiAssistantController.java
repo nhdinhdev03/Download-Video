@@ -57,7 +57,8 @@ public class AiAssistantController {
     public ResponseEntity<Map<String, Object>> ask(
             @RequestBody(required = false) Map<String, Object> body,
             HttpServletRequest request) {
-        AiAssistantService.AskResponse res = assistant.ask(parseRequest(body), clientIp(request));
+        AiAssistantService.AskResponse res = assistant.ask(
+                parseRequest(body), ControllerSupport.clientIp(request));
         return ResponseEntity.status(res.httpStatus()).body(res.body());
     }
 
@@ -74,7 +75,7 @@ public class AiAssistantController {
         response.setHeader("X-Accel-Buffering", "no");
 
         AiAssistantService.AskRequest askReq = parseRequest(body);
-        String ip = clientIp(request);
+        String ip = ControllerSupport.clientIp(request);
 
         SseEmitter emitter = new SseEmitter(25_000L);
         AtomicBoolean cancelled = new AtomicBoolean(false);
@@ -151,36 +152,26 @@ public class AiAssistantController {
     }
 
     private static AiAssistantService.AskRequest parseRequest(Map<String, Object> body) {
-        String question = body == null ? null : str(body.get("question"));
+        String question = body == null ? null : ControllerSupport.asString(body.get("question"));
         AiAssistantService.AskContext ctx = null;
         if (body != null && body.get("context") instanceof Map<?, ?> rawCtx) {
             ctx = new AiAssistantService.AskContext(
-                    str(rawCtx.get("platform")),
-                    str(rawCtx.get("stage")),
-                    str(rawCtx.get("errorCode")),
-                    str(rawCtx.get("quality")));
+                    ControllerSupport.asString(rawCtx.get("platform")),
+                    ControllerSupport.asString(rawCtx.get("stage")),
+                    ControllerSupport.asString(rawCtx.get("errorCode")),
+                    ControllerSupport.asString(rawCtx.get("quality")));
         }
 
         List<AiAssistantService.HistoryItem> history = new ArrayList<>();
         if (body != null && body.get("history") instanceof List<?> rawList) {
             for (Object item : rawList) {
                 if (item instanceof Map<?, ?> m) {
-                    history.add(new AiAssistantService.HistoryItem(str(m.get("role")), str(m.get("text"))));
+                    history.add(new AiAssistantService.HistoryItem(
+                            ControllerSupport.asString(m.get("role")),
+                            ControllerSupport.asString(m.get("text"))));
                 }
             }
         }
         return new AiAssistantService.AskRequest(question, ctx, history);
-    }
-
-    private static String str(Object v) {
-        return v == null ? null : String.valueOf(v);
-    }
-
-    private static String clientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
     }
 }

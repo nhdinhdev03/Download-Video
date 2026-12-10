@@ -15,17 +15,6 @@ export function formatFriendlyResolution(height) {
   return `${height}p`;
 }
 
-export function formatCodecLabel(codec) {
-  if (!codec) return "";
-  const c = String(codec).toLowerCase();
-  if (c === "h264" || c.startsWith("avc")) return "H.264";
-  if (c === "hevc" || c === "h265" || c.startsWith("hev") || c.startsWith("hvc"))
-    return "HEVC";
-  if (c === "av1" || c.startsWith("av01")) return "AV1";
-  if (c === "vp9" || c.startsWith("vp09")) return "VP9";
-  return c.toUpperCase();
-}
-
 function buildVideoLabel({ height, fps, hasAudio, t, isBest = false }) {
   const parts = isBest
     ? [t("downloader.formatOriginalBest")]

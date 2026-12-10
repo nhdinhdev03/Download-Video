@@ -14,20 +14,13 @@ import {
 } from "react-icons/fa";
 import { Link, useLocation } from "react-router-dom";
 import { CONTACT_CONFIG } from "../../config/contact";
-import { PLATFORM_NAV_MAP } from "../../config/navigation";
+import { detectRoutePlatform } from "../../config/navigation";
 import { useDeveloperXRay } from "../../features/developer-xray/DeveloperXRayContext";
 import { useClipboardCopy } from "../../hooks/useClipboardCopy";
 import { useI18n } from "../../i18n/I18nContext";
 import { onPlatformEvent } from "../../shared/services/platformBus";
 import { useAiAssistant } from "../AiAssistant/AiAssistantContext";
 import "./FloatingSupportDock.scss";
-
-function detectRoutePlatform(pathname) {
-  const match = /^\/download\/([a-z0-9_-]+)/i.exec(pathname || "");
-  if (!match) return null;
-  const id = match[1].toLowerCase();
-  return PLATFORM_NAV_MAP[id] || null;
-}
 
 export default function FloatingSupportDock() {
   const { pathname } = useLocation();

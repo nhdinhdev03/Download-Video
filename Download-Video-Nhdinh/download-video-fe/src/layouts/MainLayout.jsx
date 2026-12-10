@@ -11,8 +11,11 @@ import CopyrightNoticeModal, {
 import FloatingSupportDock from "../components/FloatingSupportDock/FloatingSupportDock";
 import Footer from "../components/Footer/Footer";
 import Header from "../components/Header/Header";
-import { PALETTES, VALID_PALETTE_IDS } from "../config/navigation";
-import { PLATFORM_NAV_MAP } from "../config/navigation";
+import {
+  detectRoutePlatform,
+  PALETTES,
+  VALID_PALETTE_IDS,
+} from "../config/navigation";
 import {
   DeveloperXRayProvider,
   useDeveloperXRay,
@@ -55,12 +58,6 @@ const ROUTE_TITLE_KEYS = {
   "/admin": "meta.routeTitles.adminAnalytics",
   "/admin/analytics": "meta.routeTitles.adminAnalytics",
 };
-
-function detectRoutePlatform(pathname) {
-  const match = /^\/download\/([a-z0-9_-]+)/i.exec(pathname || "");
-  if (!match) return null;
-  return PLATFORM_NAV_MAP[match[1].toLowerCase()] || null;
-}
 
 function MainLayoutInner({ children }) {
   const location = useLocation();

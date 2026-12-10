@@ -1,8 +1,19 @@
+import { LANGUAGES } from "../../i18n/languages";
+import {
+  PERF_MODES,
+  THEME_MODES,
+} from "../performance/PlatformSettingsContext";
 import {
   emitPlatformEvent,
   highlightElementById,
   showToast,
 } from "../../shared/services/platformBus";
+
+const VALID_LANG_CODES = LANGUAGES.map((item) => item.code);
+
+function sanitizeDomId(raw) {
+  return String(raw || "").replace(/[^a-zA-Z0-9_-]/g, "");
+}
 
 /**
  * Strict schema-validated AI Action Registry.
@@ -70,19 +81,13 @@ export function executeValidatedAiAction(action, deps) {
       return true;
 
     case "OPEN_DEVELOPER_XRAY":
-      emitPlatformEvent("xray:open", {
-        tab: ["inspector", "architecture", "performance", "simulation"].includes(
-          params.tab
-        )
-          ? params.tab
-          : "architecture",
-      });
+      emitPlatformEvent("xray:open");
       closeAssistant?.({ restoreFocus: false });
       showToast(tr("assistant.toasts.openedXRay", null, "Đã mở Developer X-Ray"), "info");
       return true;
 
     case "SHOW_PERFORMANCE":
-      emitPlatformEvent("xray:open", { tab: "performance" });
+      emitPlatformEvent("xray:open");
       closeAssistant?.({ restoreFocus: false });
       showToast(tr("assistant.toasts.openedPerf", null, "Đã mở Performance Inspector"), "info");
       return true;
@@ -98,9 +103,7 @@ export function executeValidatedAiAction(action, deps) {
       return true;
 
     case "CHANGE_THEME": {
-      const theme = ["light", "dark", "system"].includes(params.theme)
-        ? params.theme
-        : "dark";
+      const theme = THEME_MODES.includes(params.theme) ? params.theme : "dark";
       setThemeMode?.(theme);
       showToast(
         theme === "dark"
@@ -114,11 +117,7 @@ export function executeValidatedAiAction(action, deps) {
     }
 
     case "CHANGE_LANGUAGE": {
-      const lang = ["vi", "en", "zh", "ja", "ko", "th", "id", "es"].includes(
-        params.lang
-      )
-        ? params.lang
-        : "vi";
+      const lang = VALID_LANG_CODES.includes(params.lang) ? params.lang : "vi";
       setLang?.(lang);
       showToast(
         tr("assistant.toasts.langChanged", { lang: lang.toUpperCase() }, `Đã chuyển ngôn ngữ (${lang.toUpperCase()})`),
@@ -140,9 +139,7 @@ export function executeValidatedAiAction(action, deps) {
     }
 
     case "REDUCE_ANIMATIONS": {
-      const mode = ["auto", "high", "balanced", "lite"].includes(params.mode)
-        ? params.mode
-        : "lite";
+      const mode = PERF_MODES.includes(params.mode) ? params.mode : "lite";
       setPerfPreference?.(mode);
       showToast(
         tr("assistant.toasts.perfChanged", { mode: mode.toUpperCase() }, `Đã bật chế độ hiệu năng ${mode.toUpperCase()}`),
@@ -152,7 +149,7 @@ export function executeValidatedAiAction(action, deps) {
     }
 
     case "SCROLL_TO_SECTION": {
-      const id = String(params.sectionId || "").replace(/[^a-zA-Z0-9_-]/g, "");
+      const id = sanitizeDomId(params.sectionId);
       if (id) {
         highlightElementById(id);
         return true;
@@ -161,10 +158,7 @@ export function executeValidatedAiAction(action, deps) {
     }
 
     case "HIGHLIGHT_COMPONENT": {
-      const targetId = String(params.targetId || "").replace(
-        /[^a-zA-Z0-9_-]/g,
-        ""
-      );
+      const targetId = sanitizeDomId(params.targetId);
       if (targetId) {
         highlightElementById(targetId);
         closeAssistant?.({ restoreFocus: false });

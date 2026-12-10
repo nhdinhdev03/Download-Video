@@ -5,9 +5,7 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayDeque;
 import java.util.Base64;
-import java.util.Deque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -30,7 +28,7 @@ public class AdminAuthService {
     private final AnalyticsProperties props;
     private final SecureRandom random = new SecureRandom();
     private final Map<String, AdminSession> sessions = new ConcurrentHashMap<>();
-    private final Map<String, Deque<Long>> failedAttempts = new ConcurrentHashMap<>();
+    private final SlidingWindowLimiter failedAttempts = new SlidingWindowLimiter(FAILURE_WINDOW_MS);
 
     public record AdminSession(String token, String username, String role, Instant expiresAt) {
     }
@@ -53,7 +51,7 @@ public class AdminAuthService {
             throw new ApiException(401, "Tên đăng nhập hoặc mật khẩu quản trị không đúng.");
         }
 
-        failedAttempts.remove(normalizeIp(clientIp));
+        failedAttempts.clear(clientIp);
         pruneExpiredSessions();
         return createSession(props.adminUsername(), ROLE_ADMIN);
     }
@@ -99,33 +97,13 @@ public class AdminAuthService {
     }
 
     private void checkLoginThrottle(String clientIp) {
-        String key = normalizeIp(clientIp);
-        Deque<Long> q = failedAttempts.get(key);
-        if (q == null) {
-            return;
-        }
-        long cutoff = System.currentTimeMillis() - FAILURE_WINDOW_MS;
-        synchronized (q) {
-            while (!q.isEmpty() && q.peekFirst() < cutoff) {
-                q.removeFirst();
-            }
-            if (q.size() >= MAX_LOGIN_FAILURES) {
-                throw new ApiException(429, "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.");
-            }
+        if (failedAttempts.isBlocked(clientIp, MAX_LOGIN_FAILURES)) {
+            throw new ApiException(429, "Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút.");
         }
     }
 
     private void recordFailure(String clientIp) {
-        String key = normalizeIp(clientIp);
-        Deque<Long> q = failedAttempts.computeIfAbsent(key, k -> new ArrayDeque<>());
-        long now = System.currentTimeMillis();
-        long cutoff = now - FAILURE_WINDOW_MS;
-        synchronized (q) {
-            while (!q.isEmpty() && q.peekFirst() < cutoff) {
-                q.removeFirst();
-            }
-            q.addLast(now);
-        }
+        failedAttempts.record(clientIp);
     }
 
     private void pruneExpiredSessions() {
@@ -150,9 +128,5 @@ public class AdminAuthService {
             return false;
         }
         return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private static String normalizeIp(String ip) {
-        return (ip == null || ip.isBlank()) ? "unknown" : ip.trim();
     }
 }

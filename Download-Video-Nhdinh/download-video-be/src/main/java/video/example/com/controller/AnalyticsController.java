@@ -38,17 +38,17 @@ public class AnalyticsController {
     public ResponseEntity<Map<String, Object>> recordEvent(
             @RequestBody(required = false) Map<String, Object> body,
             HttpServletRequest request) {
-        analytics.checkPublicRateLimit(clientIp(request));
+        analytics.checkPublicRateLimit(ControllerSupport.clientIp(request));
         if (body == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "Thiếu dữ liệu sự kiện."));
         }
         boolean recorded = analytics.recordPublicEvent(
-                str(body.get("eventId")),
-                str(body.get("type")),
-                str(body.get("visitorId")),
-                str(body.get("clickId")),
-                str(body.get("path")),
-                str(body.get("platform")));
+                ControllerSupport.asString(body.get("eventId")),
+                ControllerSupport.asString(body.get("type")),
+                ControllerSupport.asString(body.get("visitorId")),
+                ControllerSupport.asString(body.get("clickId")),
+                ControllerSupport.asString(body.get("path")),
+                ControllerSupport.asString(body.get("platform")));
         return ResponseEntity.ok(Map.of("ok", true, "recorded", recorded));
     }
 
@@ -60,7 +60,8 @@ public class AnalyticsController {
             HttpServletRequest request) {
         String username = body == null ? null : body.get("username");
         String password = body == null ? null : body.get("password");
-        AdminAuthService.AdminSession session = adminAuth.login(username, password, clientIp(request));
+        AdminAuthService.AdminSession session = adminAuth.login(
+                username, password, ControllerSupport.clientIp(request));
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("ok", true);
         res.put("username", session.username());
@@ -100,17 +101,5 @@ public class AnalyticsController {
             @RequestParam(required = false, defaultValue = "all") String platform) {
         adminAuth.requireAdmin(authorization);
         return analytics.summarize(preset, from, to, platform);
-    }
-
-    private static String str(Object v) {
-        return v == null ? null : String.valueOf(v);
-    }
-
-    private static String clientIp(HttpServletRequest request) {
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
     }
 }

@@ -191,6 +191,7 @@ export function useAiAssistant() {
       openAssistant: () => {},
       closeAssistant: () => {},
       updateSession: () => {},
+      clearSession: () => {},
     };
   }
   return ctx;

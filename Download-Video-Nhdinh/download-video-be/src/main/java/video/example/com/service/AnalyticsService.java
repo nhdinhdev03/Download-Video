@@ -13,9 +13,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -23,7 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.UUID;
 import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
@@ -74,7 +72,7 @@ public class AnalyticsService {
     private final Set<String> seenEventIds = new HashSet<>();
     private final Set<String> seenClickIds = new HashSet<>();
     private final Map<String, String> outcomeByClickId = new HashMap<>();
-    private final Map<String, Deque<Long>> rateBuckets = new ConcurrentHashMap<>();
+    private final SlidingWindowLimiter rateLimiter = new SlidingWindowLimiter(RATE_WINDOW_MS);
 
     private Path eventsFile;
     private Path metaFile;
@@ -160,19 +158,8 @@ public class AnalyticsService {
     }
 
     public void checkPublicRateLimit(String clientIp) {
-        String key = (clientIp == null || clientIp.isBlank()) ? "unknown" : clientIp.trim();
-        Deque<Long> bucket = rateBuckets.computeIfAbsent(key, k -> new ArrayDeque<>());
-        long now = System.currentTimeMillis();
-        long cutoff = now - RATE_WINDOW_MS;
-        int maxPerMin = props.safeRateLimitPerMinute();
-        synchronized (bucket) {
-            while (!bucket.isEmpty() && bucket.peekFirst() < cutoff) {
-                bucket.removeFirst();
-            }
-            if (bucket.size() >= maxPerMin) {
-                throw new ApiException(429, "Quá nhiều yêu cầu thống kê. Hãy thử lại sau.");
-            }
-            bucket.addLast(now);
+        if (!rateLimiter.tryAcquire(clientIp, props.safeRateLimitPerMinute())) {
+            throw new ApiException(429, "Quá nhiều yêu cầu thống kê. Hãy thử lại sau.");
         }
     }
 
@@ -282,7 +269,7 @@ public class AnalyticsService {
                 return trimmed;
             }
         }
-        return "srv-" + java.util.UUID.randomUUID().toString().replace("-", "");
+        return "srv-" + UUID.randomUUID().toString().replace("-", "");
     }
 
     public static String sanitizePublicPath(String rawPath) {

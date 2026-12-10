@@ -14,6 +14,19 @@ import { useClipboardCopy } from "./useClipboardCopy";
 
 const PREVIEW_TIMEOUT_MS = 45000;
 const SSE_IDLE_TIMEOUT_MS = 180000;
+const NON_RETRYABLE_ERROR_CODES = new Set([
+  "INVALID_URL",
+  "UNSUPPORTED_PLATFORM",
+  "VIDEO_PRIVATE",
+  "VIDEO_UNAVAILABLE",
+  "DRM_OR_PAID",
+  "AGE_RESTRICTED",
+  "LIVE_UNSUPPORTED",
+  "GEO_RESTRICTED",
+  "NO_VIDEO_IN_POST",
+  "FFMPEG_MISSING",
+  "YTDLP_MISSING",
+]);
 
 function isPrivateOrRestrictedError(message) {
   if (!message) return false;
@@ -216,6 +229,34 @@ export function useDownloader(platform, options = {}) {
     [cancelActive, resetCopy]
   );
 
+  const reportError = useCallback(
+    ({
+      message,
+      kind,
+      code,
+      stage,
+      hint = "",
+      canRetry = false,
+      lastAction = "download",
+      announce = true,
+    }) => {
+      setError(message);
+      setErrorInfo({
+        id: `err_${++errorSeqRef.current}`,
+        kind,
+        ...(code ? { code } : {}),
+        ...(stage ? { stage } : {}),
+        hint,
+        canRetry,
+        lastAction,
+      });
+      if (announce) {
+        setAnnouncement(message);
+      }
+    },
+    []
+  );
+
   const autoSwitchToPlatform = useCallback(
     (targetPlatform, targetUrl) => {
       cancelActive();
@@ -230,31 +271,29 @@ export function useDownloader(platform, options = {}) {
     [cancelActive, navigate, platform]
   );
 
+  const redirectIfOtherPlatform = useCallback(
+    (cleaned) => {
+      if (!cleaned || isValidPlatformUrl(platform, cleaned)) return false;
+      const detected = detectPlatform(cleaned);
+      if (detected && detected !== platform) {
+        autoSwitchToPlatform(detected, cleaned);
+        return true;
+      }
+      return false;
+    },
+    [platform, autoSwitchToPlatform]
+  );
+
   // URL input stays editable at all times; changing link clears stale video data immediately
   // If user pastes/enters a valid link from another supported platform, auto-switch right away.
   const handleUrlChange = useCallback(
     (nextValue) => {
-      const cleaned = extractUrl(nextValue);
-      if (cleaned && !isValidPlatformUrl(platform, cleaned)) {
-        const detected = detectPlatform(cleaned);
-        if (detected && detected !== platform) {
-          autoSwitchToPlatform(detected, cleaned);
-          return;
-        }
+      if (redirectIfOtherPlatform(extractUrl(nextValue))) {
+        return;
       }
-      cancelActive();
-      setUrl(nextValue);
-      setQuality("best");
-      setPhase("idle");
-      setPasteAck("");
-      setPreview(null);
-      setResult(null);
-      setError("");
-      setErrorInfo(null);
-      setNotice("");
-      resetCopy();
+      reset(nextValue);
     },
-    [platform, autoSwitchToPlatform, cancelActive, resetCopy]
+    [redirectIfOtherPlatform, reset]
   );
 
   const clearResultOnly = useCallback(() => {
@@ -281,68 +320,54 @@ export function useDownloader(platform, options = {}) {
 
   const validateForPlatform = useCallback(
     (rawValue, action = "download") => {
+      const hint = rule
+        ? tRef.current("downloader.errors.invalidUrlHint", { rule })
+        : "";
       const trimmed = (rawValue || "").trim();
       if (!trimmed) {
-        const msg = tRef.current("downloader.errors.emptyUrl", {
-          platform: platformName,
-        });
-        setError(msg);
-        setErrorInfo({
-          id: `err_${++errorSeqRef.current}`,
+        reportError({
+          message: tRef.current("downloader.errors.emptyUrl", {
+            platform: platformName,
+          }),
           kind: "empty",
           code: "INVALID_URL",
           stage: "validate",
-          hint: rule
-            ? tRef.current("downloader.errors.invalidUrlHint", { rule })
-            : "",
+          hint,
           canRetry: false,
           lastAction: action,
         });
-        setAnnouncement(msg);
         return null;
       }
 
       const cleaned = extractUrl(trimmed);
       if (!cleaned) {
-        const msg = tRef.current("downloader.errors.invalidUrl", {
-          platform: platformName,
-        });
-        setError(msg);
-        setErrorInfo({
-          id: `err_${++errorSeqRef.current}`,
+        reportError({
+          message: tRef.current("downloader.errors.invalidUrl", {
+            platform: platformName,
+          }),
           kind: "invalid",
           code: "INVALID_URL",
           stage: "validate",
-          hint: rule
-            ? tRef.current("downloader.errors.invalidUrlHint", { rule })
-            : "",
+          hint,
           canRetry: false,
           lastAction: action,
         });
-        setAnnouncement(msg);
         return null;
       }
 
       if (!isValidPlatformUrl(platform, cleaned)) {
-        const detected = detectPlatform(cleaned);
-        if (detected && detected !== platform) {
-          autoSwitchToPlatform(detected, cleaned);
+        if (redirectIfOtherPlatform(cleaned)) {
           return null;
         }
-        const msg = tRef.current("downloader.errors.unsupportedPlatform");
-        setError(msg);
-        setErrorInfo({
-          id: `err_${++errorSeqRef.current}`,
+        reportError({
+          message: tRef.current("downloader.errors.unsupportedPlatform"),
           kind: "unsupported",
           code: "UNSUPPORTED_PLATFORM",
           stage: "validate",
-          hint: rule
-            ? tRef.current("downloader.errors.invalidUrlHint", { rule })
-            : "",
+          hint,
           canRetry: false,
           lastAction: action,
         });
-        setAnnouncement(msg);
         return null;
       }
 
@@ -350,18 +375,14 @@ export function useDownloader(platform, options = {}) {
       setErrorInfo(null);
       return cleaned;
     },
-    [platform, platformName, rule, autoSwitchToPlatform]
+    [platform, platformName, rule, redirectIfOtherPlatform, reportError]
   );
 
   const loadPreview = useCallback(
     async (rawValue, { autoFromPaste = false, autoSwitched = false } = {}) => {
       const cleaned = extractUrl(rawValue);
-      if (cleaned && !isValidPlatformUrl(platform, cleaned)) {
-        const detected = detectPlatform(cleaned);
-        if (detected && detected !== platform) {
-          autoSwitchToPlatform(detected, cleaned);
-          return;
-        }
+      if (redirectIfOtherPlatform(cleaned)) {
+        return;
       }
       const nextUrl = cleaned || (rawValue || "").trim();
 
@@ -389,12 +410,10 @@ export function useDownloader(platform, options = {}) {
       }
 
       if (isOfflineNow()) {
-        const netMsg = tRef.current("downloader.errors.offline");
         setPhase("idle");
         setPasteAck("");
-        setError(netMsg);
-        setErrorInfo({
-          id: `err_${++errorSeqRef.current}`,
+        reportError({
+          message: tRef.current("downloader.errors.offline"),
           kind: "network",
           code: "NETWORK_ERROR",
           stage: "preview",
@@ -402,7 +421,6 @@ export function useDownloader(platform, options = {}) {
           canRetry: true,
           lastAction: "preview",
         });
-        setAnnouncement(netMsg);
         return;
       }
 
@@ -506,10 +524,8 @@ export function useDownloader(platform, options = {}) {
 
         setPasteAck("");
         if (timedOut) {
-          const msg = tRef.current("downloader.errors.timeout");
-          setError(msg);
-          setErrorInfo({
-            id: `err_${++errorSeqRef.current}`,
+          reportError({
+            message: tRef.current("downloader.errors.timeout"),
             kind: "timeout",
             code: "TIMEOUT",
             stage: "preview",
@@ -517,7 +533,6 @@ export function useDownloader(platform, options = {}) {
             canRetry: true,
             lastAction: "preview",
           });
-          setAnnouncement(msg);
         } else if (!controller.signal.aborted) {
           const msg = err?.message || "";
           const isNetwork =
@@ -529,41 +544,42 @@ export function useDownloader(platform, options = {}) {
                 )));
           if (isNetwork) {
             onServerIssueRef.current?.();
-            const netMsg = isOfflineNow()
-              ? tRef.current("downloader.errors.offline")
-              : tRef.current("downloader.errors.network");
-            setError(netMsg);
-            setErrorInfo({
-              id: `err_${++errorSeqRef.current}`,
+            const offline = isOfflineNow();
+            reportError({
+              message: tRef.current(
+                offline
+                  ? "downloader.errors.offline"
+                  : "downloader.errors.network"
+              ),
               kind: "network",
               code: "NETWORK_ERROR",
               stage: "preview",
-              hint: isOfflineNow()
-                ? tRef.current("downloader.errors.offlineHint")
-                : tRef.current("downloader.errors.networkHint"),
+              hint: tRef.current(
+                offline
+                  ? "downloader.errors.offlineHint"
+                  : "downloader.errors.networkHint"
+              ),
               canRetry: true,
               lastAction: "preview",
             });
-            setAnnouncement(netMsg);
           } else {
             const srvMsg =
               msg || tRef.current("downloader.errors.previewDefault");
             const isPrivate = isPrivateOrRestrictedError(srvMsg);
-            const verifiedCode =
-              err?.code || (isPrivate ? "VIDEO_PRIVATE" : "PROCESSING_FAILED");
-            setError(srvMsg);
-            setErrorInfo({
-              id: `err_${++errorSeqRef.current}`,
+            reportError({
+              message: srvMsg,
               kind: isPrivate ? "private" : "server",
-              code: verifiedCode,
+              code:
+                err?.code || (isPrivate ? "VIDEO_PRIVATE" : "PROCESSING_FAILED"),
               stage: "preview",
-              hint: isPrivate
-                ? tRef.current("downloader.errors.privateHint")
-                : tRef.current("downloader.errors.serverHint"),
+              hint: tRef.current(
+                isPrivate
+                  ? "downloader.errors.privateHint"
+                  : "downloader.errors.serverHint"
+              ),
               canRetry: !isPrivate,
               lastAction: "preview",
             });
-            setAnnouncement(srvMsg);
           }
         }
       } finally {
@@ -581,7 +597,7 @@ export function useDownloader(platform, options = {}) {
         }
       }
     },
-    [platform, platformName, autoSwitchToPlatform, cancelActive, validateForPlatform, resetCopy]
+    [platform, platformName, redirectIfOtherPlatform, cancelActive, validateForPlatform, resetCopy, reportError]
   );
 
   // Instant paste acknowledgment + auto-preview for valid links (auto-switches platform if needed)
@@ -594,26 +610,14 @@ export function useDownloader(platform, options = {}) {
         loadPreview(cleaned, { autoFromPaste: true });
         return;
       }
-      if (cleaned) {
-        const detected = detectPlatform(cleaned);
-        if (detected && detected !== platform) {
-          autoSwitchToPlatform(detected, cleaned);
-          return;
-        }
+      if (redirectIfOtherPlatform(cleaned)) {
+        return;
       }
       // Invalid or unsupported link: immediately clear stale video and validate in place
-      cancelActive();
-      setUrl(cleaned || trimmed);
-      setQuality("best");
-      setPhase("idle");
-      setPasteAck("");
-      setPreview(null);
-      setResult(null);
-      setNotice("");
-      resetCopy();
+      reset(cleaned || trimmed);
       validateForPlatform(trimmed, "preview");
     },
-    [platform, loadPreview, autoSwitchToPlatform, cancelActive, validateForPlatform, resetCopy]
+    [platform, loadPreview, redirectIfOtherPlatform, reset, validateForPlatform]
   );
 
   const download = useCallback(
@@ -647,10 +651,8 @@ export function useDownloader(platform, options = {}) {
       }
 
       if (isOfflineNow()) {
-        const netMsg = tRef.current("downloader.errors.offline");
-        setError(netMsg);
-        setErrorInfo({
-          id: `err_${++errorSeqRef.current}`,
+        reportError({
+          message: tRef.current("downloader.errors.offline"),
           kind: "network",
           code: "NETWORK_ERROR",
           stage: "download",
@@ -658,7 +660,6 @@ export function useDownloader(platform, options = {}) {
           canRetry: true,
           lastAction: "download",
         });
-        setAnnouncement(netMsg);
         return;
       }
 
@@ -730,10 +731,8 @@ export function useDownloader(platform, options = {}) {
           const failedStage =
             progressStoreRef.current.getSnapshot().stage || "download";
           closeStream();
-          const msg = tRef.current("downloader.errors.streamStalled");
-          setError(msg);
-          setErrorInfo({
-            id: `err_${++errorSeqRef.current}`,
+          reportError({
+            message: tRef.current("downloader.errors.streamStalled"),
             kind: "timeout",
             code: "TIMEOUT",
             stage: failedStage,
@@ -741,7 +740,6 @@ export function useDownloader(platform, options = {}) {
             canRetry: true,
             lastAction: "download",
           });
-          setAnnouncement(msg);
         }, SSE_IDLE_TIMEOUT_MS);
       }
 
@@ -878,32 +876,19 @@ export function useDownloader(platform, options = {}) {
             const isPrivate = isPrivateOrRestrictedError(errMsg);
             const verifiedCode =
               msg.code || (isPrivate ? "VIDEO_PRIVATE" : "PROCESSING_FAILED");
-            const nonRetryableCodes = new Set([
-              "INVALID_URL",
-              "UNSUPPORTED_PLATFORM",
-              "VIDEO_PRIVATE",
-              "VIDEO_UNAVAILABLE",
-              "DRM_OR_PAID",
-              "AGE_RESTRICTED",
-              "LIVE_UNSUPPORTED",
-              "GEO_RESTRICTED",
-              "NO_VIDEO_IN_POST",
-              "FFMPEG_MISSING",
-              "YTDLP_MISSING",
-            ]);
-            setError(errMsg);
-            setErrorInfo({
-              id: `err_${++errorSeqRef.current}`,
+            reportError({
+              message: errMsg,
               kind: isPrivate ? "private" : "server",
               code: verifiedCode,
               stage: failedStage,
-              hint: isPrivate
-                ? tRef.current("downloader.errors.privateHint")
-                : tRef.current("downloader.errors.serverHint"),
-              canRetry: !isPrivate && !nonRetryableCodes.has(verifiedCode),
+              hint: tRef.current(
+                isPrivate
+                  ? "downloader.errors.privateHint"
+                  : "downloader.errors.serverHint"
+              ),
+              canRetry: !isPrivate && !NON_RETRYABLE_ERROR_CODES.has(verifiedCode),
               lastAction: "download",
             });
-            setAnnouncement(errMsg);
           }
         };
 
@@ -914,10 +899,8 @@ export function useDownloader(platform, options = {}) {
           // Close immediately so EventSource never auto-reconnects into a duplicate download job
           closeStream();
           onServerIssueRef.current?.();
-          const lostMsg = tRef.current("downloader.errors.streamLost");
-          setError(lostMsg);
-          setErrorInfo({
-            id: `err_${++errorSeqRef.current}`,
+          reportError({
+            message: tRef.current("downloader.errors.streamLost"),
             kind: "network",
             code: "NETWORK_ERROR",
             stage: failedStage,
@@ -925,16 +908,13 @@ export function useDownloader(platform, options = {}) {
             canRetry: true,
             lastAction: "download",
           });
-          setAnnouncement(lostMsg);
         };
       } catch {
         const failedStage =
           progressStoreRef.current.getSnapshot().stage || "download";
         closeStream();
-        const openMsg = tRef.current("downloader.errors.streamOpenFailed");
-        setError(openMsg);
-        setErrorInfo({
-          id: `err_${++errorSeqRef.current}`,
+        reportError({
+          message: tRef.current("downloader.errors.streamOpenFailed"),
           kind: "network",
           code: "NETWORK_ERROR",
           stage: failedStage,
@@ -942,7 +922,6 @@ export function useDownloader(platform, options = {}) {
           canRetry: true,
           lastAction: "download",
         });
-        setAnnouncement(openMsg);
       }
     },
     [
@@ -954,6 +933,7 @@ export function useDownloader(platform, options = {}) {
       validateForPlatform,
       cancelActive,
       clearSseWatchdog,
+      reportError,
     ]
   );
 
@@ -1017,25 +997,25 @@ export function useDownloader(platform, options = {}) {
       if (text) {
         handlePasteText(text);
       } else {
-        setError(tRef.current("downloader.errors.clipboardEmpty"));
-        setErrorInfo({
+        reportError({
+          message: tRef.current("downloader.errors.clipboardEmpty"),
           kind: "empty",
-          hint: "",
           canRetry: false,
           lastAction: "download",
+          announce: false,
         });
       }
     } catch {
-      setError(tRef.current("downloader.errors.clipboardDenied"));
-      setErrorInfo({
+      reportError({
+        message: tRef.current("downloader.errors.clipboardDenied"),
         kind: "empty",
-        hint: "",
         canRetry: false,
         lastAction: "download",
+        announce: false,
       });
     }
     inputRef.current?.focus();
-  }, [handlePasteText]);
+  }, [handlePasteText, reportError]);
 
   const copy = useCallback(async () => {
     const toCopy = preview?.webpageUrl || url;

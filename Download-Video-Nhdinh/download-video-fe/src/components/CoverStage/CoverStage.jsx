@@ -29,7 +29,6 @@ function CoverStage({
   platformName,
   icon: Icon,
   specTag,
-  channelCode,
   preview,
   isLoading = false,
   showThumb = false,

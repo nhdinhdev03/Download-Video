@@ -80,10 +80,6 @@ public class DownloadJobService {
         }
     }
 
-    public Job submit(Platform platform, String url, Quality quality, DownloadListener listener) {
-        return submit(platform, url, quality, false, listener);
-    }
-
     public Job submit(Platform platform, String url, Quality quality, boolean originalCodec,
             DownloadListener listener) {
         String id = UUID.randomUUID().toString().replace("-", "");
