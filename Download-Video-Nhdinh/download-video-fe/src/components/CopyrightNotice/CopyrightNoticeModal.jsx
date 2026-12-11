@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { FaCheckCircle, FaShieldAlt, FaTimes } from "react-icons/fa";
 import { Link } from "react-router-dom";
+import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { useI18n } from "../../i18n/I18nContext";
 import "./CopyrightNoticeModal.scss";
 
@@ -24,7 +25,10 @@ export function persistCopyrightAcknowledged() {
 
 export default function CopyrightNoticeModal({ open, onClose }) {
   const { dict, t } = useI18n();
+  const modalRef = useRef(null);
   const acceptBtnRef = useRef(null);
+
+  useFocusTrap(modalRef, open);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -63,11 +67,13 @@ export default function CopyrightNoticeModal({ open, onClose }) {
       }}
     >
       <div
+        ref={modalRef}
         className="ts-surface ts-copyright-modal"
         role="dialog"
         aria-modal="true"
         aria-labelledby="ts-copyright-title"
         aria-describedby="ts-copyright-desc"
+        tabIndex={-1}
       >
         <div className="ts-copyright-head">
           <div className="ts-copyright-title-wrap">

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   FaArrowRight,
   FaBolt,
@@ -11,8 +11,8 @@ import {
   FaTimes,
 } from "react-icons/fa";
 import { Link, useNavigate } from "react-router-dom";
+import HeroMediaStage from "../../components/HeroStage/HeroMediaStage";
 import RecentDownloads from "../../components/RecentDownloads/RecentDownloads";
-import SpatialSurface from "../../components/SpatialSurface/SpatialSurface";
 import { PLATFORMS_LIST } from "../../config/platforms";
 import { useI18n } from "../../i18n/I18nContext";
 import { getNextTabIndex } from "../../utils/keyboard";
@@ -63,6 +63,16 @@ export default function Home() {
     localizedPlatforms[0];
   const ActiveIcon = currentTab.Icon;
   const detectedPlatform = detectPlatform(quickUrl);
+  const detectedMeta = detectedPlatform
+    ? localizedPlatforms.find((item) => item.id === detectedPlatform) || null
+    : null;
+  const DetectedIcon = detectedMeta?.Icon || null;
+
+  useEffect(() => {
+    if (detectedPlatform) {
+      setActiveTab(detectedPlatform);
+    }
+  }, [detectedPlatform]);
 
   const pipelineStages = dict.home?.pipelineStages || [];
   const faqs = dict.home?.faqs || [];
@@ -135,13 +145,25 @@ export default function Home() {
             <p className="ts-hero-sub">{t("home.heroSub")}</p>
 
             <form
-              className="ts-quick-bar"
+              className={
+                "ts-quick-bar" +
+                (detectedPlatform && !quickHint ? " is-detected" : "") +
+                (quickHint ? " is-invalid" : "")
+              }
               data-xray="quick-url-bar"
               onSubmit={handleQuickSubmit}
               noValidate
             >
-              <span className="ts-quick-prefix" aria-hidden="true">
-                <FaLink size={13} />
+              <span
+                className={
+                  "ts-quick-prefix" +
+                  (DetectedIcon
+                    ? ` is-platform ts-dl-badge-${detectedPlatform}`
+                    : "")
+                }
+                aria-hidden="true"
+              >
+                {DetectedIcon ? <DetectedIcon size={13} /> : <FaLink size={13} />}
               </span>
               <label htmlFor="ts-quick-url" className="ts-sr-only">
                 {t("home.quickLabel")}
@@ -155,6 +177,14 @@ export default function Home() {
                 autoCapitalize="none"
                 autoCorrect="off"
                 value={quickUrl}
+                aria-invalid={Boolean(quickHint) || undefined}
+                aria-describedby={
+                  quickHint
+                    ? "ts-quick-hint"
+                    : detectedPlatform
+                    ? "ts-quick-detected"
+                    : undefined
+                }
                 onChange={(e) => {
                   setQuickUrl(e.target.value);
                   if (quickHintKey) setQuickHintKey("");
@@ -204,7 +234,12 @@ export default function Home() {
             </form>
 
             {detectedPlatform && !quickHint && (
-              <p className="ts-quick-detected" role="status" aria-live="polite">
+              <p
+                id="ts-quick-detected"
+                className="ts-quick-detected"
+                role="status"
+                aria-live="polite"
+              >
                 <FaCheckCircle size={13} aria-hidden="true" />
                 <span>
                   {t("home.detectedPrefix")}{" "}
@@ -220,7 +255,7 @@ export default function Home() {
             )}
 
             {quickHint && (
-              <p className="ts-quick-hint" role="alert">
+              <p id="ts-quick-hint" className="ts-quick-hint" role="alert">
                 {quickHint}
               </p>
             )}
@@ -265,63 +300,68 @@ export default function Home() {
               ))}
             </div>
 
-            <SpatialSurface maxTilt={3} glare className="ts-surface ts-deck-card">
-              <div
-                key={currentTab.id}
-                id={`panel-${currentTab.id}`}
-                role="tabpanel"
-                aria-labelledby={`tab-${currentTab.id}`}
-                className="ts-deck-panel"
-                data-tab={currentTab.id}
-              >
-                <div className="ts-deck-top">
-                  <div className="ts-deck-id">
-                    <span
-                      className={`ts-dl-badge ts-dl-badge-${currentTab.id}`}
-                    >
-                      <ActiveIcon aria-hidden="true" />
+            <HeroMediaStage
+              activePlatformId={currentTab.id}
+              detectedPlatformId={detectedPlatform}
+            >
+              <div className="ts-surface ts-deck-card">
+                <div
+                  key={currentTab.id}
+                  id={`panel-${currentTab.id}`}
+                  role="tabpanel"
+                  aria-labelledby={`tab-${currentTab.id}`}
+                  className="ts-deck-panel"
+                  data-tab={currentTab.id}
+                >
+                  <div className="ts-deck-top">
+                    <div className="ts-deck-id">
+                      <span
+                        className={`ts-dl-badge ts-dl-badge-${currentTab.id}`}
+                      >
+                        <ActiveIcon aria-hidden="true" />
+                      </span>
+                      <div>
+                        <span className="ts-deck-code">{currentTab.name}</span>
+                        <strong className="ts-deck-spec">
+                          {currentTab.specTag}
+                        </strong>
+                      </div>
+                    </div>
+                    <span className="ts-chip ts-chip-success">
+                      {currentTab.badge}
                     </span>
-                    <div>
-                      <span className="ts-deck-code">{currentTab.name}</span>
-                      <strong className="ts-deck-spec">
-                        {currentTab.specTag}
-                      </strong>
+                  </div>
+
+                  <div className="ts-deck-body">
+                    <h2>{currentTab.showcase.title}</h2>
+                    <p>{currentTab.showcase.desc}</p>
+
+                    <div className="ts-deck-sample">
+                      <code>{currentTab.rule}</code>
+                    </div>
+
+                    <div className="ts-deck-tags">
+                      {currentTab.showcase.highlights.map((item) => (
+                        <span key={item} className="ts-chip">
+                          <FaCheckCircle size={10} aria-hidden="true" />
+                          {item}
+                        </span>
+                      ))}
                     </div>
                   </div>
-                  <span className="ts-chip ts-chip-success">
-                    {currentTab.badge}
-                  </span>
-                </div>
 
-                <div className="ts-deck-body">
-                  <h2>{currentTab.showcase.title}</h2>
-                  <p>{currentTab.showcase.desc}</p>
-
-                  <div className="ts-deck-sample">
-                    <code>{currentTab.rule}</code>
+                  <div className="ts-deck-footer">
+                    <Link
+                      to={currentTab.route}
+                      className="ts-btn ts-btn-light ts-deck-cta"
+                    >
+                      <span>{currentTab.showcase.cta}</span>
+                      <FaArrowRight size={12} aria-hidden="true" />
+                    </Link>
                   </div>
-
-                  <div className="ts-deck-tags">
-                    {currentTab.showcase.highlights.map((item) => (
-                      <span key={item} className="ts-chip">
-                        <FaCheckCircle size={10} aria-hidden="true" />
-                        {item}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="ts-deck-footer">
-                  <Link
-                    to={currentTab.route}
-                    className="ts-btn ts-btn-accent ts-deck-cta"
-                  >
-                    <span>{currentTab.showcase.cta}</span>
-                    <FaArrowRight size={12} aria-hidden="true" />
-                  </Link>
                 </div>
               </div>
-            </SpatialSurface>
+            </HeroMediaStage>
           </div>
         </div>
       </section>

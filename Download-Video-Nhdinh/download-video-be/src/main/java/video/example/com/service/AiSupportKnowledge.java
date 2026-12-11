@@ -363,7 +363,7 @@ public final class AiSupportKnowledge {
         if (q.contains("xây dựng như thế nào") || q.contains("kiến trúc") || q.contains("x-ray") || q.contains("xray")
                 || q.contains("developer mode") || q.contains("công nghệ gì") || q.contains("tech stack")) {
             return new SupportGuide(
-                    "Nhdinh Platform được xây dựng bằng React 18 + Vite 5 + TasteSkill SCSS ở Frontend và Java 17 + Spring Boot 3.5 + SSE/yt-dlp/FFmpeg ở Backend.",
+                    "Nhdinh Platform được xây dựng bằng React 18 + Vite 5 + UI/UX Pro Max Design System ở Frontend và Java 17 + Spring Boot 3.5 + SSE/yt-dlp/FFmpeg ở Backend.",
                     List.of(
                             "Mở bảng Hiệu năng trên thanh đầu trang (hoặc nhấn Alt + Shift + X) để theo dõi tốc độ thực tế và tối ưu chế độ hiển thị.",
                             "Chọn chế độ AUTO / HIGH / BALANCED / LITE tùy cấu hình thiết bị và theo dõi Core Web Vitals trực tiếp."),

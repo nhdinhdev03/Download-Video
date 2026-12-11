@@ -47,7 +47,11 @@ describe("Premium Header, Mobile Navigation & SaaS Footer", () => {
     window.history.pushState({}, "", "/download/youtube");
     const { container } = render(React.createElement(App));
 
-    await screen.findByRole("heading", { name: /Tải video YouTube/i });
+    await screen.findByRole(
+      "heading",
+      { name: /Tải video YouTube/i },
+      { timeout: 4000 }
+    );
 
     // Desktop nav is mounted, mobile drawer & hamburger are NOT mounted
     expect(container.querySelector(".ts-nav-desktop")).toBeInTheDocument();

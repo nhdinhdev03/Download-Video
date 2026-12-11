@@ -4,23 +4,23 @@
   position: sticky;
   top: 0;
   z-index: 70;
-  background: rgba(248, 247, 244, 0.72);
+  background: rgba(248, 250, 252, 0.78);
   border-bottom: 1px solid transparent;
   transition: background-color 0.24s var(--ts-ease),
     box-shadow 0.24s var(--ts-ease),
     border-color 0.24s var(--ts-ease);
 
   &.is-top {
-    border-bottom-color: rgba(20, 19, 17, 0.06);
+    border-bottom-color: rgba(15, 23, 42, 0.05);
   }
 
   &.is-scrolled {
     background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(16px) saturate(145%);
-    -webkit-backdrop-filter: blur(16px) saturate(145%);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
     border-bottom-color: var(--ts-hair);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.65) inset,
-      0 10px 30px -18px rgba(20, 19, 17, 0.22);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04),
+      0 12px 28px -18px rgba(15, 23, 42, 0.14);
   }
 
   // Lift above FloatingSupportDock (z-index: 95) and disable backdrop-filter containing block while mobile drawer is open
@@ -34,17 +34,17 @@
 }
 
 .ts-shell.dark-mode .ts-header {
-  background: rgba(13, 14, 13, 0.72);
+  background: rgba(9, 13, 22, 0.76);
 
   &.is-top {
-    border-bottom-color: rgba(244, 241, 234, 0.06);
+    border-bottom-color: rgba(148, 163, 184, 0.08);
   }
 
   &.is-scrolled {
-    background: rgba(20, 22, 20, 0.88);
-    border-bottom-color: rgba(244, 241, 234, 0.12);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset,
-      0 12px 32px -18px rgba(0, 0, 0, 0.72);
+    background: rgba(17, 24, 39, 0.88);
+    border-bottom-color: var(--ts-hair);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset,
+      0 14px 32px -18px rgba(0, 0, 0, 0.72);
   }
 
   &.is-open {
@@ -110,51 +110,32 @@
 .ts-brand-mark {
   width: 34px;
   height: 34px;
-  border-radius: 9px;
+  border-radius: 10px;
   display: grid;
   place-items: center;
   font-size: 14px;
   color: #ffffff;
   background: var(--ts-accent);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.24),
-    0 5px 12px -5px rgba(20, 19, 17, 0.36);
+  box-shadow: var(--ts-shadow-btn);
   transition: transform 0.2s var(--ts-ease-expo),
     background-color 0.2s var(--ts-ease);
 }
 
 .ts-brand:hover .ts-brand-mark {
-  transform: translateY(-1px) scale(1.04);
+  transform: scale(1.04);
 }
 
 .ts-brand-text {
   display: inline-flex;
-  align-items: baseline;
-  gap: 7px;
+  align-items: center;
 }
 
 .ts-brand-name {
   font-family: var(--ts-display);
   font-weight: 800;
-  font-size: 18px;
-  letter-spacing: -0.035em;
+  font-size: 18.5px;
+  letter-spacing: -0.03em;
   line-height: 1;
-}
-
-.ts-brand-tag {
-  font-family: var(--ts-mono);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  padding: 2px 6px;
-  border-radius: 5px;
-  background: var(--ts-sunk);
-  border: 1px solid var(--ts-hair);
-  color: var(--ts-text-2);
-
-  @media (max-width: 440px) {
-    display: none;
-  }
 }
 
 // Desktop Primary Navigation Pill Bar
@@ -166,7 +147,6 @@
   border-radius: 12px;
   background: var(--ts-sunk);
   border: 1px solid var(--ts-hair);
-  box-shadow: var(--ts-well-shadow);
 }
 
 .ts-nav-item {
@@ -220,10 +200,9 @@
   &.is-active,
   &.is-open {
     color: var(--ts-text);
-    background: var(--ts-surface);
-    box-shadow: inset 0 1px 0 var(--ts-bevel-top),
-      0 0 0 1px var(--ts-hair),
-      0 2px 6px -2px rgba(20, 19, 17, 0.18);
+    background: var(--ts-elevated);
+    box-shadow: 0 0 0 1px var(--ts-hair),
+      0 2px 6px -2px rgba(15, 23, 42, 0.12);
 
     &::after {
       transform: scaleX(0);
@@ -243,10 +222,9 @@
 
 .ts-shell.dark-mode .ts-nav-item.is-active,
 .ts-shell.dark-mode .ts-nav-item.is-open {
-  background: #222522;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    0 0 0 1px rgba(244, 241, 234, 0.14),
-    0 2px 6px -2px rgba(0, 0, 0, 0.65);
+  background: var(--ts-elevated);
+  box-shadow: 0 0 0 1px var(--ts-border-strong),
+    0 2px 8px -2px rgba(0, 0, 0, 0.55);
 }
 
 // Desktop Dropdown Panel
@@ -351,7 +329,7 @@
   color: #ffffff;
   flex-shrink: 0;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 4px 10px -5px rgba(20, 19, 17, 0.45);
+    0 4px 10px -5px rgba(15, 23, 42, 0.35);
 }
 
 .ts-nav-dd-tool-icon {
@@ -445,9 +423,7 @@
   justify-content: center;
   font-size: 14px;
   cursor: pointer;
-  box-shadow: inset 0 1px 0 var(--ts-bevel-top),
-    inset 0 -1px 0 var(--ts-bevel-bottom),
-    0 2px 4px -2px rgba(20, 19, 17, 0.08);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   transition: background-color 0.15s var(--ts-ease),
     border-color 0.15s var(--ts-ease),
     transform 0.15s var(--ts-ease);
@@ -455,11 +431,10 @@
   &:hover {
     background: var(--ts-surface-hover);
     border-color: var(--ts-border-strong);
-    transform: translateY(-1px);
   }
 
   &:active {
-    transform: translateY(1px) scale(0.96);
+    transform: scale(0.96);
   }
 }
 
@@ -502,7 +477,7 @@
   background: var(--ts-accent);
   color: #ffffff;
   border-color: transparent;
-  box-shadow: 0 6px 14px -6px rgba(224, 72, 25, 0.52);
+  box-shadow: var(--ts-shadow-btn);
 }
 
 .ts-palette-btn.is-active-soft {
@@ -732,7 +707,7 @@
   position: fixed;
   inset: 60px 0 0;
   z-index: 104;
-  background: rgba(18, 18, 16, 0.54);
+  background: rgba(15, 23, 42, 0.54);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   animation: tsBackdropIn 0.18s var(--ts-ease) both;

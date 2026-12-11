@@ -14,6 +14,7 @@ import {
   PALETTES,
   PLATFORM_NAV_ITEMS,
 } from "../../config/navigation";
+import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { useScrollLock } from "../../hooks/useScrollLock";
 import { useI18n } from "../../i18n/I18nContext";
 
@@ -52,6 +53,7 @@ export default function MobileNavigation({
   const [toolsOpen, setToolsOpen] = useState(false);
 
   useScrollLock(true);
+  useFocusTrap(drawerRef, true);
 
   useEffect(() => {
     const prevActive = document.activeElement;

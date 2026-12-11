@@ -2,16 +2,26 @@
   padding-bottom: 12px;
 }
 
-// Focused Studio Hero (zero heavy rotated 3D floor compositor layer)
+// UI/UX Pro Max Hero: Cool Slate Architectural Grid + Controlled SaaS Trust Mesh
 .ts-hero {
   position: relative;
-  padding: clamp(24px, 4.2vw, 56px) 0 clamp(30px, 4.5vw, 56px);
+  overflow: clip;
+  padding: clamp(28px, 4.6vw, 64px) 0 clamp(34px, 4.8vw, 64px);
   border-bottom: 1px solid var(--ts-hair);
   background: radial-gradient(
-    ellipse 72% 58% at 50% 0%,
-    var(--ts-accent-soft) 0%,
-    transparent 70%
-  );
+      ellipse 60% 54% at 24% 0%,
+      var(--ts-accent-soft) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 46% 48% at 82% 16%,
+      color-mix(in srgb, var(--ts-accent) 7%, transparent) 0%,
+      transparent 72%
+    ),
+    linear-gradient(to right, var(--ts-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--ts-grid-line) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+  background-position: top left, top right, center top, center top;
 }
 
 .ts-hero-grid {
@@ -42,12 +52,12 @@
 }
 
 .ts-hero-eyebrow {
-  padding: 5px 10px;
-  border-radius: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
   background: var(--ts-surface);
   border: 1px solid var(--ts-hair);
   box-shadow: var(--ts-depth-1);
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .ts-signal-dot {
@@ -66,25 +76,33 @@
   color: var(--ts-text-2);
 }
 
-// Recessed Command URL Bar
+// Soft UI Evolution Elevated Command URL Bar
 .ts-quick-bar {
-  margin-top: 22px;
+  margin-top: 24px;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 5px 5px 13px;
-  border-radius: 13px;
-  background: var(--ts-sunk);
+  padding: 6px 6px 6px 14px;
+  border-radius: 16px;
+  background: var(--ts-surface);
   border: 1.5px solid var(--ts-border-strong);
-  box-shadow: var(--ts-well-shadow);
+  box-shadow: var(--ts-depth-1);
   transition: border-color 0.16s var(--ts-ease),
     box-shadow 0.16s var(--ts-ease),
     background-color 0.16s var(--ts-ease);
 
   &:focus-within {
-    background: var(--ts-surface);
     border-color: var(--ts-accent);
-    box-shadow: 0 0 0 3px var(--ts-accent-soft), var(--ts-depth-1);
+    box-shadow: 0 0 0 4px var(--ts-accent-soft), var(--ts-depth-2);
+  }
+
+  &.is-detected {
+    border-color: color-mix(in srgb, var(--ts-success) 58%, var(--ts-border-strong));
+  }
+
+  &.is-invalid {
+    border-color: color-mix(in srgb, var(--ts-error) 68%, var(--ts-border-strong));
+    box-shadow: 0 0 0 4px var(--ts-error-bg);
   }
 
   input {
@@ -131,10 +149,22 @@
 }
 
 .ts-quick-prefix {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   color: var(--ts-text-3);
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  transition: transform var(--ts-dur-hover, 170ms) var(--ts-ease-expo),
+    background-color var(--ts-dur-hover, 170ms) var(--ts-ease),
+    color var(--ts-dur-hover, 170ms) var(--ts-ease);
+
+  &.is-platform {
+    color: #ffffff;
+    box-shadow: var(--ts-depth-1);
+    transform: scale(1.04);
+  }
 }
 
 .ts-quick-go {
@@ -298,6 +328,16 @@
 
 .ts-deck-cta {
   width: 100%;
+  border-color: var(--ts-border-strong);
+  font-weight: 600;
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      border-color: var(--ts-accent);
+      color: var(--ts-label);
+      background: var(--ts-accent-soft);
+    }
+  }
 }
 
 // Sections
@@ -309,39 +349,60 @@
   margin-bottom: clamp(16px, 2.4vw, 24px);
 }
 
-// Compact 3-Step Workflow Strip
+// UI/UX Pro Max Bento Box Workflow Grid
 .ts-workflow-strip {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
 
   @media (max-width: 820px) {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: 12px;
   }
 }
 
 .ts-workflow-card {
-  padding: 18px;
+  position: relative;
+  overflow: hidden;
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  transition: transform 0.18s var(--ts-ease), border-color 0.16s var(--ts-ease),
-    box-shadow 0.18s var(--ts-ease);
+  gap: 10px;
+  transition: border-color 0.18s var(--ts-ease),
+    box-shadow 0.2s var(--ts-ease);
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(
+      90deg,
+      var(--ts-accent) 0%,
+      color-mix(in srgb, var(--ts-accent) 25%, transparent) 100%
+    );
+    opacity: 0.7;
+    transition: opacity 0.18s var(--ts-ease);
+  }
 
   &:hover {
-    transform: translateY(-2px);
-    border-color: var(--ts-border-strong);
+    border-color: color-mix(in srgb, var(--ts-accent) 36%, var(--ts-border-strong));
     box-shadow: var(--ts-depth-2);
+
+    &::before {
+      opacity: 1;
+    }
   }
 
   h3 {
     margin: 2px 0 0;
     font-family: var(--ts-display);
-    font-size: 17px;
+    font-size: 17.5px;
     font-weight: 700;
     letter-spacing: -0.02em;
     color: var(--ts-text);
@@ -349,8 +410,8 @@
 
   p {
     margin: 0;
-    font-size: 13.5px;
-    line-height: 1.58;
+    font-size: 14px;
+    line-height: 1.6;
     color: var(--ts-text-2);
   }
 }
@@ -364,11 +425,11 @@
 }
 
 .ts-pipeline-num {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: var(--ts-sunk);
-  border: 1px solid var(--ts-hair);
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--ts-accent-soft);
+  border: 1px solid transparent;
   color: var(--ts-accent);
   display: grid;
   place-items: center;
@@ -396,7 +457,7 @@
   transition: border-color 0.16s var(--ts-ease), box-shadow 0.18s var(--ts-ease);
 
   &.is-open {
-    border-color: var(--ts-border-strong);
+    border-color: color-mix(in srgb, var(--ts-accent) 38%, var(--ts-border-strong));
     box-shadow: var(--ts-depth-2);
 
     .ts-faq-icon {

@@ -1,0 +1,61 @@
+.ts-error-boundary {
+  padding-top: var(--ts-space-12, 48px);
+  padding-bottom: var(--ts-space-16, 64px);
+  display: flex;
+  justify-content: center;
+}
+
+.ts-error-boundary-card {
+  width: 100%;
+  max-width: 560px;
+  padding: clamp(24px, 4vw, 36px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+
+  h1 {
+    margin: 0;
+    font-family: var(--ts-display);
+    font-size: clamp(22px, 3vw, 28px);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    color: var(--ts-text);
+  }
+
+  p {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: var(--ts-text-2);
+  }
+}
+
+.ts-error-boundary-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--ts-error-bg);
+  color: var(--ts-error);
+  border: 1px solid color-mix(in srgb, var(--ts-error) 24%, transparent);
+}
+
+.ts-error-boundary-eyebrow {
+  font-family: var(--ts-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ts-error);
+}
+
+.ts-error-boundary-actions {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+}

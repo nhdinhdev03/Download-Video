@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import ErrorBoundary from "./components/ErrorBoundary/ErrorBoundary";
 import { I18nProvider } from "./i18n/I18nContext";
 import MainLayout from "./layouts/MainLayout";
 
@@ -26,35 +27,37 @@ function App() {
     <I18nProvider>
       <BrowserRouter>
         <MainLayout>
-          <Suspense fallback={<RouteFallback />}>
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route
-                path="/download/tiktok"
-                element={<PlatformDownloader platformId="tiktok" />}
-              />
-              <Route
-                path="/download/facebook"
-                element={<PlatformDownloader platformId="facebook" />}
-              />
-              <Route
-                path="/download/instagram"
-                element={<PlatformDownloader platformId="instagram" />}
-              />
-              <Route
-                path="/download/capcut"
-                element={<PlatformDownloader platformId="capcut" />}
-              />
-              <Route
-                path="/download/youtube"
-                element={<PlatformDownloader platformId="youtube" />}
-              />
-              <Route path="/guide" element={<Guide />} />
-              <Route path="/admin" element={<AdminAnalytics />} />
-              <Route path="/admin/analytics" element={<AdminAnalytics />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </Suspense>
+          <ErrorBoundary>
+            <Suspense fallback={<RouteFallback />}>
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route
+                  path="/download/tiktok"
+                  element={<PlatformDownloader platformId="tiktok" />}
+                />
+                <Route
+                  path="/download/facebook"
+                  element={<PlatformDownloader platformId="facebook" />}
+                />
+                <Route
+                  path="/download/instagram"
+                  element={<PlatformDownloader platformId="instagram" />}
+                />
+                <Route
+                  path="/download/capcut"
+                  element={<PlatformDownloader platformId="capcut" />}
+                />
+                <Route
+                  path="/download/youtube"
+                  element={<PlatformDownloader platformId="youtube" />}
+                />
+                <Route path="/guide" element={<Guide />} />
+                <Route path="/admin" element={<AdminAnalytics />} />
+                <Route path="/admin/analytics" element={<AdminAnalytics />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </ErrorBoundary>
         </MainLayout>
       </BrowserRouter>
     </I18nProvider>

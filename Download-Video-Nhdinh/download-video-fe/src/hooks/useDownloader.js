@@ -494,6 +494,7 @@ export function useDownloader(platform, options = {}) {
           title: data.title || `Video ${platformName}`,
           uploader: data.uploader || "",
           image: thumbProxy,
+          thumbnailUrl: data.thumbnail || "",
           duration: data.duration ?? null,
           width: data.width ?? null,
           height: data.height ?? null,
@@ -846,10 +847,14 @@ export function useDownloader(platform, options = {}) {
               const matchedTitle = previewMatches
                 ? currentPreview.title.trim()
                 : "";
+              const matchedThumb = previewMatches
+                ? currentPreview.thumbnailUrl || currentPreview.image || ""
+                : "";
               addRecentItem({
                 url: validUrl,
                 platform,
                 title: matchedTitle,
+                thumbnail: matchedThumb,
                 readyAt: Date.now(),
               });
             } catch {

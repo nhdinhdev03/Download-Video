@@ -3,11 +3,13 @@ import {
   addRecentItem,
   clearRecentHistory,
   formatShortUrl,
+  groupRecentByDate,
   MAX_RECENT_ITEMS,
   normalizeRecentUrl,
   readRecentHistory,
   RECENT_STORAGE_KEY,
   removeRecentItem,
+  restoreRecentHistory,
 } from "./recentHistory";
 
 describe("recentHistory storage utility", () => {
@@ -128,5 +130,63 @@ describe("recentHistory storage utility", () => {
       })
     ).not.toThrow();
     expect(() => clearRecentHistory()).not.toThrow();
+  });
+
+  test("sanitizes optional thumbnails, restores snapshots for Undo, and groups items by date", () => {
+    const now = new Date(2026, 11, 12, 14, 0, 0).getTime();
+    const todayTs = new Date(2026, 11, 12, 10, 0, 0).getTime();
+    const yesterdayTs = new Date(2026, 11, 11, 22, 0, 0).getTime();
+    const threeDaysAgoTs = new Date(2026, 11, 9, 12, 0, 0).getTime();
+    const earlierTs = new Date(2026, 10, 20, 9, 0, 0).getTime();
+
+    addRecentItem({
+      url: "https://youtu.be/jNQXAC9IVRw",
+      platform: "youtube",
+      title: "Today YT",
+      thumbnail: "https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg",
+      readyAt: todayTs,
+    });
+    addRecentItem({
+      url: "https://www.tiktok.com/@a/video/111",
+      platform: "tiktok",
+      title: "Unsafe Thumb",
+      thumbnail: "javascript:alert(1)",
+      readyAt: yesterdayTs,
+    });
+    addRecentItem({
+      url: "https://www.facebook.com/watch/?v=123",
+      platform: "facebook",
+      title: "Three Days Ago",
+      readyAt: threeDaysAgoTs,
+    });
+    addRecentItem({
+      url: "https://www.capcut.com/tv2/OLD999/",
+      platform: "capcut",
+      title: "Older Item",
+      readyAt: earlierTs,
+    });
+
+    const list = readRecentHistory();
+    expect(list[0].thumbnail).toBe(
+      "https://i.ytimg.com/vi/jNQXAC9IVRw/hqdefault.jpg"
+    );
+    expect(list[1].thumbnail).toBeUndefined();
+
+    const groups = groupRecentByDate(list, now);
+    expect(groups.map((g) => g.id)).toEqual([
+      "today",
+      "yesterday",
+      "last7Days",
+      "earlier",
+    ]);
+
+    // Clear and restore snapshot via Undo helper
+    const snapshot = readRecentHistory();
+    clearRecentHistory();
+    expect(readRecentHistory()).toHaveLength(0);
+
+    const restored = restoreRecentHistory(snapshot);
+    expect(restored).toHaveLength(4);
+    expect(readRecentHistory()[0].title).toBe("Today YT");
   });
 });

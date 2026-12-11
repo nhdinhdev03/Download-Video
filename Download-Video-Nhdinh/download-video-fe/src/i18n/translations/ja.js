@@ -525,7 +525,19 @@ const ja = {
     "justNow": "たった今",
     "minutesAgo": "{count}分前",
     "hoursAgo": "{count}時間前",
-    "countLabel": "{count}/{max}"
+    "countLabel": "{count}/{max}",
+    "emptyHint": "ダウンロードが完了した動画は自動的にここへ保存され、すばやく再取得できます。",
+    "searchPlaceholder": "タイトルまたはリンクで検索...",
+    "filterAll": "すべて",
+    "groupToday": "今日",
+    "groupYesterday": "昨日",
+    "groupLast7Days": "過去7日間",
+    "groupEarlier": "それ以前",
+    "noMatches": "条件に一致する動画が見つかりませんでした。",
+    "clearFilters": "フィルターを解除",
+    "deletedOne": "履歴から1件削除しました。",
+    "deletedAll": "{count}件の履歴をすべて削除しました。",
+    "undo": "元に戻す"
   },
   "notFound": {
     "eyebrow": "エラー 404",
@@ -732,6 +744,14 @@ const ja = {
   },
   "common": {
     "closeNotice": "通知を閉じる"
+  },
+  "errorBoundary": {
+    "eyebrow": "表示エラー",
+    "title": "この画面を読み込めませんでした。",
+    "description": "予期しない画面エラーが発生しました。ページを再読み込みするかホームへ戻ってください。端末の履歴は保持されます。",
+    "reloadBtn": "再読み込み",
+    "retryBtn": "もう一度試す",
+    "homeBtn": "ホームへ戻る"
   }
 };
 

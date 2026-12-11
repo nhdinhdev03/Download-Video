@@ -525,7 +525,19 @@ const ko = {
     "justNow": "방금 전",
     "minutesAgo": "{count}분 전",
     "hoursAgo": "{count}시간 전",
-    "countLabel": "{count}/{max}"
+    "countLabel": "{count}/{max}",
+    "emptyHint": "다운로드가 완료된 영상은 여기에 자동 저장되어 빠르게 다시 받을 수 있습니다.",
+    "searchPlaceholder": "제목 또는 링크 검색...",
+    "filterAll": "전체",
+    "groupToday": "오늘",
+    "groupYesterday": "어제",
+    "groupLast7Days": "최근 7일",
+    "groupEarlier": "이전",
+    "noMatches": "현재 필터와 일치하는 영상이 없습니다.",
+    "clearFilters": "필터 초기화",
+    "deletedOne": "최근 기록에서 1개 항목을 삭제했습니다.",
+    "deletedAll": "기록 {count}개를 모두 삭제했습니다.",
+    "undo": "실행 취소"
   },
   "notFound": {
     "eyebrow": "오류 404",
@@ -732,6 +744,14 @@ const ko = {
   },
   "common": {
     "closeNotice": "알림 닫기"
+  },
+  "errorBoundary": {
+    "eyebrow": "화면 오류",
+    "title": "이 영역을 불러올 수 없습니다.",
+    "description": "예기치 않은 화면 오류가 발생했습니다. 페이지를 새로고침하거나 홈으로 이동하세요. 기기 내 기록은 안전하게 유지됩니다.",
+    "reloadBtn": "새로고침",
+    "retryBtn": "다시 시도",
+    "homeBtn": "홈으로"
   }
 };
 

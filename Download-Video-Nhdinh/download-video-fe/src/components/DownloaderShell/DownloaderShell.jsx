@@ -234,8 +234,14 @@ export default function DownloaderShell({
                 (error ? " is-invalid" : liveValid ? " is-valid" : "")
               }
             >
-              <span className="ts-dl-input-icon" aria-hidden="true">
-                <FaLink size={13} />
+              <span
+                className={
+                  "ts-dl-input-icon" +
+                  (liveValid ? ` is-platform ts-dl-badge-${platformId}` : "")
+                }
+                aria-hidden="true"
+              >
+                {liveValid ? <Icon size={13} /> : <FaLink size={13} />}
               </span>
               <input
                 id="ts-dl-url"
@@ -247,6 +253,7 @@ export default function DownloaderShell({
                 autoCorrect="off"
                 value={url}
                 aria-invalid={Boolean(error)}
+                aria-describedby={error ? "ts-dl-error" : undefined}
                 onChange={(event) => onUrlChange(event.target.value)}
                 onPaste={(event) => {
                   const text = event.clipboardData?.getData("text");
@@ -623,7 +630,11 @@ export default function DownloaderShell({
 
         {/* Clear, Actionable Error Card (preserves URL & valid choices for 1-click retry) */}
         {error && (
-          <div className="ts-dl-alert ts-dl-alert-error" role="alert">
+          <div
+            id="ts-dl-error"
+            className="ts-dl-alert ts-dl-alert-error"
+            role="alert"
+          >
             <FaExclamationCircle aria-hidden="true" />
             <div className="ts-dl-alert-body">
               <strong className="ts-dl-alert-title">{error}</strong>

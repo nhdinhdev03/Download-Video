@@ -66,12 +66,29 @@
   }
 }
 
-// Seamless Unified Video Download Card ("Thẻ tải video liền mạch")
+// Seamless Unified Video Download Card (UI/UX Pro Max Soft-UI Bento Workspace)
 .ts-dl-card {
+  position: relative;
+  overflow: hidden;
   width: 100%;
-  padding: clamp(14px, 2.4vw, 24px);
+  padding: clamp(16px, 2.5vw, 26px);
   box-sizing: border-box;
   box-shadow: var(--ts-depth-2);
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(
+      90deg,
+      var(--ts-accent) 0%,
+      color-mix(in srgb, var(--ts-accent) 22%, transparent) 100%
+    );
+    pointer-events: none;
+  }
 }
 
 .ts-dl-health-banner {
@@ -147,11 +164,11 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 5px 5px 12px;
-  border-radius: 13px;
-  background: var(--ts-sunk);
+  padding: 5px 5px 5px 13px;
+  border-radius: 15px;
+  background: var(--ts-surface);
   border: 1.5px solid var(--ts-border-strong);
-  box-shadow: var(--ts-well-shadow);
+  box-shadow: var(--ts-depth-1);
   transition: border-color 0.16s var(--ts-ease),
     box-shadow 0.16s var(--ts-ease),
     background-color 0.16s var(--ts-ease);
@@ -204,10 +221,22 @@
 }
 
 .ts-dl-input-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   color: var(--ts-text-3);
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  transition: transform var(--ts-dur-hover, 180ms) var(--ts-ease-expo),
+    background-color var(--ts-dur-hover, 180ms) var(--ts-ease),
+    color var(--ts-dur-hover, 180ms) var(--ts-ease);
+
+  &.is-platform {
+    color: #ffffff;
+    box-shadow: var(--ts-depth-1);
+    transform: scale(1.04);
+  }
 }
 
 // Reserved inline feedback slot directly under input (prevents layout jump on paste)
@@ -514,7 +543,7 @@
   border-radius: var(--ts-r-inner);
   background: var(--ts-sunk);
   border: 1px solid var(--ts-border-strong);
-  box-shadow: var(--ts-well-shadow);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
 }
 
 .ts-dl-activity-head,

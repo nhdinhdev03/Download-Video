@@ -77,12 +77,12 @@ function MainLayoutInner({ children }) {
 
   const [palette, setPalette] = useState(() => {
     try {
-      const saved = localStorage.getItem("theme:palette");
+      const saved = localStorage.getItem("uupm:palette");
       if (saved && VALID_PALETTE_IDS.has(saved)) return saved;
     } catch {
       /* Storage can be disabled. */
     }
-    return "vermilion";
+    return "cobalt";
   });
 
   const [menuOpen, setMenuOpen] = useState(false);
@@ -131,7 +131,7 @@ function MainLayoutInner({ children }) {
       );
     }
     try {
-      localStorage.setItem("theme:palette", palette);
+      localStorage.setItem("uupm:palette", palette);
     } catch {
       /* Optional preference. */
     }
