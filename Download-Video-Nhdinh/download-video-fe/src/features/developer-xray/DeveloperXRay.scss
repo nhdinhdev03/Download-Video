@@ -1,11 +1,9 @@
 .ts-xray-dock {
   position: fixed;
-  left: 16px;
   right: 16px;
   bottom: max(12px, env(safe-area-inset-bottom));
   z-index: 130;
-  max-width: 980px;
-  margin: 0 auto;
+  width: min(640px, calc(100% - 32px));
   border-radius: var(--ts-r-card);
   background: var(--ts-surface);
   color: var(--ts-text);
@@ -13,11 +11,12 @@
   box-shadow: var(--ts-depth-3);
   display: flex;
   flex-direction: column;
-  max-height: min(50dvh, 420px);
+  max-height: min(78dvh, 680px);
   overflow: hidden;
   animation: tsXRayIn 0.18s var(--ts-ease-expo) both;
 
   @media (max-width: 640px) {
+    width: auto;
     left: 8px;
     right: 8px;
     bottom: max(8px, env(safe-area-inset-bottom));
@@ -27,7 +26,7 @@
 
 .ts-xray-head {
   padding: 10px 14px;
-  border-bottom: 1px solid var(--ts-hair);
+  border-bottom: 2px solid var(--ts-text);
   background: var(--ts-sunk);
   display: flex;
   align-items: center;

@@ -3,52 +3,29 @@
 .ts-header {
   position: sticky;
   top: 0;
-  z-index: 70;
-  background: rgba(248, 250, 252, 0.78);
+  z-index: var(--ts-z-header);
+  background: var(--ts-surface);
   border-bottom: 1px solid transparent;
   transition: background-color 0.24s var(--ts-ease),
     box-shadow 0.24s var(--ts-ease),
     border-color 0.24s var(--ts-ease);
 
   &.is-top {
-    border-bottom-color: rgba(15, 23, 42, 0.05);
+    border-bottom-color: var(--ts-hair);
   }
 
   &.is-scrolled {
-    background: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(16px) saturate(160%);
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    background: var(--ts-surface);
     border-bottom-color: var(--ts-hair);
     box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04),
       0 12px 28px -18px rgba(15, 23, 42, 0.14);
   }
 
-  // Lift above FloatingSupportDock (z-index: 95) and disable backdrop-filter containing block while mobile drawer is open
+  // Keep the open navigation above floating support controls.
   &.is-open {
     z-index: 105;
     background: var(--ts-surface);
     border-bottom-color: var(--ts-hair);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-}
-
-.ts-shell.dark-mode .ts-header {
-  background: rgba(9, 13, 22, 0.76);
-
-  &.is-top {
-    border-bottom-color: rgba(148, 163, 184, 0.08);
-  }
-
-  &.is-scrolled {
-    background: rgba(17, 24, 39, 0.88);
-    border-bottom-color: var(--ts-hair);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset,
-      0 14px 32px -18px rgba(0, 0, 0, 0.72);
-  }
-
-  &.is-open {
-    background: var(--ts-surface);
   }
 }
 
@@ -108,15 +85,15 @@
 }
 
 .ts-brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  border-radius: 3px;
   display: grid;
   place-items: center;
-  font-size: 14px;
+  font-size: 17px;
   color: #ffffff;
-  background: var(--ts-accent);
-  box-shadow: var(--ts-shadow-btn);
+  background: #1d3027;
+  box-shadow: inset 0 -4px 0 #ee9a66;
   transition: transform 0.2s var(--ts-ease-expo),
     background-color 0.2s var(--ts-ease);
 }
@@ -133,100 +110,37 @@
 .ts-brand-name {
   font-family: var(--ts-display);
   font-weight: 800;
-  font-size: 18.5px;
+  font-size: 24px;
   letter-spacing: -0.03em;
   line-height: 1;
 }
 
-// Desktop Primary Navigation Pill Bar
+// Primary navigation
 .ts-nav-desktop {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px;
-  border-radius: 12px;
-  background: var(--ts-sunk);
-  border: 1px solid var(--ts-hair);
+  margin-inline: clamp(0px, 2vw, 36px) auto;
 }
-
 .ts-nav-item {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 13px;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 8px;
+  border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--ts-text-2);
+  font: 600 14px var(--ts-sans);
   text-decoration: none;
-  font-family: var(--ts-sans);
-  font-size: 13.5px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
   cursor: pointer;
-  transition: color 0.16s var(--ts-ease),
-    background-color 0.16s var(--ts-ease),
-    box-shadow 0.16s var(--ts-ease);
-
-  // Subtle animated underline on hover (GPU scaleX)
-  &::after {
-    content: "";
-    position: absolute;
-    left: 12px;
-    right: 12px;
-    bottom: 4px;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--ts-accent);
-    transform: scaleX(0);
-    transform-origin: center;
-    opacity: 0;
-    transition: transform 0.2s var(--ts-ease-expo),
-      opacity 0.18s var(--ts-ease);
-  }
-
-  &:hover {
+  &:hover, &.is-open, &.is-active {
     color: var(--ts-text);
-
-    &::after {
-      transform: scaleX(1);
-      opacity: 0.85;
-    }
-  }
-
-  &.is-active,
-  &.is-open {
-    color: var(--ts-text);
-    background: var(--ts-elevated);
-    box-shadow: 0 0 0 1px var(--ts-hair),
-      0 2px 6px -2px rgba(15, 23, 42, 0.12);
-
-    &::after {
-      transform: scaleX(0);
-      opacity: 0;
-    }
-  }
-
-  &.is-active::before {
-    content: "";
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--ts-accent);
-    flex-shrink: 0;
+    border-color: var(--ts-text);
   }
 }
-
-.ts-shell.dark-mode .ts-nav-item.is-active,
-.ts-shell.dark-mode .ts-nav-item.is-open {
-  background: var(--ts-elevated);
-  box-shadow: 0 0 0 1px var(--ts-border-strong),
-    0 2px 8px -2px rgba(0, 0, 0, 0.55);
-}
-
 // Desktop Dropdown Panel
 .ts-nav-dd {
   position: relative;
@@ -413,7 +327,7 @@
 .ts-icon-btn,
 .ts-menu-btn,
 .ts-lang-btn {
-  height: 38px;
+  height: 44px;
   border-radius: 10px;
   border: 1px solid var(--ts-hair);
   background: var(--ts-surface);
@@ -440,12 +354,7 @@
 
 .ts-icon-btn,
 .ts-menu-btn {
-  width: 38px;
-
-  @media (max-width: 960px) {
-    width: 44px;
-    height: 44px;
-  }
+  width: 44px;
 }
 
 .ts-lang-btn {
@@ -486,7 +395,7 @@
 }
 
 .ts-header-ai-btn {
-  height: 38px;
+  height: 44px;
   padding: 0 13px;
   border-radius: 10px;
   border: 1px solid transparent;

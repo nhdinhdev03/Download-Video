@@ -138,41 +138,51 @@ export default function DownloaderShell({
       className="ts-wrap ts-dl-page ts-fade-up"
       data-platform={platformId}
     >
-      {/* Compact Studio Header */}
-      <header className="ts-dl-head">
-        <div className="ts-dl-title-row">
-          <span className={`ts-dl-badge ts-dl-badge-${platformId}`}>
-            <Icon aria-hidden="true" />
-          </span>
-          {healthStatus === "online" && (
-            <span className="ts-chip ts-chip-success ts-dl-status-chip">
-              <span className="ts-status-dot is-online" aria-hidden="true" />
-              {t("downloader.healthOnline")}
+      <div className="studio-download-intro">
+        <header className="ts-dl-head">
+          <div className="ts-dl-title-row">
+            <span className={`ts-dl-badge ts-dl-badge-${platformId}`}>
+              <Icon aria-hidden="true" />
             </span>
-          )}
-          {healthStatus === "checking" && (
-            <span className="ts-chip ts-dl-status-chip">
-              {t("downloader.healthChecking")}
-            </span>
-          )}
-          {healthStatus === "degraded" && (
-            <span className="ts-chip ts-chip-warn ts-dl-status-chip">
-              <span className="ts-status-dot is-warn" aria-hidden="true" />
-              {t("downloader.healthDegraded")}
-            </span>
-          )}
-          {healthStatus === "offline" && (
-            <span className="ts-chip ts-chip-error ts-dl-status-chip">
-              <span className="ts-status-dot is-offline" aria-hidden="true" />
-              {t("downloader.healthOffline")}
-            </span>
-          )}
-        </div>
-        <h1>{title}</h1>
-        <p>{subtitle}</p>
-      </header>
+            {healthStatus === "online" && (
+              <span className="ts-chip ts-chip-success ts-dl-status-chip">
+                <span className="ts-status-dot is-online" aria-hidden="true" />
+                {t("downloader.healthOnline")}
+              </span>
+            )}
+            {healthStatus === "checking" && (
+              <span className="ts-chip ts-dl-status-chip">
+                {t("downloader.healthChecking")}
+              </span>
+            )}
+            {healthStatus === "degraded" && (
+              <span className="ts-chip ts-chip-warn ts-dl-status-chip">
+                <span className="ts-status-dot is-warn" aria-hidden="true" />
+                {t("downloader.healthDegraded")}
+              </span>
+            )}
+            {healthStatus === "offline" && (
+              <span className="ts-chip ts-chip-error ts-dl-status-chip">
+                <span className="ts-status-dot is-offline" aria-hidden="true" />
+                {t("downloader.healthOffline")}
+              </span>
+            )}
+          </div>
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+        </header>
+        {/* Helpful Tip Strip */}
+        <aside className="ts-dl-tip">
+          <p>
+            <strong>{t("downloader.quickTipLabel")}</strong> {tip}
+          </p>
+          <Link to="/guide" className="ts-dl-tip-link">
+            {t("downloader.viewDetailedGuide")}{" "}
+            <FaArrowRight size={11} aria-hidden="true" />
+          </Link>
+        </aside>
+      </div>
 
-      {/* Seamless Unified Video Download Card ("Thẻ tải video liền mạch") */}
       <section className="ts-surface ts-dl-card" data-xray="downloader-card" aria-label={title}>
         {/* Dedicated polite screen-reader announcer for key state milestones ONLY (no % spam) */}
         <div
@@ -798,20 +808,10 @@ export default function DownloaderShell({
       </section>
 
       {/* Recent Downloads on This Device */}
-      <div data-xray="recent-downloads">
+      <div className="studio-download-history" data-xray="recent-downloads">
         <RecentDownloads onRedownload={onRedownload} />
       </div>
 
-      {/* Helpful Tip Strip */}
-      <aside className="ts-dl-tip">
-        <p>
-          <strong>{t("downloader.quickTipLabel")}</strong> {tip}
-        </p>
-        <Link to="/guide" className="ts-dl-tip-link">
-          {t("downloader.viewDetailedGuide")}{" "}
-          <FaArrowRight size={11} aria-hidden="true" />
-        </Link>
-      </aside>
     </div>
   );
 }

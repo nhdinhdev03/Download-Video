@@ -83,8 +83,10 @@
 }
 
 .ts-ai-head {
-  padding: 14px 16px;
+  padding: 18px 16px;
+  border-top: 3px solid var(--ts-accent);
   border-bottom: 1px solid var(--ts-hair);
+  background: var(--ts-bg);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -100,8 +102,8 @@
 
   h2 {
     margin: 0;
-    font-family: var(--ts-display);
-    font-size: 17px;
+    font-family: var(--studio-serif);
+    font-size: 22px;
     line-height: 1.2;
     color: var(--ts-text);
   }
@@ -110,7 +112,7 @@
 .ts-ai-avatar {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 4px;
   background: var(--ts-accent);
   color: #ffffff;
   display: grid;

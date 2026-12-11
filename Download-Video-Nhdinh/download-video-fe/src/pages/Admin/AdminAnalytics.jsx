@@ -544,7 +544,7 @@ export default function AdminAnalytics() {
     return (
       <div className="ts-adm-page">
         <div className="ts-wrap">
-          <section className="ts-adm-auth-card">
+          <section className="ts-adm-auth-card studio-signin">
             <div className="ts-adm-auth-head">
               <span className="ts-adm-eyebrow">
                 <FaShieldAlt aria-hidden="true" />
@@ -630,7 +630,7 @@ export default function AdminAnalytics() {
 
   return (
     <div className="ts-adm-page">
-      <div className="ts-wrap">
+      <div className="ts-wrap studio-analytics">
         {/* Admin Shell Menu */}
         <nav
           className="ts-adm-menu"

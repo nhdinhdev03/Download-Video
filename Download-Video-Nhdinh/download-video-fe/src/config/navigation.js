@@ -19,7 +19,7 @@ export const AUTHOR_INFO = {
 export const PALETTES = [
   {
     id: "cobalt",
-    swatch: "#2563eb",
+    swatch: "#5035c9",
     themeColor: "#f8fafc",
     darkThemeColor: "#090d16",
   },

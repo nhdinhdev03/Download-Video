@@ -18,18 +18,20 @@ export default function NotFound() {
           404
         </div>
 
-        <h1>{t("notFound.title")}</h1>
-        <p className="ts-notfound-desc">{t("notFound.desc")}</p>
+        <div className="studio-notfound-copy">
+          <h1>{t("notFound.title")}</h1>
+          <p className="ts-notfound-desc">{t("notFound.desc")}</p>
 
-        <div className="ts-notfound-actions">
-          <Link to="/" className="ts-btn ts-btn-lg ts-btn-accent">
-            <FaArrowLeft size={13} aria-hidden="true" />
-            <span>{t("notFound.goHome")}</span>
-          </Link>
-          <Link to="/guide" className="ts-btn ts-btn-lg ts-btn-light">
-            <FaBookOpen size={13} aria-hidden="true" />
-            <span>{t("notFound.viewGuide")}</span>
-          </Link>
+          <div className="ts-notfound-actions">
+            <Link to="/" className="ts-btn ts-btn-lg ts-btn-accent">
+              <FaArrowLeft size={13} aria-hidden="true" />
+              <span>{t("notFound.goHome")}</span>
+            </Link>
+            <Link to="/guide" className="ts-btn ts-btn-lg ts-btn-light">
+              <FaBookOpen size={13} aria-hidden="true" />
+              <span>{t("notFound.viewGuide")}</span>
+            </Link>
+          </div>
         </div>
       </div>
     </div>
