@@ -202,6 +202,8 @@ function MainLayoutInner({ children }) {
         </div>
       </main>
 
+      {!menuOpen && <FloatingSupportDock />}
+
       <Footer
         onOpenAi={handleOpenAi}
         onTogglePerformance={toggleXRay}
@@ -213,7 +215,6 @@ function MainLayoutInner({ children }) {
         onClose={handleCloseCopyright}
       />
 
-      {!menuOpen && <FloatingSupportDock />}
       <ToastHost />
 
       <Suspense fallback={null}>

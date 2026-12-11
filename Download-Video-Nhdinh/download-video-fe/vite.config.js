@@ -10,7 +10,7 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       workbox: {
-        globPatterns: ["**/*.{js,css,html,ico,png,jpg,jpeg,svg}"],
+        globPatterns: ["**/*.{js,css,html,ico,png,jpg,jpeg,webp,svg}"],
         maximumFileSizeToCacheInBytes: 3000000,
         cleanupOutdatedCaches: true,
         clientsClaim: true,

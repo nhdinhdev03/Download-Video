@@ -212,7 +212,7 @@ const vi = {
     "heroEyebrow": "5 NỀN TẢNG · HỖ TRỢ TỚI 8K · MIỄN PHÍ",
     "heroTitleLine1": "Tải video về máy,",
     "heroTitleLine2": "giữ trọn độ nét gốc.",
-    "heroSub": "Dán liên kết YouTube, TikTok, Facebook, Instagram hoặc CapCut không logo — tự động nhận diện kênh tải, xem trước thông số luồng phát và lưu MP4/MP3 mượt mà.",
+    "heroSub": "Dán liên kết để xem trước video, chọn chất lượng và lưu bản MP4 hoặc MP3.",
     "quickLabel": "Dán liên kết video",
     "quickPlaceholder": "Dán link YouTube, TikTok, Facebook, Instagram, CapCut...",
     "clearUrl": "Xóa liên kết",
@@ -244,7 +244,7 @@ const vi = {
     "archTitle": "Ba bước rõ ràng, không pop-up rác.",
     "archLede": "Tập trung vào tốc độ thao tác và chất lượng tệp đầu ra — nổi bật với bộ lọc xóa logo góc CapCut hoạt động trực tiếp trên máy chủ.",
     "pipelineEyebrow": "Signal Pipeline",
-    "pipelineTitle": "Luồng xử lý từ liên kết tới tệp MP4/MP3",
+    "pipelineTitle": "Từ liên kết đến tệp tải về",
     "pipelineStages": [
       {
         "eyebrow": "Nhận diện tức thì",

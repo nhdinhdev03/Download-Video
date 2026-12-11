@@ -17,6 +17,7 @@
     padding-bottom: max(144px, calc(132px + env(safe-area-inset-bottom)));
   }
 
+  &:focus-within,
   &.is-visible {
     opacity: 1;
     transform: translate3d(0, 0, 0);
@@ -44,7 +45,7 @@
 // 5-Group Responsive SaaS Grid
 .ts-footer-grid {
   display: grid;
-  grid-template-columns: minmax(250px, 1.55fr) repeat(4, minmax(120px, 1fr));
+  grid-template-columns: repeat(4, minmax(0,1fr));
   gap: 32px clamp(20px, 3vw, 36px);
   align-items: start;
 
@@ -75,7 +76,21 @@
   }
 }
 
-// Group 1: Brand Column
+@media (min-width: 821px) {
+  .ts-footer-grid .ts-foot-brand-col {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: auto minmax(160px,1fr) auto;
+    align-items: center;
+    column-gap: 36px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--ts-footer-border);
+    .ts-foot-author { grid-column: 2; }
+    .ts-foot-socials { grid-column: 3; grid-row: 1 / span 2; }
+  }
+}
+// Brand and author
+
 .ts-foot-brand-col {
   display: flex;
   flex-direction: column;

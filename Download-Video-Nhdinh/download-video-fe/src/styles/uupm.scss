@@ -1,29 +1,26 @@
-// UI/UX Pro Max (https://uupm.cc/) Design System — Nhdinh Downloader
-// Archetype: SaaS Media Utility & Digital Downloads (#1 SaaS General + #19 Soft UI Evolution + #39 Bento Box Grid)
-// Palette: Cool Slate Canvas (#F8FAFC) · SaaS Trust Blue (#2563EB) · Deep Midnight OLED Dark (#090D16)
-// Typography: Plus Jakarta Sans (Display) + Inter (UI/Body) + JetBrains Mono (Tabular Data)
+// Shared interface tokens for the video downloader.
 
 html {
   scroll-behavior: smooth;
-  background: #f8fafc;
+  background: #f6f5ef;
 }
 
 body {
   margin: 0;
-  font-family: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui,
+  font-family: "Inter", "Be Vietnam Pro", ui-sans-serif, system-ui,
     -apple-system, "Segoe UI", sans-serif;
   font-size: 16px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  background: #f8fafc;
-  color: #0f172a;
+  background: #f6f5ef;
+  color: #17241e;
 }
 
 body.dark-mode {
-  background: #090d16;
-  color: #f8fafc;
+  background: #131a16;
+  color: #f6f5ef;
 }
 
 code,
@@ -42,63 +39,69 @@ kbd {
 :root,
 .ts-shell[data-palette="cobalt"] {
   // Canonical UI/UX Pro Max Semantic Tokens (--tokens css)
-  --color-primary: #2563eb;
+  --color-primary: #5035c9;
   --color-on-primary: #ffffff;
-  --color-secondary: #3b82f6;
+  --color-secondary: #7055df;
   --color-accent: #059669;
-  --color-background: #f8fafc;
-  --color-foreground: #0f172a;
+  --color-background: #f6f5ef;
+  --color-foreground: #17241e;
   --color-card: #ffffff;
-  --color-card-foreground: #0f172a;
-  --color-muted: #f1f5f9;
-  --color-muted-foreground: #475569;
-  --color-border: #e2e8f0;
+  --color-card-foreground: #17241e;
+  --color-muted: #e9eae1;
+  --color-muted-foreground: #4c554d;
+  --color-border: #d7d9ce;
   --color-destructive: #dc2626;
   --color-on-destructive: #ffffff;
-  --color-ring: #2563eb;
+  --color-ring: #5035c9;
 
-  --font-heading: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui,
+  --studio-serif: "Source Serif 4", Georgia, serif;
+  --font-heading: "Be Vietnam Pro", "Inter", ui-sans-serif, system-ui,
     sans-serif;
-  --font-body: "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui,
+  --font-body: "Inter", "Be Vietnam Pro", ui-sans-serif, system-ui,
     -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas,
     monospace;
 
   // Component Surface & Text Tokens (Light Mode — Cool Slate)
   --ts-bg: var(--color-background);
-  --ts-bg-alt: #f1f5f9;
+  --ts-bg-alt: #e9eae1;
   --ts-surface: var(--color-card);
-  --ts-surface-hover: #f8fafc;
+  --ts-surface-hover: #eff0e8;
   --ts-elevated: #ffffff;
   --ts-sunk: var(--color-muted);
-  --ts-deep: #0f172a;
-  --ts-ink: #0f172a;
-  --ts-ink-hover: #1e293b;
+  --ts-deep: #17241e;
+  --ts-ink: #17241e;
+  --ts-ink-hover: #303931;
   --ts-text: var(--color-foreground);
   --ts-text-2: var(--color-muted-foreground);
-  --ts-text-3: #64748b;
+  --ts-text-3: #616a60;
+  --ts-feature-surface: #e7eadd;
+  --ts-feature-border: #cdd3c4;
+  --ts-feature-ink: #293b2d;
+  --ts-feature-frame: #171331;
+  --ts-feature-gradient: radial-gradient(ellipse at 100% 0%, var(--ts-feature-surface), transparent 78%), var(--ts-surface);
   --ts-hair: var(--color-border);
-  --ts-border-strong: #cbd5e1;
+  --ts-border-strong: #a9b0a3;
   --ts-grid-line: rgba(15, 23, 42, 0.045);
 
   // Media Stage & SaaS Footer Surfaces
-  --ts-viewport-bg: #eef2f6;
+  --ts-viewport-bg: #e9eae1;
   --ts-viewport-card: #ffffff;
-  --ts-viewport-ink: #0f172a;
-  --ts-viewport-muted: #475569;
-  --ts-viewport-border: #dbe3ee;
-  --ts-footer-bg: #f1f5f9;
-  --ts-footer-ink: #0f172a;
-  --ts-footer-muted: #475569;
-  --ts-footer-border: #e2e8f0;
+  --ts-viewport-ink: #17241e;
+  --ts-viewport-muted: #4c554d;
+  --ts-viewport-border: #d7d9ce;
+  --ts-footer-bg: #e9eae1;
+  --ts-footer-ink: #17241e;
+  --ts-footer-muted: #4c554d;
+  --ts-footer-border: #d7d9ce;
 
-  // Default Brand Signal: SaaS Trust Blue (#2563EB)
-  --ts-accent: #2563eb;
-  --ts-accent-hover: #1d4ed8;
-  --ts-accent-soft: rgba(37, 99, 235, 0.1);
-  --ts-label: #1d4ed8;
-  --ts-focus: #2563eb;
-  --ts-selection-bg: rgba(37, 99, 235, 0.18);
+  // Default indigo accent
+  --ts-accent: #5035c9;
+  --ts-accent-hover: #422aa9;
+  --ts-accent-soft: rgba(80, 53, 201, 0.1);
+  --ts-label: #422aa9;
+  --ts-focus: #5035c9;
+  --ts-selection-bg: rgba(80, 53, 201, 0.18);
 
   // Semantic Feedback (WCAG AA >= 4.5:1)
   --ts-error: #dc2626;
@@ -157,11 +160,11 @@ kbd {
   --ts-z-toast: 130;
 
   // Bento & Soft UI Evolution Radii
-  --ts-r-card: 20px;
-  --ts-r-inner: 14px;
-  --ts-r-tabs: 12px;
-  --ts-r-btn: 11px;
-  --ts-r-tab: 9px;
+  --ts-r-card: 8px;
+  --ts-r-inner: 6px;
+  --ts-r-tabs: 6px;
+  --ts-r-btn: 6px;
+  --ts-r-tab: 4px;
   --ts-r-chip: 999px;
 
   // Typography Aliases
@@ -172,44 +175,48 @@ kbd {
 
 // Dark Mode — Deep Midnight OLED Slate (UUPM #7)
 .ts-shell.dark-mode {
-  --color-background: #090d16;
-  --color-foreground: #f8fafc;
-  --color-card: #111827;
-  --color-card-foreground: #f8fafc;
-  --color-muted: #0b1120;
-  --color-muted-foreground: #94a3b8;
+  --color-background: #131a16;
+  --color-foreground: #f6f5ef;
+  --color-card: #1c2520;
+  --color-card-foreground: #f6f5ef;
+  --color-muted: #171f1a;
+  --color-muted-foreground: #bec8bc;
   --color-border: rgba(148, 163, 184, 0.16);
 
-  --ts-bg: #090d16;
-  --ts-bg-alt: #0f172a;
-  --ts-surface: #111827;
-  --ts-surface-hover: #1e293b;
-  --ts-elevated: #1e293b;
-  --ts-sunk: #0b1120;
-  --ts-deep: #05080f;
-  --ts-ink: #f8fafc;
-  --ts-ink-hover: #e2e8f0;
-  --ts-text: #f8fafc;
-  --ts-text-2: #94a3b8;
-  --ts-text-3: #8b9bb4;
+  --ts-bg: #131a16;
+  --ts-bg-alt: #171f1a;
+  --ts-surface: #1c2520;
+  --ts-surface-hover: #303931;
+  --ts-elevated: #303931;
+  --ts-sunk: #171f1a;
+  --ts-deep: #101611;
+  --ts-ink: #f6f5ef;
+  --ts-ink-hover: #e6ece3;
+  --ts-text: #f6f5ef;
+  --ts-text-2: #bec8bc;
+  --ts-text-3: #aab5a8;
+  --ts-feature-surface: #253229;
+  --ts-feature-border: #465749;
+  --ts-feature-ink: #d4e5d1;
+  --ts-feature-frame: #14112d;
   --ts-hair: rgba(148, 163, 184, 0.16);
   --ts-border-strong: rgba(148, 163, 184, 0.3);
   --ts-grid-line: rgba(148, 163, 184, 0.055);
 
-  --ts-viewport-bg: #0b1120;
-  --ts-viewport-card: #1e293b;
-  --ts-viewport-ink: #f8fafc;
-  --ts-viewport-muted: #94a3b8;
+  --ts-viewport-bg: #171f1a;
+  --ts-viewport-card: #303931;
+  --ts-viewport-ink: #f6f5ef;
+  --ts-viewport-muted: #bec8bc;
   --ts-viewport-border: rgba(148, 163, 184, 0.18);
-  --ts-footer-bg: #060911;
-  --ts-footer-ink: #f8fafc;
-  --ts-footer-muted: #94a3b8;
+  --ts-footer-bg: #101611;
+  --ts-footer-ink: #f6f5ef;
+  --ts-footer-muted: #bec8bc;
   --ts-footer-border: rgba(148, 163, 184, 0.15);
 
-  --ts-accent-soft: rgba(59, 130, 246, 0.22);
-  --ts-label: #60a5fa;
-  --ts-focus: #60a5fa;
-  --ts-selection-bg: rgba(59, 130, 246, 0.32);
+  --ts-accent-soft: rgba(112, 85, 223, 0.22);
+  --ts-label: #bcafff;
+  --ts-focus: #bcafff;
+  --ts-selection-bg: rgba(112, 85, 223, 0.32);
 
   --ts-error: #fca5a5;
   --ts-error-bg: rgba(239, 68, 68, 0.18);
@@ -233,8 +240,8 @@ kbd {
 
 // Palette 2: Emerald (UUPM Micro-SaaS Action Emerald #059669)
 .ts-shell[data-palette="emerald"] {
-  --ts-accent: #059669;
-  --ts-accent-hover: #047857;
+  --ts-accent: #047857;
+  --ts-accent-hover: #065f46;
   --ts-accent-soft: rgba(5, 150, 105, 0.11);
   --ts-label: #047857;
   --ts-focus: #059669;
@@ -249,8 +256,8 @@ kbd {
 
 // Palette 3: Vermilion / Action Orange (UUPM SaaS Action CTA #EA580C)
 .ts-shell[data-palette="vermilion"] {
-  --ts-accent: #ea580c;
-  --ts-accent-hover: #c2410c;
+  --ts-accent: #c2410c;
+  --ts-accent-hover: #9a3412;
   --ts-accent-soft: rgba(234, 88, 12, 0.11);
   --ts-label: #c2410c;
   --ts-focus: #ea580c;
@@ -265,8 +272,8 @@ kbd {
 
 // Palette 4: Amber (UUPM Warm Signal Amber #D97706)
 .ts-shell[data-palette="amber"] {
-  --ts-accent: #d97706;
-  --ts-accent-hover: #b45309;
+  --ts-accent: #92400e;
+  --ts-accent-hover: #78350f;
   --ts-accent-soft: rgba(217, 119, 6, 0.12);
   --ts-label: #b45309;
   --ts-focus: #d97706;
@@ -388,6 +395,7 @@ kbd {
 
 // Modern SaaS Buttons (Stable press states — zero layout shift, UUPM pro-rules.md)
 .ts-btn {
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -466,7 +474,7 @@ kbd {
 }
 
 .ts-shell.dark-mode .ts-btn-success {
-  background: #059669;
+  background: #047857;
   color: #ffffff;
 }
 
@@ -523,8 +531,8 @@ kbd {
 
 // Standardized Input Field Controls (Clear & Inline Utility Buttons)
 .ts-field-clear {
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -538,10 +546,6 @@ kbd {
     color var(--ts-t-in) var(--ts-ease),
     transform var(--ts-dur-press) var(--ts-ease);
 
-  @media (max-width: 768px) {
-    width: 44px;
-    height: 44px;
-  }
 
   &:hover:not(:disabled) {
     background: var(--ts-surface-hover);
@@ -559,7 +563,7 @@ kbd {
 }
 
 .ts-field-btn {
-  height: 36px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 9px;
   border: 1px solid var(--ts-border-strong);
@@ -629,12 +633,12 @@ kbd {
 }
 
 .ts-tab {
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  height: 36px;
-  padding: 0 14px;
+  padding: 6px 14px;
   border: 0;
   border-radius: var(--ts-r-tab);
   background: transparent;
@@ -663,6 +667,10 @@ kbd {
     padding: 0 10px;
     gap: 5px;
     font-size: 12.5px;
+  }
+
+  &:focus-visible {
+    outline-offset: -3px;
   }
 
   &[aria-selected="true"],

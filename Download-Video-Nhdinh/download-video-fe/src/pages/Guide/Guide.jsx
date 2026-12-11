@@ -86,9 +86,10 @@ export default function Guide() {
   return (
     <div className="ts-wrap ts-guide-page ts-fade-up" data-xray="guide-manual">
       <header className="ts-guide-head">
-        <p className="ts-eyebrow">{t("guide.eyebrow")}</p>
-        <h1>{t("guide.title")}</h1>
-        <p className="ts-lede">{t("guide.lede")}</p>
+        <div className="studio-guide-intro">
+          <h1>{t("guide.title")}</h1>
+          <p className="ts-lede">{t("guide.lede")}</p>
+        </div>
         <div className="ts-guide-ai-bar">
           <p className="ts-guide-ai-hint">{t("guide.askAiHint")}</p>
           <button
@@ -105,7 +106,6 @@ export default function Guide() {
       </header>
 
       <div className="ts-guide-layout">
-        {/* Sticky Left Table of Contents Rail */}
         <aside className="ts-guide-toc" aria-label={t("guide.tocAria")}>
           <div className="ts-surface ts-toc-sticky">
             <p className="ts-toc-title">{t("guide.tocTitle")}</p>

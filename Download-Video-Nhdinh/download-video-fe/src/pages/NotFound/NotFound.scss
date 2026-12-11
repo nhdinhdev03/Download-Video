@@ -5,9 +5,16 @@
 }
 
 .ts-notfound-card {
-  width: min(560px, 100%);
+  width: min(880px, 100%);
   padding: clamp(24px, 4vw, 38px);
-  text-align: center;
+  text-align: start;
+  @media (min-width: 700px) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 14px 34px;
+    .ts-notfound-slate-top { grid-column: 1/-1; }
+  }
   box-shadow: var(--ts-depth-2);
 
   h1 {
@@ -45,7 +52,7 @@
   color: var(--ts-viewport-ink);
   border: 1px solid var(--ts-viewport-border);
   font-family: var(--ts-display);
-  font-size: clamp(44px, 7vw, 68px);
+  font-size: clamp(64px, 9vw, 125px);
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1;
@@ -64,6 +71,6 @@
   margin-top: 24px;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 10px;
 }

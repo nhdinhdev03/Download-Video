@@ -3,19 +3,27 @@
   inset: 0;
   z-index: 110;
   display: grid;
-  place-items: center;
+  place-items: end center;
   padding: max(16px, env(safe-area-inset-top))
     max(14px, env(safe-area-inset-right))
     max(16px, env(safe-area-inset-bottom))
     max(14px, env(safe-area-inset-left));
-  background: rgba(15, 23, 42, 0.56);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgb(15 26 20 / 38%);
   animation: tsBackdropIn 0.16s var(--ts-ease) both;
 }
 
 .ts-copyright-modal {
-  width: min(480px, 100%);
+  width: min(1080px, 100%);
+  border-top: 4px solid var(--ts-text);
+  @media (min-width: 850px) {
+    display: grid;
+    grid-template-columns: minmax(0,.85fr) minmax(0,1.3fr);
+    align-items: start;
+    gap: 10px 30px;
+    .ts-copyright-head { grid-column: 1/-1; }
+    .ts-copyright-list { grid-column: 2; grid-row: 2 / 4; margin: 0; }
+    .ts-copyright-actions { grid-column: 1; align-self: end; }
+  }
   max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow-y: auto;
   padding: clamp(18px, 3vw, 24px);
@@ -104,8 +112,9 @@
   margin: 14px 0 0;
   padding: 12px 13px;
   border-radius: var(--ts-r-inner);
-  background: var(--ts-sunk);
-  border: 1px solid var(--ts-hair);
+  background: transparent;
+  border-inline-start: 2px solid var(--ts-hair);
+  border-radius: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
