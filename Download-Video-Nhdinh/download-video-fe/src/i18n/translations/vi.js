@@ -538,7 +538,19 @@ const vi = {
     "justNow": "Vừa xong",
     "minutesAgo": "{count} phút trước",
     "hoursAgo": "{count} giờ trước",
-    "countLabel": "{count}/{max} mục"
+    "countLabel": "{count}/{max} mục",
+    "emptyHint": "Các video bạn tải thành công sẽ tự động lưu tại đây để tìm và tải lại nhanh.",
+    "searchPlaceholder": "Tìm theo tiêu đề hoặc liên kết...",
+    "filterAll": "Tất cả",
+    "groupToday": "Hôm nay",
+    "groupYesterday": "Hôm qua",
+    "groupLast7Days": "7 ngày qua",
+    "groupEarlier": "Trước đó",
+    "noMatches": "Không tìm thấy video phù hợp với bộ lọc hiện tại.",
+    "clearFilters": "Xóa bộ lọc",
+    "deletedOne": "Đã xóa 1 mục khỏi lịch sử gần đây.",
+    "deletedAll": "Đã xóa toàn bộ {count} mục lịch sử.",
+    "undo": "Hoàn tác"
   },
   "notFound": {
     "eyebrow": "Lỗi 404",
@@ -732,6 +744,14 @@ const vi = {
   },
   "common": {
     "closeNotice": "Đóng thông báo"
+  },
+  "errorBoundary": {
+    "eyebrow": "Sự cố hiển thị",
+    "title": "Không thể tải khu vực này.",
+    "description": "Ứng dụng vừa gặp lỗi ngoài ý muốn. Bạn có thể tải lại trang hoặc quay về trang chủ — lịch sử tải trên thiết bị vẫn an toàn.",
+    "reloadBtn": "Tải lại trang",
+    "retryBtn": "Thử lại",
+    "homeBtn": "Về trang chủ"
   }
 };
 

@@ -34,12 +34,11 @@
   padding: 4px;
   cursor: pointer;
   font-family: var(--ts-sans);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    0 8px 20px -6px rgba(18, 18, 16, 0.34),
-    0 2px 6px rgba(18, 18, 16, 0.18);
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.28),
+    0 2px 6px rgba(15, 23, 42, 0.14);
   transition: transform 0.16s var(--ts-ease),
     box-shadow 0.16s var(--ts-ease),
-    filter 0.16s var(--ts-ease);
+    background-color 0.16s var(--ts-ease);
 
   span {
     font-size: 10px;
@@ -51,9 +50,8 @@
 
   &:hover {
     transform: translateY(-2px) scale(1.03);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36),
-      0 12px 26px -6px rgba(18, 18, 16, 0.42),
-      0 3px 8px rgba(18, 18, 16, 0.22);
+    box-shadow: 0 12px 26px -6px rgba(15, 23, 42, 0.36),
+      0 3px 8px rgba(15, 23, 42, 0.18);
   }
 
   &:active {
@@ -79,11 +77,22 @@
 }
 
 .ts-fab-contact {
-  background: #1d5bd6;
+  background: #0f172a;
+  border-color: rgba(255, 255, 255, 0.18);
 
   &:hover,
   &.is-open {
-    background: #1749b0;
+    background: #1e293b;
+  }
+}
+
+.ts-shell.dark-mode .ts-fab-contact {
+  background: #1e293b;
+  border-color: rgba(148, 163, 184, 0.28);
+
+  &:hover,
+  &.is-open {
+    background: #334155;
   }
 }
 

@@ -22,6 +22,7 @@ import {
 } from "../../features/ai-assistant/actionRegistry";
 import { usePlatformSettings } from "../../features/performance/PlatformSettingsContext";
 import { useClipboardCopy } from "../../hooks/useClipboardCopy";
+import { useFocusTrap } from "../../hooks/useFocusTrap";
 import { useI18n } from "../../i18n/I18nContext";
 import { API_BASE } from "../../utils/api";
 import { useAiAssistant } from "./AiAssistantContext";
@@ -105,8 +106,11 @@ export default function AiAssistantDrawer() {
   const [requestError, setRequestError] = useState(null);
   const [viewMode, setViewMode] = useState("side"); // side | floating | expanded | fullscreen
 
+  const drawerRef = useRef(null);
   const inputRef = useRef(null);
   const bodyRef = useRef(null);
+
+  useFocusTrap(drawerRef, open);
   const messagesEndRef = useRef(null);
   const abortRef = useRef(null);
   const reqSeqRef = useRef(0);
@@ -564,10 +568,12 @@ export default function AiAssistantDrawer() {
         aria-hidden="true"
       />
       <aside
+        ref={drawerRef}
         className={`ts-ai-drawer is-mode-${viewMode}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="ts-ai-title"
+        tabIndex={-1}
       >
         <div className="ts-ai-sheet-handle" aria-hidden="true" />
 

@@ -1,7 +1,8 @@
-@use "../styles/tasteskill.scss";
+@use "../styles/uupm.scss";
 
 .ts-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--ts-bg);

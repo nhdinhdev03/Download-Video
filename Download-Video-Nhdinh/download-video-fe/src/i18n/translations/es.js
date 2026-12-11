@@ -525,7 +525,19 @@ const es = {
     "justNow": "Ahora mismo",
     "minutesAgo": "Hace {count} min",
     "hoursAgo": "Hace {count} h",
-    "countLabel": "{count}/{max}"
+    "countLabel": "{count}/{max}",
+    "emptyHint": "Los videos que descargues correctamente apareceran aqui automaticamente para volver a descargarlos rapido.",
+    "searchPlaceholder": "Buscar por titulo o enlace...",
+    "filterAll": "Todos",
+    "groupToday": "Hoy",
+    "groupYesterday": "Ayer",
+    "groupLast7Days": "Ultimos 7 dias",
+    "groupEarlier": "Anteriores",
+    "noMatches": "No hay videos que coincidan con el filtro actual.",
+    "clearFilters": "Limpiar filtros",
+    "deletedOne": "Se elimino 1 elemento del historial reciente.",
+    "deletedAll": "Se eliminaron los {count} elementos del historial.",
+    "undo": "Deshacer"
   },
   "notFound": {
     "eyebrow": "Error 404",
@@ -732,6 +744,14 @@ const es = {
   },
   "common": {
     "closeNotice": "Cerrar notificación"
+  },
+  "errorBoundary": {
+    "eyebrow": "Error de vista",
+    "title": "No se pudo cargar esta seccion.",
+    "description": "Ocurrio un error inesperado en la interfaz. Recarga la pagina o vuelve al inicio; tu historial local sigue seguro.",
+    "reloadBtn": "Recargar pagina",
+    "retryBtn": "Reintentar",
+    "homeBtn": "Volver al inicio"
   }
 };
 

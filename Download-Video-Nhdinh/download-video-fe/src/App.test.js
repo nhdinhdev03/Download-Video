@@ -265,7 +265,7 @@ describe("Nhdinh Downloader UI", () => {
     await screen.findByRole("heading", { name: /Tải video về máy/i });
 
     const shell = container.querySelector(".ts-shell");
-    expect(shell).toHaveAttribute("data-palette", "vermilion");
+    expect(shell).toHaveAttribute("data-palette", "cobalt");
 
     fireEvent.click(screen.getByRole("button", { name: /Đổi bảng màu/i }));
     fireEvent.click(

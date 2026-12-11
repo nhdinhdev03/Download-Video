@@ -525,7 +525,19 @@ const zh = {
     "justNow": "刚刚",
     "minutesAgo": "{count} 分钟前",
     "hoursAgo": "{count} 小时前",
-    "countLabel": "{count}/{max}"
+    "countLabel": "{count}/{max}",
+    "emptyHint": "成功下载的视频会自动保存在此处，方便快速查找和重新下载。",
+    "searchPlaceholder": "按标题或链接搜索...",
+    "filterAll": "全部",
+    "groupToday": "今天",
+    "groupYesterday": "昨天",
+    "groupLast7Days": "最近 7 天",
+    "groupEarlier": "更早",
+    "noMatches": "没有找到符合当前筛选条件的视频。",
+    "clearFilters": "清除筛选",
+    "deletedOne": "已从最近记录中删除 1 项。",
+    "deletedAll": "已清空全部 {count} 条历史记录。",
+    "undo": "撤销"
   },
   "notFound": {
     "eyebrow": "错误 404",
@@ -732,6 +744,14 @@ const zh = {
   },
   "common": {
     "closeNotice": "关闭通知"
+  },
+  "errorBoundary": {
+    "eyebrow": "显示异常",
+    "title": "无法加载当前页面区域。",
+    "description": "界面遇到意外错误。您可以刷新页面或返回首页，设备上的本地下载记录不会丢失。",
+    "reloadBtn": "刷新页面",
+    "retryBtn": "重试",
+    "homeBtn": "返回首页"
   }
 };
 

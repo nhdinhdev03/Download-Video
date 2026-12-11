@@ -225,10 +225,6 @@ function CoverStage({
 
         {stageState === "standby" && (
           <div className="ts-cover-standby" aria-hidden="true">
-            <span className="ts-vf-corner tl" />
-            <span className="ts-vf-corner tr" />
-            <span className="ts-vf-corner bl" />
-            <span className="ts-vf-corner br" />
             <div className="ts-cover-standby-core">
               <span className={`ts-dl-badge ts-dl-badge-${platformId}`}>
                 <Icon />
@@ -271,10 +267,6 @@ function CoverStage({
 
         {stageState === "fallback" && (
           <div className="ts-cover-fallback" aria-hidden="true">
-            <span className="ts-vf-corner tl" />
-            <span className="ts-vf-corner tr" />
-            <span className="ts-vf-corner bl" />
-            <span className="ts-vf-corner br" />
             <div className="ts-cover-standby-core">
               <span className={`ts-dl-badge ts-dl-badge-${platformId}`}>
                 <Icon />

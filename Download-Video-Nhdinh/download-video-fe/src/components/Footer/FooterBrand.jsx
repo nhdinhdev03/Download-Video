@@ -29,7 +29,6 @@ export default function FooterBrand() {
         </span>
         <span className="ts-brand-text">
           <span className="ts-brand-name">Nhdinh</span>
-          <span className="ts-brand-tag">STUDIO</span>
         </span>
       </Link>
 

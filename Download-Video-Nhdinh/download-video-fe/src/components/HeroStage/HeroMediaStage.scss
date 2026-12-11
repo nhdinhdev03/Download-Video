@@ -1,0 +1,267 @@
+// Signature 3D Spatial Hero Stage — GPU Transform Only, Zero WebGL Overhead
+
+.ts-hero-stage {
+  --hero-rx: 0deg;
+  --hero-ry: 0deg;
+  --hero-px: 0px;
+  --hero-py: 0px;
+  --hero-gx: 50%;
+  --hero-gy: 24%;
+
+  position: relative;
+  perspective: 1100px;
+  transform-style: preserve-3d;
+  padding: 10px 8px 14px 4px;
+
+  @media (max-width: 768px) {
+    perspective: none;
+    transform-style: flat;
+    padding: 0;
+  }
+}
+
+.ts-hero-stage-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+
+  @media (max-width: 768px) {
+    display: none;
+  }
+}
+
+// Layered back media frame creating controlled 3D optical parallax
+.ts-hero-depth-frame {
+  position: absolute;
+  inset: 0 0 18px 18px;
+  border-radius: calc(var(--ts-r-card) + 2px);
+  background: linear-gradient(
+    145deg,
+    var(--ts-surface) 0%,
+    var(--ts-sunk) 100%
+  );
+  border: 1px dashed var(--ts-border-strong);
+  opacity: 0.72;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 10px 12px;
+  transform: translate3d(
+      calc(var(--hero-px) * -0.45),
+      calc(var(--hero-py) * -0.45),
+      0
+    )
+    rotateX(calc(var(--hero-rx) * 0.55))
+    rotateY(calc(var(--hero-ry) * 0.55));
+  transition: transform 0.28s var(--ts-ease-expo),
+    border-color 0.22s var(--ts-ease),
+    opacity 0.22s var(--ts-ease);
+}
+
+.ts-hero-stage.is-signal-locked .ts-hero-depth-frame {
+  border-color: color-mix(in srgb, var(--ts-accent) 42%, var(--ts-border-strong));
+  opacity: 0.92;
+}
+
+.ts-hero-frame-tag {
+  font-family: var(--ts-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-hair);
+  color: var(--ts-text-3);
+}
+
+// Converging SVG download trajectory
+.ts-hero-trajectory {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  overflow: visible;
+  opacity: 0.7;
+}
+
+.ts-hero-beam-track {
+  stroke: var(--ts-border-strong);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 5;
+  opacity: 0.45;
+
+  &.is-secondary {
+    opacity: 0.26;
+  }
+}
+
+.ts-hero-beam-pulse {
+  stroke: var(--ts-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 46 340;
+  stroke-dashoffset: 386;
+  opacity: 0.65;
+  animation: tsHeroBeamFlow 4.2s linear infinite;
+}
+
+.ts-hero-stage.is-signal-locked .ts-hero-beam-pulse {
+  opacity: 0.95;
+  animation-duration: 1.8s;
+}
+
+@keyframes tsHeroBeamFlow {
+  0% {
+    stroke-dashoffset: 386;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+// Primary elevated interactive plane
+.ts-hero-stage-plane {
+  position: relative;
+  z-index: 2;
+  border-radius: var(--ts-r-card);
+  transform: rotateX(var(--hero-rx)) rotateY(var(--hero-ry));
+  transition: transform 0.24s var(--ts-ease-expo);
+  will-change: transform;
+
+  @media (max-width: 768px) {
+    transform: none;
+    will-change: auto;
+  }
+}
+
+.ts-hero-stage-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--ts-r-card);
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  background: radial-gradient(
+    260px circle at var(--hero-gx) var(--hero-gy),
+    var(--ts-glare) 0%,
+    transparent 65%
+  );
+  transition: opacity 0.22s var(--ts-ease);
+
+  @media (hover: hover) and (pointer: fine) {
+    .ts-hero-stage:hover & {
+      opacity: 0.55;
+    }
+  }
+
+  @media (max-width: 768px) {
+    display: none;
+  }
+}
+
+// Floating sculpted 3D Download Emblem at bottom-right convergence node
+.ts-hero-emblem {
+  position: absolute;
+  right: -4px;
+  bottom: 0;
+  z-index: 4;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transform: translate3d(
+    calc(var(--hero-px) * 0.55),
+    calc(var(--hero-py) * 0.55),
+    0
+  );
+  transition: transform 0.24s var(--ts-ease-expo);
+
+  @media (max-width: 768px) {
+    display: none;
+  }
+}
+
+.ts-hero-emblem-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 13px;
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-border-strong);
+  box-shadow: var(--ts-depth-2);
+  transform: rotate(8deg);
+  transition: transform 0.26s var(--ts-ease-expo),
+    border-color 0.2s var(--ts-ease);
+
+  .ts-hero-stage:hover & {
+    transform: rotate(0deg) scale(1.04);
+  }
+
+  .ts-hero-stage.is-signal-locked & {
+    border-color: var(--ts-accent);
+    box-shadow: 0 0 0 4px var(--ts-accent-soft), var(--ts-depth-2);
+  }
+}
+
+.ts-hero-emblem-core {
+  position: relative;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--ts-accent);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: var(--ts-shadow-btn);
+  transition: transform 0.2s var(--ts-ease-expo);
+
+  .ts-hero-stage.is-signal-locked & {
+    animation: tsEmblemBounce 1.1s var(--ts-ease-expo) infinite;
+  }
+}
+
+@keyframes tsEmblemBounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(2.5px);
+  }
+}
+
+// Respect user reduced-motion and Adaptive Performance Lite mode
+html[data-perf="lite"] .ts-hero-stage,
+html[data-perf="lite"] .ts-hero-stage-plane,
+html[data-perf="lite"] .ts-hero-depth-frame,
+html[data-perf="lite"] .ts-hero-emblem {
+  perspective: none !important;
+  transform: none !important;
+  will-change: auto !important;
+}
+
+html[data-perf="lite"] .ts-hero-beam-pulse,
+html[data-perf="lite"] .ts-hero-emblem-core {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-hero-stage,
+  .ts-hero-stage-plane,
+  .ts-hero-depth-frame,
+  .ts-hero-emblem {
+    perspective: none !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+
+  .ts-hero-beam-pulse,
+  .ts-hero-emblem-core {
+    animation: none !important;
+  }
+}

@@ -525,7 +525,19 @@ const id = {
     "justNow": "Baru saja",
     "minutesAgo": "{count} menit lalu",
     "hoursAgo": "{count} jam lalu",
-    "countLabel": "{count}/{max}"
+    "countLabel": "{count}/{max}",
+    "emptyHint": "Video yang berhasil diunduh akan tersimpan otomatis di sini agar mudah diunduh ulang.",
+    "searchPlaceholder": "Cari berdasarkan judul atau tautan...",
+    "filterAll": "Semua",
+    "groupToday": "Hari ini",
+    "groupYesterday": "Kemarin",
+    "groupLast7Days": "7 hari terakhir",
+    "groupEarlier": "Sebelumnya",
+    "noMatches": "Tidak ada video yang cocok dengan filter saat ini.",
+    "clearFilters": "Hapus filter",
+    "deletedOne": "1 item dihapus dari riwayat terbaru.",
+    "deletedAll": "Semua {count} item riwayat dihapus.",
+    "undo": "Urungkan"
   },
   "notFound": {
     "eyebrow": "Galat 404",
@@ -732,6 +744,14 @@ const id = {
   },
   "common": {
     "closeNotice": "Tutup notifikasi"
+  },
+  "errorBoundary": {
+    "eyebrow": "Kesalahan tampilan",
+    "title": "Tidak dapat memuat bagian ini.",
+    "description": "Terjadi kesalahan antarmuka yang tidak terduga. Muat ulang halaman atau kembali ke beranda — riwayat lokal tetap aman.",
+    "reloadBtn": "Muat ulang",
+    "retryBtn": "Coba lagi",
+    "homeBtn": "Kembali ke beranda"
   }
 };
 

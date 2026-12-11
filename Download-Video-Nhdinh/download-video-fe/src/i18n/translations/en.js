@@ -538,7 +538,19 @@ const en = {
     "justNow": "Just now",
     "minutesAgo": "{count}m ago",
     "hoursAgo": "{count}h ago",
-    "countLabel": "{count}/{max}"
+    "countLabel": "{count}/{max}",
+    "emptyHint": "Videos you finish downloading appear here automatically for quick re-downloads.",
+    "searchPlaceholder": "Search by title or link...",
+    "filterAll": "All",
+    "groupToday": "Today",
+    "groupYesterday": "Yesterday",
+    "groupLast7Days": "Last 7 days",
+    "groupEarlier": "Earlier",
+    "noMatches": "No videos match the current search or filter.",
+    "clearFilters": "Clear filters",
+    "deletedOne": "Removed 1 item from recent history.",
+    "deletedAll": "Cleared all {count} history items.",
+    "undo": "Undo"
   },
   "notFound": {
     "eyebrow": "Error 404",
@@ -732,6 +744,14 @@ const en = {
   },
   "common": {
     "closeNotice": "Dismiss notification"
+  },
+  "errorBoundary": {
+    "eyebrow": "Display error",
+    "title": "Something went wrong in this view.",
+    "description": "An unexpected interface error occurred. Reload the page or return home — your local download history remains intact.",
+    "reloadBtn": "Reload page",
+    "retryBtn": "Try again",
+    "homeBtn": "Back to home"
   }
 };
 
