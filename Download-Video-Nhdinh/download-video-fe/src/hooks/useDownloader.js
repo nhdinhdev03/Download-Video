@@ -39,6 +39,12 @@ function isOfflineNow() {
   return typeof navigator !== "undefined" && navigator.onLine === false;
 }
 
+function isMobileTouchDevice() {
+  if (typeof window === "undefined") return false;
+  const coarse = Boolean(window.matchMedia?.("(pointer: coarse)")?.matches);
+  return coarse && window.innerWidth <= 768;
+}
+
 const IDLE_PROGRESS = Object.freeze({
   active: false,
   mode: "idle",
@@ -511,7 +517,18 @@ export function useDownloader(platform, options = {}) {
           webpageUrl: data.webpageUrl || validUrl,
         };
         setPreview(nextPreview);
-        setQuality("best");
+        // On mobile touch devices, default 4K/8K YouTube videos to 1080p (or 720p) native H.264
+        // so downloads finish quickly without multi-minute 4K server transcoding; 4K/8K remains 1 tap away.
+        let initialQuality = "best";
+        if (platform === "youtube" && isMobileTouchDevice()) {
+          const qs = nextPreview.qualities;
+          const hasUltraHd = qs.some((h) => h > 1080);
+          if (hasUltraHd) {
+            if (qs.includes(1080)) initialQuality = "1080";
+            else if (qs.includes(720)) initialQuality = "720";
+          }
+        }
+        setQuality(initialQuality);
         setPasteAck("");
         setAnnouncement(
           tRef.current("downloader.a11y.previewReady", {
@@ -772,7 +789,9 @@ export function useDownloader(platform, options = {}) {
             return;
           }
 
-          if (msg.type === "stage") {
+          if (msg.type === "ping") {
+            return;
+          } else if (msg.type === "stage") {
             const st = msg.stage || "";
             const stageKey = `downloader.stages.${st}`;
             const localized = tRef.current(stageKey);

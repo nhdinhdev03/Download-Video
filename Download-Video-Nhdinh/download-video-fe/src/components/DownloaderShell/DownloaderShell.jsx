@@ -87,10 +87,20 @@ export default function DownloaderShell({
   const { openAssistant } = useAiAssistant();
   const [thumbFailed, setThumbFailed] = useState(false);
   const qualityGroupRef = useRef(null);
+  const resultRef = useRef(null);
 
   useEffect(() => {
     setThumbFailed(false);
   }, [preview?.image]);
+
+  useEffect(() => {
+    if (!result) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    resultRef.current?.scrollIntoView?.({
+      behavior: reduced ? "auto" : "smooth",
+      block: "nearest",
+    });
+  }, [result]);
 
   const isDownloading = phase === "download";
   const isPreviewing = phase === "preview";
@@ -719,6 +729,7 @@ export default function DownloaderShell({
         {/* Honest Completed Result Strip */}
         {result && (
           <div
+            ref={resultRef}
             className="ts-dl-result ts-fade-up"
             role="region"
             aria-label={t("downloader.resultFileReady")}

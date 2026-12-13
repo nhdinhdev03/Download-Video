@@ -1,23 +1,30 @@
 package video.example.com.controller;
 
 import java.io.IOException;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.text.Normalizer;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import jakarta.annotation.PreDestroy;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
-import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -66,6 +73,11 @@ public class VideoController {
     private final DownloadJobService jobs;
     private final DownloaderProperties props;
     private final AnalyticsService analytics;
+    private final ScheduledExecutorService sseHeartbeat = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "sse-heartbeat");
+        t.setDaemon(true);
+        return t;
+    });
 
     public VideoController(YtDlpService ytDlp, CapCutService capCut, DownloadJobService jobs,
             DownloaderProperties props, AnalyticsService analytics) {
@@ -74,6 +86,11 @@ public class VideoController {
         this.jobs = jobs;
         this.props = props;
         this.analytics = analytics;
+    }
+
+    @PreDestroy
+    void shutdownHeartbeat() {
+        sseHeartbeat.shutdownNow();
     }
 
     @PostMapping("/{platform}/preview")
@@ -118,10 +135,20 @@ public class VideoController {
         SseEmitter emitter = new SseEmitter((props.processTimeoutSeconds() + 120) * 1000L);
         AtomicReference<DownloadJobService.Job> jobRef = new AtomicReference<>();
         AtomicReference<DownloadTarget> resolvedTarget = new AtomicReference<>();
+        AtomicReference<ScheduledFuture<?>> heartbeatRef = new AtomicReference<>();
         AtomicBoolean closed = new AtomicBoolean(false);
+        Object sseSendLock = new Object();
         Map<String, Object> extraMeta = new LinkedHashMap<>();
 
+        Runnable stopHeartbeat = () -> {
+            ScheduledFuture<?> hb = heartbeatRef.getAndSet(null);
+            if (hb != null) {
+                hb.cancel(false);
+            }
+        };
+
         Runnable cancel = () -> {
+            stopHeartbeat.run();
             if (closed.compareAndSet(false, true)) {
                 DownloadJobService.Job job = jobRef.get();
                 if (job != null && !job.isFinished()) {
@@ -141,7 +168,7 @@ public class VideoController {
         emitter.onError(e -> cancel.run());
 
         DownloadListener listener = new DownloadListener() {
-            private final Object sendLock = new Object();
+            private final Object sendLock = sseSendLock;
             private int lastPercent = -1;
             private String lastSpeed;
             private String lastEta;
@@ -249,6 +276,7 @@ public class VideoController {
             }
 
             private void finish() {
+                stopHeartbeat.run();
                 synchronized (sendLock) {
                     if (closed.compareAndSet(false, true)) {
                         try {
@@ -260,6 +288,26 @@ public class VideoController {
                 }
             }
         };
+
+        // Keep mobile carriers & reverse proxies from dropping idle SSE sockets during YouTube merge/transcode
+        heartbeatRef.set(sseHeartbeat.scheduleAtFixedRate(() -> {
+            if (closed.get()) {
+                stopHeartbeat.run();
+                return;
+            }
+            synchronized (sseSendLock) {
+                if (closed.get()) {
+                    stopHeartbeat.run();
+                    return;
+                }
+                try {
+                    emitter.send(SseEmitter.event().data(Map.of("type", "ping"), MediaType.APPLICATION_JSON));
+                } catch (Exception e) {
+                    stopHeartbeat.run();
+                    cancel.run();
+                }
+            }
+        }, 12, 12, TimeUnit.SECONDS));
 
         try {
             DownloadTarget target = targetResolver.resolve();
@@ -282,11 +330,8 @@ public class VideoController {
                 .orElseThrow(() -> new ApiException(404, "Tệp đã hết hạn hoặc không tồn tại. Hãy tải lại video."));
         Path file = job.file();
         String name = sanitizeDownloadFilename(file.getFileName().toString());
-        ContentDisposition disposition = ContentDisposition.attachment()
-                .filename(name, StandardCharsets.UTF_8)
-                .build();
         ResponseEntity.BodyBuilder builder = ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .header(HttpHeaders.CONTENT_DISPOSITION, buildMobileSafeContentDisposition(name))
                 .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
                 .contentType(mediaTypeFor(name));
         try {
@@ -381,6 +426,37 @@ public class VideoController {
             }
         }
         return base + ext;
+    }
+
+    /**
+     * Builds an RFC 6266 Content-Disposition header with a clean ASCII fallback filename
+     * alongside UTF-8 filename* so iOS Safari, Android Chrome, and mobile WebViews save
+     * YouTube files with Vietnamese/CJK/emoji titles reliably.
+     */
+    public static String buildMobileSafeContentDisposition(String name) {
+        String safeName = sanitizeDownloadFilename(name);
+        String ascii = Normalizer.normalize(safeName, Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
+                .replace('đ', 'd')
+                .replace('Đ', 'D')
+                .replaceAll("[^\\x20-\\x7E]", "")
+                .replace("\"", "")
+                .replace("\\", "")
+                .replaceAll("\\s+", " ")
+                .trim();
+        if (ascii.isEmpty() || ascii.startsWith(".")) {
+            int dot = safeName.lastIndexOf('.');
+            String ext = (dot > 0 && dot >= safeName.length() - 6) ? safeName.substring(dot) : ".mp4";
+            ascii = "video" + ext;
+        }
+        String encodedUtf8 = URLEncoder.encode(safeName, StandardCharsets.UTF_8)
+                .replace("+", "%20")
+                .replace("%21", "!")
+                .replace("%27", "'")
+                .replace("%28", "(")
+                .replace("%29", ")")
+                .replace("%7E", "~");
+        return "attachment; filename=\"" + ascii + "\"; filename*=UTF-8''" + encodedUtf8;
     }
 
     private static MediaType mediaTypeFor(String name) {
