@@ -102,17 +102,19 @@
 
   h2 {
     margin: 0;
-    font-family: var(--studio-serif);
-    font-size: 22px;
+    font-family: var(--ts-display);
+    font-weight: 800;
+    font-size: 19px;
+    letter-spacing: -0.025em;
     line-height: 1.2;
     color: var(--ts-text);
   }
 }
 
 .ts-ai-avatar {
-  width: 34px;
-  height: 34px;
-  border-radius: 4px;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
   background: var(--ts-accent);
   color: #ffffff;
   display: grid;

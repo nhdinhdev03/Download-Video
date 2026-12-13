@@ -1,11 +1,10 @@
 .ts-recent {
-  margin-top: 16px;
-  padding: 22px 0;
-  border: 0;
-  border-block: 1px solid var(--ts-border-strong);
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
+  margin-top: 12px;
+  padding: clamp(18px, 2.5vw, 28px);
+  border: 1px solid var(--ts-hair);
+  border-radius: var(--ts-r-card);
+  box-shadow: var(--ts-depth-1);
+  background: var(--ts-surface);
 }
 
 .ts-recent-head {

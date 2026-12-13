@@ -4,7 +4,9 @@
   position: sticky;
   top: 0;
   z-index: var(--ts-z-header);
-  background: var(--ts-surface);
+  background: var(--ts-surface-glass);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
   border-bottom: 1px solid transparent;
   transition: background-color 0.24s var(--ts-ease),
     box-shadow 0.24s var(--ts-ease),
@@ -15,10 +17,9 @@
   }
 
   &.is-scrolled {
-    background: var(--ts-surface);
+    background: var(--ts-surface-glass);
     border-bottom-color: var(--ts-hair);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04),
-      0 12px 28px -18px rgba(15, 23, 42, 0.14);
+    box-shadow: 0 4px 20px -10px rgba(15, 23, 42, 0.14);
   }
 
   // Keep the open navigation above floating support controls.
@@ -64,7 +65,7 @@
   bottom: 0;
   height: 2.5px;
   z-index: 2;
-  background: var(--ts-accent);
+  background: var(--ts-accent-gradient);
   transform-origin: left center;
   transform: scaleX(0);
   opacity: 0;
@@ -77,29 +78,30 @@
 .ts-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   color: var(--ts-text);
   text-decoration: none;
   flex-shrink: 0;
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 .ts-brand-mark {
   width: 38px;
   height: 38px;
-  border-radius: 3px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
-  font-size: 17px;
+  font-size: 16px;
   color: #ffffff;
-  background: #1d3027;
-  box-shadow: inset 0 -4px 0 #ee9a66;
-  transition: transform 0.2s var(--ts-ease-expo),
-    background-color 0.2s var(--ts-ease);
+  background: var(--ts-accent-gradient);
+  box-shadow: 0 8px 18px -6px var(--ts-accent-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: transform 0.22s var(--ts-ease-expo),
+    box-shadow 0.22s var(--ts-ease);
 }
 
 .ts-brand:hover .ts-brand-mark {
-  transform: scale(1.04);
+  transform: scale(1.06) rotate(-3deg);
 }
 
 .ts-brand-text {
@@ -110,35 +112,41 @@
 .ts-brand-name {
   font-family: var(--ts-display);
   font-weight: 800;
-  font-size: 24px;
-  letter-spacing: -0.03em;
+  font-size: 21px;
+  letter-spacing: -0.04em;
   line-height: 1;
 }
 
-// Primary navigation
+// Primary navigation (Pill-based modern SaaS nav)
 .ts-nav-desktop {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-inline: clamp(0px, 2vw, 36px) auto;
+  margin-inline: clamp(8px, 2vw, 32px) auto;
 }
 .ts-nav-item {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 44px;
-  padding: 0 12px;
+  min-height: 40px;
+  padding: 0 14px;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-radius: 11px;
   background: transparent;
   color: var(--ts-text-2);
   font: 600 14px var(--ts-sans);
   text-decoration: none;
   cursor: pointer;
-  &:hover, &.is-open, &.is-active {
+  transition: background-color 0.16s var(--ts-ease),
+    color 0.16s var(--ts-ease);
+  &:hover, &.is-open {
     color: var(--ts-text);
-    border-color: var(--ts-text);
+    background: var(--ts-sunk);
+  }
+  &.is-active {
+    color: var(--ts-label);
+    background: var(--ts-accent-soft);
   }
 }
 // Desktop Dropdown Panel
@@ -396,25 +404,25 @@
 
 .ts-header-ai-btn {
   height: 44px;
-  padding: 0 13px;
-  border-radius: 10px;
+  padding: 0 15px;
+  border-radius: 12px;
   border: 1px solid transparent;
-  background: var(--ts-accent);
+  background: var(--ts-accent-gradient);
   color: #ffffff;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   font-family: var(--ts-mono);
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
   cursor: pointer;
   box-shadow: var(--ts-shadow-btn);
-  transition: background-color 0.16s var(--ts-ease),
+  transition: filter 0.16s var(--ts-ease),
     transform 0.15s var(--ts-ease);
 
   &:hover {
-    background: var(--ts-accent-hover);
+    filter: brightness(1.07);
     transform: translateY(-1px);
   }
 

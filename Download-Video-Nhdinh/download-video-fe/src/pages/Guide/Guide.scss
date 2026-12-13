@@ -5,17 +5,32 @@
 
 .ts-guide-head {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, .38fr);
-  gap: clamp(20px, 5vw, 72px);
-  align-items: end;
-  padding-block: 12px 30px;
-  border-bottom: 3px solid var(--ts-text);
-  h1 { margin: 0; font: 600 clamp(36px, 5vw, 72px)/1.08 var(--studio-serif); letter-spacing: -.045em; }
-  @media (max-width: 700px) { grid-template-columns: minmax(0,1fr); }
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 0.42fr);
+  gap: clamp(18px, 4vw, 48px);
+  align-items: center;
+  padding: clamp(20px, 3vw, 34px);
+  border-radius: var(--ts-r-card);
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-hair);
+  box-shadow: var(--ts-depth-1);
+  margin-bottom: 20px;
+
+  h1 {
+    margin: 0;
+    font: 800 clamp(28px, 4vw, 48px)/1.1 var(--ts-display);
+    letter-spacing: -0.04em;
+    color: var(--ts-text);
+  }
+
+  @media (max-width: 760px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .ts-guide-ai-bar {
-  padding-inline-start: 20px;
-  border-inline-start: 2px solid var(--ts-border-strong);
+  padding: 16px 18px;
+  border-radius: var(--ts-r-inner);
+  background: var(--ts-sunk);
+  border: 1px solid var(--ts-hair);
   display: grid;
   justify-items: start;
   gap: 12px;
@@ -108,9 +123,8 @@
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
-  padding: clamp(16px, 3vw, 28px);
-  border-top: 2px solid var(--ts-text);
-  box-shadow: none;
+  padding: clamp(18px, 3vw, 28px);
+  box-shadow: var(--ts-depth-1);
   scroll-margin-top: 86px;
 
   p {
