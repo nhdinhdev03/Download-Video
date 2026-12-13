@@ -327,3 +327,7 @@
 {"eventId":"pv:4f8276e1ad:1:home","timestamp":1796840232059,"type":"page_view","visitorId":"vis_mxg2lo60_ea071834b4","clickId":null,"path":"/","platform":null}
 {"eventId":"pv:4f8276e1ad:2:download_facebook","timestamp":1796840506107,"type":"page_view","visitorId":"vis_mxg2lo60_ea071834b4","clickId":null,"path":"/download/facebook","platform":null}
 {"eventId":"pv:4f8276e1ad:3:home","timestamp":1796840507029,"type":"page_view","visitorId":"vis_mxg2lo60_ea071834b4","clickId":null,"path":"/","platform":null}
+{"eventId":"pv:4d93be66b0:2:download_youtube","timestamp":1797140324533,"type":"page_view","visitorId":"vis_mxg2gzk9_358983cc61","clickId":null,"path":"/download/youtube","platform":null}
+{"eventId":"pv:4d93be66b0:3:home","timestamp":1797140334030,"type":"page_view","visitorId":"vis_mxg2gzk9_358983cc61","clickId":null,"path":"/","platform":null}
+{"eventId":"pv:4d93be66b0:4:download_tiktok","timestamp":1797140400906,"type":"page_view","visitorId":"vis_mxg2gzk9_358983cc61","clickId":null,"path":"/download/tiktok","platform":null}
+{"eventId":"pv:4d93be66b0:5:home","timestamp":1797140401892,"type":"page_view","visitorId":"vis_mxg2gzk9_358983cc61","clickId":null,"path":"/","platform":null}

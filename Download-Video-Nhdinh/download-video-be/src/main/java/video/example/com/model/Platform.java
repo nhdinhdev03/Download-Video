@@ -23,6 +23,7 @@ public enum Platform {
             "youtube.com",
             "www.youtube.com",
             "m.youtube.com",
+            "music.youtube.com",
             "youtu.be");
 
     private final String id;

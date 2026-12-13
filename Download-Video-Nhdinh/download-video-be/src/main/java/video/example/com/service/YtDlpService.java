@@ -67,6 +67,7 @@ public class YtDlpService {
     private final Map<String, CachedInfo> probeCache = new ConcurrentHashMap<>();
 
     private volatile String ytDlpVersion;
+    private volatile String jsRuntime;
     private volatile boolean ffmpegAvailable;
     private volatile String h264Encoder = "libx264";
     private volatile String hevcEncoder = "libx265";
@@ -82,12 +83,13 @@ public class YtDlpService {
     @PostConstruct
     synchronized void detectTools() {
         ytDlpVersion = runQuick(List.of(props.ytDlpPath(), "--version"));
+        jsRuntime = detectJsRuntime();
         ffmpegAvailable = runQuick(List.of(ffmpegBin(), "-version")) != null;
         if (ytDlpVersion == null) {
             log.error("yt-dlp was not found at '{}'. Install it (pip install -U yt-dlp) or set downloader.yt-dlp-path.",
                     props.ytDlpPath());
         } else {
-            log.info("yt-dlp {} ready", ytDlpVersion);
+            log.info("yt-dlp {} ready (jsRuntime={})", ytDlpVersion, jsRuntime != null ? jsRuntime : "none");
         }
         if (!ffmpegAvailable) {
             log.warn("ffmpeg not found: downloads fall back to single-file formats and MP3 conversion is off.");
@@ -99,6 +101,16 @@ public class YtDlpService {
         if (!props.cookiesFile().isBlank() && !Files.isRegularFile(Path.of(props.cookiesFile()))) {
             log.warn("Cookies file '{}' does not exist and will be ignored.", props.cookiesFile());
         }
+    }
+
+    private String detectJsRuntime() {
+        if (runQuick(List.of("deno", "--version")) != null) {
+            return "deno";
+        }
+        if (runQuick(List.of("node", "--version")) != null) {
+            return "node";
+        }
+        return null;
     }
 
     private String detectFastestEncoder(List<String> candidates, String fallback) {
@@ -152,7 +164,29 @@ public class YtDlpService {
             return cached.info();
         }
 
+        try {
+            VideoInfo info = runProbeCommand(platform, url, false);
+            pruneProbeCache();
+            probeCache.put(cacheKey, new CachedInfo(info, System.currentTimeMillis()));
+            return info;
+        } catch (ApiException firstErr) {
+            if (platform == Platform.YOUTUBE && isRetryableYouTubeError(firstErr.code())) {
+                log.warn("YouTube primary probe failed for {} ({}), retrying with fallback player clients",
+                        UrlSafety.redactForLog(url), firstErr.code());
+                VideoInfo info = runProbeCommand(platform, url, true);
+                pruneProbeCache();
+                probeCache.put(cacheKey, new CachedInfo(info, System.currentTimeMillis()));
+                return info;
+            }
+            throw firstErr;
+        }
+    }
+
+    private VideoInfo runProbeCommand(Platform platform, String url, boolean youtubeFallbackClient) {
         List<String> cmd = baseCommand();
+        if (platform == Platform.YOUTUBE && youtubeFallbackClient) {
+            cmd.addAll(List.of("--extractor-args", "youtube:player_client=android_vr,tv_embedded,ios,web"));
+        }
         cmd.add("-J");
         cmd.add("--skip-download");
         cmd.add("--no-warnings");
@@ -179,10 +213,7 @@ public class YtDlpService {
                 ErrorTranslator.TranslatedError translated = ErrorTranslator.classify(err);
                 throw new ApiException(422, translated.code(), translated.message());
             }
-            VideoInfo info = toVideoInfo(platform, mapper.readTree(out));
-            pruneProbeCache();
-            probeCache.put(cacheKey, new CachedInfo(info, System.currentTimeMillis()));
-            return info;
+            return toVideoInfo(platform, mapper.readTree(out));
         } catch (ApiException e) {
             throw e;
         } catch (InterruptedException e) {
@@ -476,23 +507,56 @@ public class YtDlpService {
         Files.createDirectories(dir);
 
         try {
-            return runYtDlpDownload(platform, url, quality, originalCodec, dir, listener, processSink, null);
+            return runYtDlpDownload(platform, url, quality, originalCodec, dir, listener, processSink, null, false);
         } catch (MergeContainerException muxErr) {
             // Direct MP4 stream-copy remux failed on an unusual codec pair: retry lossless MKV remux first
             log.warn("Direct MP4 remux failed for {} ({}), retrying lossless MKV merge",
                     UrlSafety.redactForLog(url), muxErr.getMessage());
             cleanDirTempFiles(dir);
-            return runYtDlpDownload(platform, url, quality, originalCodec, dir, listener, processSink, "mkv");
+            return runYtDlpDownload(platform, url, quality, originalCodec, dir, listener, processSink, "mkv", false);
+        } catch (DownloadFailedException dlErr) {
+            if (platform == Platform.YOUTUBE && isRetryableYouTubeError(dlErr.code())) {
+                log.warn("YouTube primary download failed for {} ({}), retrying with fallback player clients",
+                        UrlSafety.redactForLog(url), dlErr.code());
+                cleanDirTempFiles(dir);
+                listener.onStage("fetching");
+                try {
+                    return runYtDlpDownload(platform, url, quality, originalCodec, dir, listener, processSink, null,
+                            true);
+                } catch (MergeContainerException muxErr2) {
+                    cleanDirTempFiles(dir);
+                    return runYtDlpDownload(platform, url, quality, originalCodec, dir, listener, processSink, "mkv",
+                            true);
+                }
+            }
+            throw dlErr;
         }
     }
 
+    private static boolean isRetryableYouTubeError(String code) {
+        if (code == null || code.isBlank()) {
+            return true;
+        }
+        return switch (code) {
+            case ErrorCode.VIDEO_PRIVATE, ErrorCode.VIDEO_UNAVAILABLE, ErrorCode.DRM_OR_PAID,
+                    ErrorCode.AGE_RESTRICTED, ErrorCode.LIVE_UNSUPPORTED, ErrorCode.GEO_RESTRICTED,
+                    ErrorCode.INVALID_URL, ErrorCode.UNSUPPORTED_PLATFORM, ErrorCode.FILESIZE_EXCEEDED ->
+                false;
+            default -> true;
+        };
+    }
+
     private Path runYtDlpDownload(Platform platform, String url, Quality quality, boolean originalCodec, Path dir,
-            DownloadListener listener, Consumer<Process> processSink, String overrideMergeFormat)
+            DownloadListener listener, Consumer<Process> processSink, String overrideMergeFormat,
+            boolean youtubeFallbackClient)
             throws IOException, InterruptedException {
         List<String> cmd = baseCommand();
+        if (platform == Platform.YOUTUBE && youtubeFallbackClient) {
+            cmd.addAll(List.of("--extractor-args", "youtube:player_client=android_vr,tv_embedded,ios,web"));
+        }
         cmd.addAll(formatArgs(platform, quality, overrideMergeFormat, originalCodec));
-        if (platform == Platform.YOUTUBE) {
-            cmd.addAll(List.of("--concurrent-fragments", "8", "--http-chunk-size", "10M"));
+        if (platform == Platform.YOUTUBE && !youtubeFallbackClient) {
+            cmd.addAll(List.of("--concurrent-fragments", "4", "--http-chunk-size", "10M"));
         } else {
             cmd.addAll(List.of("--concurrent-fragments", "4"));
         }
@@ -1038,6 +1102,10 @@ public class YtDlpService {
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
                 "--socket-timeout", "20", "--retries", "3", "--fragment-retries", "5",
                 "--extractor-retries", "2"));
+        if (jsRuntime != null && !jsRuntime.isBlank()) {
+            cmd.add("--js-runtimes");
+            cmd.add(jsRuntime);
+        }
         if (!props.proxy().isBlank()) {
             cmd.add("--proxy");
             cmd.add(props.proxy());

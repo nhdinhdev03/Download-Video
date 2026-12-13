@@ -18,6 +18,7 @@ const YOUTUBE_EXACT_HOSTS = new Set([
   "youtube.com",
   "www.youtube.com",
   "m.youtube.com",
+  "music.youtube.com",
   "youtu.be",
 ]);
 
