@@ -30,15 +30,16 @@
   top: -1px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(680px, 84%);
-  height: 1px;
+  width: min(760px, 88%);
+  height: 2px;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    var(--ts-accent) 50%,
+    var(--ts-accent) 35%,
+    var(--ts-accent-2) 65%,
     transparent 100%
   );
-  opacity: 0.45;
+  opacity: 0.65;
   pointer-events: none;
 }
 

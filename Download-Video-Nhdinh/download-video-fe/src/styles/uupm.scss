@@ -1,26 +1,28 @@
-// Shared interface tokens for the video downloader.
+// UI/UX Pro Max Design System — Aurora Bento Spatial Studio
+// Cohesive tokens for Light & OLED Dark mode, 5 curated gradient palettes,
+// WCAG AA contrast (>= 4.5:1), 4/8dp spacing rhythm, and adaptive performance.
 
 html {
   scroll-behavior: smooth;
-  background: #f6f5ef;
+  background: #f5f7fc;
 }
 
 body {
   margin: 0;
-  font-family: "Inter", "Be Vietnam Pro", ui-sans-serif, system-ui,
+  font-family: "Plus Jakarta Sans", "Be Vietnam Pro", ui-sans-serif, system-ui,
     -apple-system, "Segoe UI", sans-serif;
   font-size: 16px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  background: #f6f5ef;
-  color: #17241e;
+  background: #f5f7fc;
+  color: #0b1120;
 }
 
 body.dark-mode {
-  background: #131a16;
-  color: #f6f5ef;
+  background: #060913;
+  color: #f1f5f9;
 }
 
 code,
@@ -38,97 +40,99 @@ kbd {
 
 :root,
 .ts-shell[data-palette="cobalt"] {
-  // Canonical UI/UX Pro Max Semantic Tokens (--tokens css)
-  --color-primary: #5035c9;
+  // Canonical UI/UX Pro Max Semantic Tokens
+  --color-primary: #4f46e5;
   --color-on-primary: #ffffff;
-  --color-secondary: #7055df;
+  --color-secondary: #06b6d4;
   --color-accent: #059669;
-  --color-background: #f6f5ef;
-  --color-foreground: #17241e;
+  --color-background: #f5f7fc;
+  --color-foreground: #0b1120;
   --color-card: #ffffff;
-  --color-card-foreground: #17241e;
-  --color-muted: #e9eae1;
-  --color-muted-foreground: #4c554d;
-  --color-border: #d7d9ce;
+  --color-card-foreground: #0b1120;
+  --color-muted: #edf1f9;
+  --color-muted-foreground: #475569;
+  --color-border: rgba(15, 23, 42, 0.09);
   --color-destructive: #dc2626;
   --color-on-destructive: #ffffff;
-  --color-ring: #5035c9;
+  --color-ring: #4f46e5;
 
-  --studio-serif: "Source Serif 4", Georgia, serif;
-  --font-heading: "Be Vietnam Pro", "Inter", ui-sans-serif, system-ui,
+  --font-heading: "Space Grotesk", "Be Vietnam Pro", ui-sans-serif, system-ui,
     sans-serif;
-  --font-body: "Inter", "Be Vietnam Pro", ui-sans-serif, system-ui,
+  --font-body: "Plus Jakarta Sans", "Be Vietnam Pro", ui-sans-serif, system-ui,
     -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas,
     monospace;
 
-  // Component Surface & Text Tokens (Light Mode — Cool Slate)
-  --ts-bg: var(--color-background);
-  --ts-bg-alt: #e9eae1;
-  --ts-surface: var(--color-card);
-  --ts-surface-hover: #eff0e8;
+  // Component Surface & Text Tokens (Light Mode — Luminous Alabaster)
+  --ts-bg: #f5f7fc;
+  --ts-bg-alt: #edf1f9;
+  --ts-surface: #ffffff;
+  --ts-surface-glass: rgba(255, 255, 255, 0.78);
+  --ts-surface-hover: #f8faff;
   --ts-elevated: #ffffff;
-  --ts-sunk: var(--color-muted);
-  --ts-deep: #17241e;
-  --ts-ink: #17241e;
-  --ts-ink-hover: #303931;
-  --ts-text: var(--color-foreground);
-  --ts-text-2: var(--color-muted-foreground);
-  --ts-text-3: #616a60;
-  --ts-feature-surface: #e7eadd;
-  --ts-feature-border: #cdd3c4;
-  --ts-feature-ink: #293b2d;
-  --ts-feature-frame: #171331;
-  --ts-feature-gradient: radial-gradient(ellipse at 100% 0%, var(--ts-feature-surface), transparent 78%), var(--ts-surface);
-  --ts-hair: var(--color-border);
-  --ts-border-strong: #a9b0a3;
-  --ts-grid-line: rgba(15, 23, 42, 0.045);
+  --ts-sunk: #eef2fa;
+  --ts-deep: #0b1120;
+  --ts-ink: #0b1120;
+  --ts-ink-hover: #1e293b;
+  --ts-text: #0b1120;
+  --ts-text-2: #475569;
+  --ts-text-3: #64748b;
+  --ts-hair: rgba(15, 23, 42, 0.09);
+  --ts-border-strong: rgba(15, 23, 42, 0.16);
+  --ts-grid-line: rgba(79, 70, 229, 0.06);
 
-  // Media Stage & SaaS Footer Surfaces
-  --ts-viewport-bg: #e9eae1;
+  // Media Stage & Footer Surfaces
+  --ts-viewport-bg: #eef2fa;
   --ts-viewport-card: #ffffff;
-  --ts-viewport-ink: #17241e;
-  --ts-viewport-muted: #4c554d;
-  --ts-viewport-border: #d7d9ce;
-  --ts-footer-bg: #e9eae1;
-  --ts-footer-ink: #17241e;
-  --ts-footer-muted: #4c554d;
-  --ts-footer-border: #d7d9ce;
+  --ts-viewport-ink: #0b1120;
+  --ts-viewport-muted: #475569;
+  --ts-viewport-border: rgba(15, 23, 42, 0.1);
+  --ts-footer-bg: #eef2fa;
+  --ts-footer-ink: #0b1120;
+  --ts-footer-muted: #475569;
+  --ts-footer-border: rgba(15, 23, 42, 0.09);
 
-  // Default indigo accent
-  --ts-accent: #5035c9;
-  --ts-accent-hover: #422aa9;
-  --ts-accent-soft: rgba(80, 53, 201, 0.1);
-  --ts-label: #422aa9;
-  --ts-focus: #5035c9;
-  --ts-selection-bg: rgba(80, 53, 201, 0.18);
+  // Electric Cobalt-Cyan Signature Accent
+  --ts-accent: #4f46e5;
+  --ts-accent-2: #06b6d4;
+  --ts-accent-hover: #4338ca;
+  --ts-accent-gradient: linear-gradient(135deg, #4f46e5 0%, #2563eb 52%, #06b6d4 100%);
+  --ts-accent-soft: rgba(79, 70, 229, 0.1);
+  --ts-accent-glow: rgba(79, 70, 229, 0.28);
+  --ts-label: #4338ca;
+  --ts-focus: #4f46e5;
+  --ts-selection-bg: rgba(79, 70, 229, 0.18);
+  --ts-aurora-1: rgba(79, 70, 229, 0.16);
+  --ts-aurora-2: rgba(6, 182, 212, 0.15);
+  --ts-aurora-3: rgba(236, 72, 153, 0.08);
 
   // Semantic Feedback (WCAG AA >= 4.5:1)
   --ts-error: #dc2626;
   --ts-error-bg: rgba(220, 38, 38, 0.09);
   --ts-success: #047857;
-  --ts-success-bg: rgba(5, 150, 105, 0.1);
+  --ts-success-bg: rgba(5, 150, 105, 0.11);
   --ts-warn: #b45309;
-  --ts-warn-bg: rgba(217, 119, 6, 0.11);
+  --ts-warn-bg: rgba(217, 119, 6, 0.12);
 
-  // Soft UI Evolution Diffused Elevations (Clean modern SaaS depth)
-  --ts-glare: rgba(255, 255, 255, 0.6);
-  --ts-depth-1: 0 1px 3px rgba(15, 23, 42, 0.04),
-    0 8px 24px -12px rgba(15, 23, 42, 0.09);
-  --ts-depth-2: 0 4px 12px -2px rgba(15, 23, 42, 0.07),
-    0 20px 40px -16px rgba(15, 23, 42, 0.14);
-  --ts-depth-3: 0 12px 28px -6px rgba(15, 23, 42, 0.12),
-    0 32px 64px -20px rgba(15, 23, 42, 0.2);
+  // Spatial Bento Layered Elevations
+  --ts-glare: rgba(255, 255, 255, 0.72);
+  --ts-depth-1: 0 1px 2px rgba(15, 23, 42, 0.04),
+    0 8px 24px -10px rgba(15, 23, 42, 0.08);
+  --ts-depth-2: 0 4px 14px -3px rgba(15, 23, 42, 0.07),
+    0 22px 44px -16px rgba(15, 23, 42, 0.14);
+  --ts-depth-3: 0 14px 32px -8px rgba(15, 23, 42, 0.12),
+    0 36px 72px -22px rgba(15, 23, 42, 0.22);
 
   --ts-ring: 0 0 0 1px var(--ts-hair);
   --ts-shadow-card: var(--ts-depth-1);
   --ts-shadow-lift: var(--ts-depth-2);
-  --ts-shadow-btn: 0 1px 2px rgba(15, 23, 42, 0.12),
-    0 6px 16px -6px color-mix(in srgb, var(--ts-accent) 46%, transparent);
+  --ts-shadow-btn: 0 2px 6px rgba(15, 23, 42, 0.1),
+    0 10px 24px -8px var(--ts-accent-glow);
 
   // Motion & Context-Aware Timing (UUPM §7)
   --ts-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ts-ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ts-ease-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
   --ts-t-in: 0.14s;
   --ts-t-out: 0.22s;
   --ts-dur-press: 100ms;
@@ -138,7 +142,7 @@ kbd {
   --ts-dur-page: 260ms;
   --ts-dur-hero: 580ms;
 
-  // 4pt/8dp Incremental Spacing System (UUPM §5)
+  // 4pt/8dp Incremental Spacing System
   --ts-space-1: 4px;
   --ts-space-2: 8px;
   --ts-space-3: 12px;
@@ -159,12 +163,12 @@ kbd {
   --ts-z-modal: 120;
   --ts-z-toast: 130;
 
-  // Bento & Soft UI Evolution Radii
-  --ts-r-card: 8px;
-  --ts-r-inner: 6px;
-  --ts-r-tabs: 6px;
-  --ts-r-btn: 6px;
-  --ts-r-tab: 4px;
+  // Modern Bento & Spatial Radii
+  --ts-r-card: 22px;
+  --ts-r-inner: 14px;
+  --ts-r-tabs: 14px;
+  --ts-r-btn: 12px;
+  --ts-r-tab: 10px;
   --ts-r-chip: 999px;
 
   // Typography Aliases
@@ -173,50 +177,51 @@ kbd {
   --ts-mono: var(--font-mono);
 }
 
-// Dark Mode — Deep Midnight OLED Slate (UUPM #7)
+// Dark Mode — Deep Midnight Obsidian OLED
 .ts-shell.dark-mode {
-  --color-background: #131a16;
-  --color-foreground: #f6f5ef;
-  --color-card: #1c2520;
-  --color-card-foreground: #f6f5ef;
-  --color-muted: #171f1a;
-  --color-muted-foreground: #bec8bc;
-  --color-border: rgba(148, 163, 184, 0.16);
+  --color-background: #060913;
+  --color-foreground: #f1f5f9;
+  --color-card: #0e1526;
+  --color-card-foreground: #f1f5f9;
+  --color-muted: #131c31;
+  --color-muted-foreground: #94a3b8;
+  --color-border: rgba(148, 163, 184, 0.14);
 
-  --ts-bg: #131a16;
-  --ts-bg-alt: #171f1a;
-  --ts-surface: #1c2520;
-  --ts-surface-hover: #303931;
-  --ts-elevated: #303931;
-  --ts-sunk: #171f1a;
-  --ts-deep: #101611;
-  --ts-ink: #f6f5ef;
-  --ts-ink-hover: #e6ece3;
-  --ts-text: #f6f5ef;
-  --ts-text-2: #bec8bc;
-  --ts-text-3: #aab5a8;
-  --ts-feature-surface: #253229;
-  --ts-feature-border: #465749;
-  --ts-feature-ink: #d4e5d1;
-  --ts-feature-frame: #14112d;
-  --ts-hair: rgba(148, 163, 184, 0.16);
-  --ts-border-strong: rgba(148, 163, 184, 0.3);
-  --ts-grid-line: rgba(148, 163, 184, 0.055);
+  --ts-bg: #060913;
+  --ts-bg-alt: #0b1121;
+  --ts-surface: #0e1526;
+  --ts-surface-glass: rgba(14, 21, 38, 0.78);
+  --ts-surface-hover: #152038;
+  --ts-elevated: #17233d;
+  --ts-sunk: #0a101f;
+  --ts-deep: #04070f;
+  --ts-ink: #f8fafc;
+  --ts-ink-hover: #e2e8f0;
+  --ts-text: #f1f5f9;
+  --ts-text-2: #a5b4cb;
+  --ts-text-3: #7c8da6;
+  --ts-hair: rgba(148, 163, 184, 0.14);
+  --ts-border-strong: rgba(148, 163, 184, 0.26);
+  --ts-grid-line: rgba(129, 140, 248, 0.07);
 
-  --ts-viewport-bg: #171f1a;
-  --ts-viewport-card: #303931;
-  --ts-viewport-ink: #f6f5ef;
-  --ts-viewport-muted: #bec8bc;
-  --ts-viewport-border: rgba(148, 163, 184, 0.18);
-  --ts-footer-bg: #101611;
-  --ts-footer-ink: #f6f5ef;
-  --ts-footer-muted: #bec8bc;
-  --ts-footer-border: rgba(148, 163, 184, 0.15);
+  --ts-viewport-bg: #0a101f;
+  --ts-viewport-card: #131c31;
+  --ts-viewport-ink: #f1f5f9;
+  --ts-viewport-muted: #a5b4cb;
+  --ts-viewport-border: rgba(148, 163, 184, 0.16);
+  --ts-footer-bg: #050811;
+  --ts-footer-ink: #f1f5f9;
+  --ts-footer-muted: #94a3b8;
+  --ts-footer-border: rgba(148, 163, 184, 0.12);
 
-  --ts-accent-soft: rgba(112, 85, 223, 0.22);
-  --ts-label: #bcafff;
-  --ts-focus: #bcafff;
-  --ts-selection-bg: rgba(112, 85, 223, 0.32);
+  --ts-accent-soft: rgba(99, 102, 241, 0.22);
+  --ts-accent-glow: rgba(99, 102, 241, 0.44);
+  --ts-label: #a5b4fc;
+  --ts-focus: #818cf8;
+  --ts-selection-bg: rgba(99, 102, 241, 0.34);
+  --ts-aurora-1: rgba(99, 102, 241, 0.24);
+  --ts-aurora-2: rgba(6, 182, 212, 0.18);
+  --ts-aurora-3: rgba(236, 72, 153, 0.12);
 
   --ts-error: #fca5a5;
   --ts-error-bg: rgba(239, 68, 68, 0.18);
@@ -225,81 +230,115 @@ kbd {
   --ts-warn: #fcd34d;
   --ts-warn-bg: rgba(245, 158, 11, 0.18);
 
-  --ts-glare: rgba(255, 255, 255, 0.1);
-  --ts-depth-1: 0 1px 3px rgba(0, 0, 0, 0.36),
+  --ts-glare: rgba(255, 255, 255, 0.08);
+  --ts-depth-1: 0 1px 3px rgba(0, 0, 0, 0.4),
     0 12px 28px -14px rgba(0, 0, 0, 0.72);
-  --ts-depth-2: 0 6px 16px -4px rgba(0, 0, 0, 0.48),
-    0 24px 48px -18px rgba(0, 0, 0, 0.85);
-  --ts-depth-3: 0 14px 30px -6px rgba(0, 0, 0, 0.6),
-    0 36px 68px -20px rgba(0, 0, 0, 0.92);
+  --ts-depth-2: 0 8px 20px -4px rgba(0, 0, 0, 0.52),
+    0 26px 52px -18px rgba(0, 0, 0, 0.85);
+  --ts-depth-3: 0 16px 34px -6px rgba(0, 0, 0, 0.65),
+    0 40px 76px -22px rgba(0, 0, 0, 0.92);
 
   --ts-shadow-card: var(--ts-depth-1);
   --ts-shadow-lift: var(--ts-depth-2);
   color-scheme: dark;
 }
 
-// Palette 2: Emerald (UUPM Micro-SaaS Action Emerald #059669)
+// Palette 2: Emerald Teal
 .ts-shell[data-palette="emerald"] {
-  --ts-accent: #047857;
-  --ts-accent-hover: #065f46;
+  --ts-accent: #059669;
+  --ts-accent-2: #14b8a6;
+  --ts-accent-hover: #047857;
+  --ts-accent-gradient: linear-gradient(135deg, #059669 0%, #0d9488 55%, #14b8a6 100%);
   --ts-accent-soft: rgba(5, 150, 105, 0.11);
+  --ts-accent-glow: rgba(5, 150, 105, 0.3);
   --ts-label: #047857;
   --ts-focus: #059669;
   --ts-selection-bg: rgba(5, 150, 105, 0.2);
+  --ts-aurora-1: rgba(5, 150, 105, 0.16);
+  --ts-aurora-2: rgba(20, 184, 166, 0.14);
+  --ts-aurora-3: rgba(56, 189, 248, 0.1);
 }
 
 .ts-shell.dark-mode[data-palette="emerald"] {
   --ts-accent-soft: rgba(16, 185, 129, 0.22);
+  --ts-accent-glow: rgba(16, 185, 129, 0.42);
   --ts-label: #34d399;
   --ts-focus: #34d399;
+  --ts-aurora-1: rgba(16, 185, 129, 0.22);
+  --ts-aurora-2: rgba(20, 184, 166, 0.18);
 }
 
-// Palette 3: Vermilion / Action Orange (UUPM SaaS Action CTA #EA580C)
+// Palette 3: Sunset Coral / Vermilion
 .ts-shell[data-palette="vermilion"] {
-  --ts-accent: #c2410c;
-  --ts-accent-hover: #9a3412;
+  --ts-accent: #ea580c;
+  --ts-accent-2: #ec4899;
+  --ts-accent-hover: #c2410c;
+  --ts-accent-gradient: linear-gradient(135deg, #f97316 0%, #ea580c 48%, #ec4899 100%);
   --ts-accent-soft: rgba(234, 88, 12, 0.11);
+  --ts-accent-glow: rgba(234, 88, 12, 0.3);
   --ts-label: #c2410c;
   --ts-focus: #ea580c;
   --ts-selection-bg: rgba(234, 88, 12, 0.2);
+  --ts-aurora-1: rgba(249, 115, 22, 0.16);
+  --ts-aurora-2: rgba(236, 72, 153, 0.13);
+  --ts-aurora-3: rgba(251, 191, 36, 0.1);
 }
 
 .ts-shell.dark-mode[data-palette="vermilion"] {
   --ts-accent-soft: rgba(249, 115, 22, 0.22);
+  --ts-accent-glow: rgba(249, 115, 22, 0.42);
   --ts-label: #fb923c;
   --ts-focus: #fb923c;
+  --ts-aurora-1: rgba(249, 115, 22, 0.22);
+  --ts-aurora-2: rgba(236, 72, 153, 0.18);
 }
 
-// Palette 4: Amber (UUPM Warm Signal Amber #D97706)
+// Palette 4: Solar Amber
 .ts-shell[data-palette="amber"] {
-  --ts-accent: #92400e;
-  --ts-accent-hover: #78350f;
+  --ts-accent: #b45309;
+  --ts-accent-2: #f43f5e;
+  --ts-accent-hover: #92400e;
+  --ts-accent-gradient: linear-gradient(135deg, #d97706 0%, #ea580c 55%, #f43f5e 100%);
   --ts-accent-soft: rgba(217, 119, 6, 0.12);
+  --ts-accent-glow: rgba(217, 119, 6, 0.3);
   --ts-label: #b45309;
   --ts-focus: #d97706;
   --ts-selection-bg: rgba(217, 119, 6, 0.22);
+  --ts-aurora-1: rgba(217, 119, 6, 0.16);
+  --ts-aurora-2: rgba(244, 63, 94, 0.12);
 }
 
 .ts-shell.dark-mode[data-palette="amber"] {
   --ts-accent-soft: rgba(245, 158, 11, 0.22);
+  --ts-accent-glow: rgba(245, 158, 11, 0.42);
   --ts-label: #fbbf24;
   --ts-focus: #fbbf24;
+  --ts-aurora-1: rgba(245, 158, 11, 0.22);
+  --ts-aurora-2: rgba(244, 63, 94, 0.16);
 }
 
-// Palette 5: Crimson / Vibrant Rose (UUPM Social Media Rose #E11D48)
+// Palette 5: Vivid Crimson-Violet
 .ts-shell[data-palette="crimson"] {
   --ts-accent: #e11d48;
+  --ts-accent-2: #8b5cf6;
   --ts-accent-hover: #be123c;
+  --ts-accent-gradient: linear-gradient(135deg, #e11d48 0%, #db2777 50%, #8b5cf6 100%);
   --ts-accent-soft: rgba(225, 29, 72, 0.11);
+  --ts-accent-glow: rgba(225, 29, 72, 0.3);
   --ts-label: #be123c;
   --ts-focus: #e11d48;
   --ts-selection-bg: rgba(225, 29, 72, 0.2);
+  --ts-aurora-1: rgba(225, 29, 72, 0.15);
+  --ts-aurora-2: rgba(139, 92, 246, 0.15);
 }
 
 .ts-shell.dark-mode[data-palette="crimson"] {
   --ts-accent-soft: rgba(244, 63, 94, 0.22);
+  --ts-accent-glow: rgba(244, 63, 94, 0.42);
   --ts-label: #fb7185;
   --ts-focus: #fb7185;
+  --ts-aurora-1: rgba(244, 63, 94, 0.22);
+  --ts-aurora-2: rgba(139, 92, 246, 0.2);
 }
 
 .ts-shell ::selection {
@@ -307,30 +346,30 @@ kbd {
   background: var(--ts-selection-bg);
 }
 
-// Responsive Structural Containers (UUPM §5 max-w-6xl / adaptive gutters)
+// Responsive Structural Containers
 .ts-wrap {
-  width: min(1200px, calc(100% - 24px));
+  width: min(1220px, calc(100% - 24px));
   margin-inline: auto;
 
   @media (min-width: 480px) {
-    width: min(1200px, calc(100% - 32px));
+    width: min(1220px, calc(100% - 36px));
   }
 
   @media (min-width: 768px) {
-    width: min(1200px, calc(100% - 48px));
+    width: min(1220px, calc(100% - 56px));
   }
 }
 
 .ts-wrap-narrow {
-  width: min(1040px, calc(100% - 24px));
+  width: min(1060px, calc(100% - 24px));
   margin-inline: auto;
 
   @media (min-width: 480px) {
-    width: min(1040px, calc(100% - 32px));
+    width: min(1060px, calc(100% - 36px));
   }
 
   @media (min-width: 768px) {
-    width: min(1040px, calc(100% - 48px));
+    width: min(1060px, calc(100% - 56px));
   }
 }
 
@@ -350,26 +389,30 @@ kbd {
   border: 0;
 }
 
-// Typography Helpers (UUPM §6)
+// Typography Helpers
 .ts-eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   margin: 0 0 12px;
-  font-family: var(--ts-sans);
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  padding: 5px 12px;
+  border-radius: var(--ts-r-chip);
+  background: var(--ts-accent-soft);
+  font-family: var(--ts-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--ts-label);
 }
 
 .ts-h2 {
   margin: 0;
   font-family: var(--ts-display);
-  font-size: clamp(26px, 3.4vw, 38px);
+  font-size: clamp(26px, 3.4vw, 40px);
   font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.14;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
   color: var(--ts-text);
   text-wrap: balance;
 }
@@ -382,7 +425,7 @@ kbd {
   color: var(--ts-text-2);
 }
 
-// Soft UI Evolution Bento Card Surface
+// Spatial Bento Card Surface
 .ts-surface {
   background: var(--ts-surface);
   border: 1px solid var(--ts-hair);
@@ -393,15 +436,15 @@ kbd {
     background-color var(--ts-t-out) var(--ts-ease);
 }
 
-// Modern SaaS Buttons (Stable press states — zero layout shift, UUPM pro-rules.md)
+// Modern Spatial Buttons (Stable press states — zero layout shift)
 .ts-btn {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 42px;
-  padding: 0 16px;
+  height: 44px;
+  padding: 0 18px;
   border-radius: var(--ts-r-btn);
   border: 1px solid transparent;
   font-family: var(--ts-sans);
@@ -417,10 +460,11 @@ kbd {
     background-color var(--ts-t-in) var(--ts-ease),
     border-color var(--ts-t-in) var(--ts-ease),
     box-shadow var(--ts-t-in) var(--ts-ease),
-    color var(--ts-t-in) var(--ts-ease);
+    color var(--ts-t-in) var(--ts-ease),
+    filter var(--ts-t-in) var(--ts-ease);
 
   &:active:not(:disabled) {
-    transform: scale(0.985);
+    transform: scale(0.98);
     transition-duration: 80ms;
   }
 
@@ -441,40 +485,40 @@ kbd {
 }
 
 .ts-btn-lg {
-  height: 46px;
-  padding: 0 22px;
+  height: 48px;
+  padding: 0 24px;
   font-size: 15px;
 }
 
 .ts-btn-accent {
-  background: var(--ts-accent);
+  background: var(--ts-accent-gradient);
   color: #ffffff;
   box-shadow: var(--ts-shadow-btn);
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      background: var(--ts-accent-hover);
-      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.14),
-        0 10px 22px -8px color-mix(in srgb, var(--ts-accent) 56%, transparent);
+      filter: brightness(1.06);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14),
+        0 14px 28px -8px var(--ts-accent-glow);
     }
   }
 }
 
 .ts-btn-success {
-  background: var(--ts-success);
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
   color: #ffffff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12),
-    0 6px 16px -6px rgba(5, 150, 105, 0.42);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12),
+    0 10px 22px -6px rgba(5, 150, 105, 0.42);
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      filter: brightness(0.94);
+      filter: brightness(1.05);
     }
   }
 }
 
 .ts-shell.dark-mode .ts-btn-success {
-  background: #047857;
+  background: linear-gradient(135deg, #047857 0%, #059669 100%);
   color: #ffffff;
 }
 
@@ -486,13 +530,14 @@ kbd {
   @media (hover: hover) {
     &:hover:not(:disabled) {
       background: var(--ts-ink-hover);
+      box-shadow: var(--ts-depth-2);
     }
   }
 }
 
 .ts-shell.dark-mode .ts-btn-dark {
   background: #f8fafc;
-  color: #0f172a;
+  color: #0b1120;
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
@@ -504,13 +549,13 @@ kbd {
 .ts-btn-light {
   background: var(--ts-surface);
   color: var(--ts-text);
-  border-color: var(--ts-hair);
+  border-color: var(--ts-border-strong);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
       background: var(--ts-surface-hover);
-      border-color: var(--ts-border-strong);
+      border-color: var(--ts-accent);
       box-shadow: var(--ts-depth-1);
     }
   }
@@ -529,12 +574,12 @@ kbd {
   }
 }
 
-// Standardized Input Field Controls (Clear & Inline Utility Buttons)
+// Standardized Input Field Controls
 .ts-field-clear {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   color: var(--ts-text-3);
   display: grid;
@@ -546,9 +591,8 @@ kbd {
     color var(--ts-t-in) var(--ts-ease),
     transform var(--ts-dur-press) var(--ts-ease);
 
-
   &:hover:not(:disabled) {
-    background: var(--ts-surface-hover);
+    background: var(--ts-sunk);
     color: var(--ts-text);
   }
 
@@ -564,8 +608,8 @@ kbd {
 
 .ts-field-btn {
   min-height: 44px;
-  padding: 0 12px;
-  border-radius: 9px;
+  padding: 0 14px;
+  border-radius: 11px;
   border: 1px solid var(--ts-border-strong);
   background: var(--ts-surface);
   color: var(--ts-text);
@@ -575,7 +619,7 @@ kbd {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
   cursor: pointer;
   flex-shrink: 0;
   white-space: nowrap;
@@ -586,19 +630,14 @@ kbd {
     color var(--ts-t-in) var(--ts-ease),
     transform var(--ts-dur-press) var(--ts-ease);
 
-  @media (max-width: 768px) {
-    min-height: 44px;
-    padding: 0 14px;
-    font-size: 14px;
-  }
-
   &:hover:not(:disabled) {
     background: var(--ts-surface-hover);
     border-color: var(--ts-accent);
+    color: var(--ts-label);
   }
 
   &:active:not(:disabled) {
-    transform: scale(0.98);
+    transform: scale(0.97);
   }
 
   &:disabled {
@@ -614,7 +653,7 @@ kbd {
   }
 }
 
-// Segmented Control Tabs (Soft UI Evolution Pill Track)
+// Segmented Control Tabs
 .ts-tabs {
   display: inline-flex;
   align-items: center;
@@ -633,7 +672,7 @@ kbd {
 }
 
 .ts-tab {
-  min-height: 44px;
+  min-height: 42px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -679,7 +718,7 @@ kbd {
     background: var(--ts-elevated);
     color: var(--ts-text);
     box-shadow: 0 0 0 1px var(--ts-hair),
-      0 2px 6px -2px rgba(15, 23, 42, 0.12);
+      0 3px 10px -3px rgba(15, 23, 42, 0.14);
   }
 }
 
@@ -690,23 +729,23 @@ kbd {
     background: var(--ts-elevated);
     color: var(--ts-text);
     box-shadow: 0 0 0 1px var(--ts-border-strong),
-      0 3px 8px -2px rgba(0, 0, 0, 0.55);
+      0 4px 12px -3px rgba(0, 0, 0, 0.6);
   }
 }
 
-// Pill Status & Data Chips (Tabular figures — UUPM §6 number-tabular)
+// Pill Status & Data Chips (Tabular figures)
 .ts-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
-  padding: 0 10px;
+  height: 28px;
+  padding: 0 11px;
   border-radius: var(--ts-r-chip);
   background: var(--ts-sunk);
   border: 1px solid var(--ts-hair);
   color: var(--ts-text-2);
   font-family: var(--ts-sans);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -738,27 +777,27 @@ kbd {
 
 // Official Brand Platform Emblems
 .ts-dl-badge {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
   display: grid;
   place-items: center;
-  font-size: 18px;
+  font-size: 19px;
   color: #ffffff;
   background: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.35);
   flex-shrink: 0;
   transition: transform 0.22s var(--ts-ease-expo),
     box-shadow 0.22s var(--ts-ease);
 }
 
 .ts-dl-badge-tiktok {
-  background: #0f172a;
+  background: linear-gradient(145deg, #18181b 0%, #09090b 100%);
 }
 
 .ts-dl-badge-facebook {
-  background: #1877f2;
+  background: linear-gradient(145deg, #1877f2 0%, #0d5bd9 100%);
 }
 
 .ts-dl-badge-instagram {
@@ -766,18 +805,18 @@ kbd {
 }
 
 .ts-dl-badge-capcut {
-  background: #059669;
+  background: linear-gradient(145deg, #059669 0%, #0d9488 100%);
 }
 
 .ts-dl-badge-youtube {
-  background: #ef4444;
+  background: linear-gradient(145deg, #ff1f1f 0%, #dc2626 100%);
 }
 
 // Motion Keyframes (GPU opacity + transform only)
 @keyframes tsFadeUp {
   from {
     opacity: 0.01;
-    transform: translate3d(0, 6px, 0);
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
@@ -788,7 +827,7 @@ kbd {
 @keyframes tsPanelSwap {
   from {
     opacity: 0.01;
-    transform: translate3d(0, 4px, 0);
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
@@ -799,7 +838,7 @@ kbd {
 @keyframes tsRouteEnter {
   from {
     opacity: 0.01;
-    transform: translate3d(0, 4px, 0);
+    transform: translate3d(0, 6px, 0);
   }
   to {
     opacity: 1;
@@ -858,6 +897,16 @@ kbd {
   }
 }
 
+@keyframes tsAuroraDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2%, -2%, 0) scale(1.04);
+  }
+}
+
 .ts-fade-up {
   animation: tsFadeUp 0.36s var(--ts-ease-expo) both;
 }
@@ -896,9 +945,15 @@ html[data-perf="lite"] {
 
   .ts-header,
   .ts-ai-backdrop,
-  .ts-xray-backdrop {
+  .ts-xray-backdrop,
+  .nx-hero-dock,
+  .ts-fab-dock {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
+  }
+
+  .nx-hero-aurora {
+    display: none !important;
   }
 
   .ts-fade-up,

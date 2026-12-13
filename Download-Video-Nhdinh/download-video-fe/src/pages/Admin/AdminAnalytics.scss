@@ -27,10 +27,10 @@
 }
 
 .ts-adm-auth-head {
-  padding: var(--ts-space-4);
-  border: 1px solid var(--ts-feature-border);
+  padding: var(--ts-space-5);
+  border: 1px solid var(--ts-hair);
   border-radius: var(--ts-r-inner);
-  background: var(--ts-feature-gradient);
+  background: var(--ts-sunk);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -210,10 +210,11 @@
 
 // ------------------------------------------------------------------ Header
 .ts-adm-header {
-  padding: clamp(16px, 3vw, 32px);
-  border: 1px solid var(--ts-feature-border);
+  padding: clamp(18px, 3vw, 30px);
+  border: 1px solid var(--ts-hair);
   border-radius: var(--ts-r-card);
-  background: var(--ts-feature-gradient);
+  background: var(--ts-surface);
+  box-shadow: var(--ts-depth-1);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -898,15 +899,14 @@
     max-width: 820px;
     gap: 20px 32px;
     padding: 30px;
-    border-top: 3px solid var(--ts-text);
     .ts-adm-auth-head {
       grid-column: 1;
       grid-row: 1 / span 2;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      padding: 20px;
-      h1 { font: 600 38px/1.1 var(--studio-serif); }
+      padding: 24px;
+      h1 { font: 800 32px/1.12 var(--ts-display); letter-spacing: -0.035em; }
     }
     .ts-adm-login-form, .ts-adm-alert { grid-column: 2; }
   }
