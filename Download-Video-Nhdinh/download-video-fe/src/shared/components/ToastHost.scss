@@ -16,9 +16,9 @@
   pointer-events: auto;
   width: 100%;
   padding: 11px 14px;
-  border-radius: var(--ts-r-inner);
-  background: var(--ts-ink);
-  color: var(--ts-bg);
+  border-radius: 4px;
+  background: var(--ts-elevated);
+  color: var(--ts-text);
   border: 1px solid var(--ts-border-strong);
   box-shadow: var(--ts-depth-2);
   display: flex;

@@ -13,10 +13,10 @@
 .ts-tour-spotlight {
   position: fixed;
   z-index: 1;
-  border-radius: 14px;
-  border: 2.5px solid var(--ts-accent);
-  box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.46),
-    0 0 0 6px var(--ts-accent-soft);
+  border-radius: 6px;
+  border: 2px solid var(--ts-accent);
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.65),
+    0 0 0 5px var(--ts-accent-soft);
   pointer-events: none;
   transition: top 0.2s var(--ts-ease), left 0.2s var(--ts-ease),
     width 0.2s var(--ts-ease), height 0.2s var(--ts-ease);

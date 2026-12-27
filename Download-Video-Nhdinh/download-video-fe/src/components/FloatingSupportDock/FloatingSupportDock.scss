@@ -7,12 +7,10 @@
   flex-direction: row;
   align-items: center;
   gap: 6px;
-  padding: 6px;
+  padding: 5px;
   background: var(--ts-surface-glass);
-  backdrop-filter: blur(14px) saturate(160%);
-  -webkit-backdrop-filter: blur(14px) saturate(160%);
   border: 1px solid var(--ts-border-strong);
-  border-radius: 999px;
+  border-radius: 100px;
   box-shadow: var(--ts-depth-2);
   pointer-events: none;
 
@@ -73,26 +71,32 @@
 }
 
 .ts-fab-ai {
-  background: var(--ts-accent-gradient);
+  background: var(--ts-accent);
+  color: var(--ts-on-accent);
+  border-color: transparent;
 }
 
 .ts-fab-contact {
-  background: #0f172a;
-  border-color: rgba(255, 255, 255, 0.18);
+  background: var(--ts-elevated);
+  color: var(--ts-text);
+  border-color: var(--ts-border-strong);
 
   &:hover,
   &.is-open {
-    background: #1e293b;
+    background: var(--ts-surface-hover);
+    border-color: var(--ts-border-accent);
   }
 }
 
 .ts-shell.dark-mode .ts-fab-contact {
-  background: #1e293b;
-  border-color: rgba(148, 163, 184, 0.28);
+  background: #1c1c1c;
+  color: #fafafa;
+  border-color: #303030;
 
   &:hover,
   &.is-open {
-    background: #334155;
+    background: #262626;
+    border-color: #525252;
   }
 }
 

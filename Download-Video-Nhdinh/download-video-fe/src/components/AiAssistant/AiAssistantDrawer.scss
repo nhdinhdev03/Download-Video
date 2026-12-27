@@ -15,10 +15,8 @@
 .ts-ai-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(15, 23, 42, 0.48);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  animation: tsAiFadeIn 0.18s var(--ts-ease) both;
+  background: rgba(0, 0, 0, 0.72);
+  animation: tsAiFadeIn 0.16s var(--ts-ease) both;
 }
 
 .ts-ai-drawer {
@@ -114,9 +112,9 @@
 .ts-ai-avatar {
   width: 36px;
   height: 36px;
-  border-radius: 11px;
+  border-radius: 4px;
   background: var(--ts-accent);
-  color: #ffffff;
+  color: var(--ts-on-accent);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -283,7 +281,7 @@
   &.is-user {
     align-self: flex-end;
     background: var(--ts-accent);
-    color: #ffffff;
+    color: var(--ts-on-accent);
     border-bottom-right-radius: 4px;
   }
 

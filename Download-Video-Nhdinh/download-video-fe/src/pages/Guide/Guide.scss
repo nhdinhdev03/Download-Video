@@ -8,17 +8,16 @@
   grid-template-columns: minmax(0, 1fr) minmax(240px, 0.42fr);
   gap: clamp(18px, 4vw, 48px);
   align-items: center;
-  padding: clamp(20px, 3vw, 34px);
+  padding: clamp(20px, 2.8vw, 30px);
   border-radius: var(--ts-r-card);
   background: var(--ts-surface);
   border: 1px solid var(--ts-hair);
-  box-shadow: var(--ts-depth-1);
   margin-bottom: 20px;
 
   h1 {
     margin: 0;
-    font: 800 clamp(28px, 4vw, 48px)/1.1 var(--ts-display);
-    letter-spacing: -0.04em;
+    font: 800 clamp(26px, 3.6vw, 40px)/1.12 var(--ts-display);
+    letter-spacing: -0.025em;
     color: var(--ts-text);
   }
 
@@ -157,15 +156,15 @@
 }
 
 .ts-step-num {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
   background: var(--ts-accent-soft);
-  border: 1px solid transparent;
+  border: 1px solid var(--ts-accent);
   font-family: var(--ts-mono);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
-  color: var(--ts-accent);
+  color: var(--ts-label);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -265,18 +264,20 @@
   max-width: 100%;
   overflow: hidden;
   padding: 16px;
+  border-radius: 4px;
+  background: var(--ts-elevated);
+  border: 1px solid var(--ts-border-strong);
   text-decoration: none;
   color: var(--ts-text);
   display: flex;
   flex-direction: column;
   gap: 10px;
-  transition: transform 0.18s var(--ts-ease), border-color 0.16s var(--ts-ease),
-    box-shadow 0.18s var(--ts-ease);
+  transition: border-color 0.14s var(--ts-ease),
+    background-color 0.14s var(--ts-ease);
 
   &:hover {
-    transform: translateY(-2px);
-    border-color: var(--ts-border-strong);
-    box-shadow: var(--ts-depth-2);
+    background: var(--ts-surface-hover);
+    border-color: var(--ts-border-accent);
 
     .ts-guide-plat-arrow {
       color: var(--ts-accent);

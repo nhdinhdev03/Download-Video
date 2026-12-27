@@ -8,13 +8,16 @@
     max(14px, env(safe-area-inset-right))
     max(16px, env(safe-area-inset-bottom))
     max(14px, env(safe-area-inset-left));
-  background: rgb(15 26 20 / 38%);
+  background: rgba(0, 0, 0, 0.72);
   animation: tsBackdropIn 0.16s var(--ts-ease) both;
 }
 
 .ts-copyright-modal {
   width: min(1080px, 100%);
-  border-top: 4px solid var(--ts-text);
+  background: var(--ts-surface);
+  border: 1px solid var(--ts-border-strong);
+  border-top: 3px solid var(--ts-accent);
+  border-radius: var(--ts-r-card);
   @media (min-width: 850px) {
     display: grid;
     grid-template-columns: minmax(0,.85fr) minmax(0,1.3fr);
