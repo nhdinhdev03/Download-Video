@@ -1,107 +1,108 @@
-// Premium SaaS Smart Sticky Header & Mobile-First Drawer Navigation
+// LoL Esports RiotBar-Inspired Smart Sticky Header & Mobile Drawer Navigation
 
 .ts-header {
   position: sticky;
   top: 0;
   z-index: var(--ts-z-header);
   background: var(--ts-surface-glass);
-  backdrop-filter: blur(16px) saturate(160%);
-  -webkit-backdrop-filter: blur(16px) saturate(160%);
-  border-bottom: 1px solid transparent;
-  transition: background-color 0.24s var(--ts-ease),
-    box-shadow 0.24s var(--ts-ease),
-    border-color 0.24s var(--ts-ease);
-
-  &.is-top {
-    border-bottom-color: var(--ts-hair);
-  }
+  border-bottom: 2px solid var(--ts-hair);
+  transition: border-color 0.18s var(--ts-ease);
 
   &.is-scrolled {
-    background: var(--ts-surface-glass);
-    border-bottom-color: var(--ts-hair);
-    box-shadow: 0 4px 20px -10px rgba(15, 23, 42, 0.14);
+    border-bottom-color: var(--ts-border-strong);
   }
 
-  // Keep the open navigation above floating support controls.
   &.is-open {
     z-index: 105;
     background: var(--ts-surface);
-    border-bottom-color: var(--ts-hair);
+    border-bottom-color: var(--ts-border-strong);
   }
 }
 
 .ts-header-inner {
-  height: 68px;
+  height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
-  transition: height 0.22s var(--ts-ease-expo);
+  transition: height 0.18s var(--ts-ease-expo);
+
+  @media (min-width: 961px) {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+
+    .ts-brand {
+      justify-self: start;
+    }
+
+    .ts-nav-right {
+      justify-self: end;
+    }
+  }
 
   .ts-header.is-compact & {
-    height: 58px;
+    height: 56px;
   }
 
   @media (max-width: 960px) {
-    height: 60px;
+    height: 58px;
     gap: 8px;
 
     .ts-header.is-compact & {
-      height: 56px;
+      height: 54px;
     }
   }
 
   @media (max-height: 500px) and (max-width: 960px) {
-    height: 52px;
+    height: 50px;
   }
 }
 
-// GPU-only subtle scroll progress hairline along bottom edge of Header
+// GPU-only crisp cyan scroll progress hairline along bottom edge of Header
 .ts-header-progress {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
-  height: 2.5px;
+  bottom: -2px;
+  height: 2px;
   z-index: 2;
-  background: var(--ts-accent-gradient);
+  background: var(--ts-accent);
   transform-origin: left center;
   transform: scaleX(0);
   opacity: 0;
   pointer-events: none;
   will-change: transform;
-  transition: opacity 0.2s var(--ts-ease);
+  transition: opacity 0.18s var(--ts-ease);
 }
 
 // Brand Mark & Wordmark
 .ts-brand {
   display: inline-flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   color: var(--ts-text);
   text-decoration: none;
   flex-shrink: 0;
-  border-radius: 12px;
+  border-radius: 4px;
 }
 
 .ts-brand-mark {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
   display: grid;
   place-items: center;
-  font-size: 16px;
-  color: #ffffff;
-  background: var(--ts-accent-gradient);
-  box-shadow: 0 8px 18px -6px var(--ts-accent-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  transition: transform 0.22s var(--ts-ease-expo),
-    box-shadow 0.22s var(--ts-ease);
+  font-size: 15px;
+  color: var(--ts-on-accent);
+  background: var(--ts-accent);
+  transition: background-color 0.15s var(--ts-ease),
+    transform 0.18s var(--ts-ease-expo);
 }
 
 .ts-brand:hover .ts-brand-mark {
-  transform: scale(1.06) rotate(-3deg);
+  background: var(--ts-accent-hover);
+  transform: scale(1.04);
 }
 
 .ts-brand-text {
@@ -112,52 +113,82 @@
 .ts-brand-name {
   font-family: var(--ts-display);
   font-weight: 800;
-  font-size: 21px;
-  letter-spacing: -0.04em;
+  font-size: 17px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   line-height: 1;
 }
 
-// Primary navigation (Pill-based modern SaaS nav)
+// Primary navigation (Centered Uppercase RiotBar Links with crisp cyan underline indicator)
 .ts-nav-desktop {
   display: flex;
-  align-items: center;
+  align-items: stretch;
+  align-self: stretch;
+  justify-self: center;
   gap: 4px;
-  margin-inline: clamp(8px, 2vw, 32px) auto;
+  margin-inline: auto;
 }
+
 .ts-nav-item {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   min-height: 40px;
-  padding: 0 14px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 0;
   background: transparent;
   color: var(--ts-text-2);
-  font: 600 14px var(--ts-sans);
+  font: 700 12.5px var(--ts-sans);
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.16s var(--ts-ease),
-    color 0.16s var(--ts-ease);
-  &:hover, &.is-open {
-    color: var(--ts-text);
-    background: var(--ts-sunk);
+  transition: color 0.14s var(--ts-ease),
+    background-color 0.14s var(--ts-ease);
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    height: 2.5px;
+    background: var(--ts-accent);
+    transform: scaleX(0);
+    transition: transform 0.16s var(--ts-ease-expo);
   }
+
+  &:hover,
+  &.is-open {
+    color: var(--ts-text);
+  }
+
   &.is-active {
     color: var(--ts-label);
-    background: var(--ts-accent-soft);
+
+    &::after {
+      transform: scaleX(1);
+    }
+  }
+
+  &:hover::after {
+    transform: scaleX(1);
   }
 }
+
 // Desktop Dropdown Panel
 .ts-nav-dd {
   position: relative;
+  display: flex;
+  align-items: stretch;
 }
 
 .ts-nav-dd-caret {
   opacity: 0.72;
-  transition: transform 0.18s var(--ts-ease-expo),
-    opacity 0.16s var(--ts-ease);
+  transition: transform 0.16s var(--ts-ease-expo),
+    opacity 0.14s var(--ts-ease);
 
   .ts-nav-dd-trigger.is-open & {
     transform: rotate(180deg);
@@ -167,24 +198,24 @@
 
 .ts-nav-dd-panel {
   position: absolute;
-  top: calc(100% + 10px);
+  top: calc(100% + 2px);
   left: 0;
   z-index: 88;
-  padding: 10px;
-  border-radius: 16px;
-  background: var(--ts-surface);
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--ts-elevated);
   color: var(--ts-text);
   border: 1px solid var(--ts-border-strong);
   box-shadow: var(--ts-depth-2);
   transform-origin: top left;
-  animation: tsPopoverIn 0.18s var(--ts-ease-expo) both;
+  animation: tsPopoverIn 0.15s var(--ts-ease-expo) both;
 
   &.is-wide {
-    width: 316px;
+    width: 312px;
   }
 
   &.is-medium {
-    width: 288px;
+    width: 284px;
   }
 
   &.is-align-right {
@@ -195,7 +226,7 @@
 }
 
 .ts-nav-dd-heading {
-  margin: 2px 0 8px;
+  margin: 2px 0 6px;
   padding: 0 8px;
   font-family: var(--ts-mono);
   font-size: 10.5px;
@@ -208,33 +239,35 @@
 .ts-nav-dd-list {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .ts-nav-dd-link {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   padding: 8px 10px;
-  border: 0;
-  border-radius: 11px;
+  border: 1px solid transparent;
+  border-radius: 4px;
   background: transparent;
   color: var(--ts-text);
   text-decoration: none;
   text-align: left;
   font-family: var(--ts-sans);
   cursor: pointer;
-  transition: background-color 0.15s var(--ts-ease),
-    transform 0.15s var(--ts-ease);
+  transition: background-color 0.12s var(--ts-ease),
+    border-color 0.12s var(--ts-ease);
 
   &:hover,
   &:focus-visible {
-    background: var(--ts-sunk);
+    background: var(--ts-surface-hover);
+    border-color: var(--ts-border-strong);
   }
 
   &.is-current {
     background: var(--ts-accent-soft);
+    border-color: var(--ts-accent);
 
     strong {
       color: var(--ts-label);
@@ -243,25 +276,23 @@
 }
 
 .ts-nav-dd-emblem {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
   display: grid;
   place-items: center;
   color: #ffffff;
   flex-shrink: 0;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 4px 10px -5px rgba(15, 23, 42, 0.35);
 }
 
 .ts-nav-dd-tool-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
+  width: 32px;
+  height: 32px;
+  border-radius: 4px;
   display: grid;
   place-items: center;
   background: var(--ts-sunk);
-  border: 1px solid var(--ts-hair);
+  border: 1px solid var(--ts-border-strong);
   color: var(--ts-label);
   flex-shrink: 0;
 }
@@ -274,7 +305,7 @@
   gap: 2px;
 
   strong {
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 700;
     line-height: 1.25;
     color: var(--ts-text);
@@ -290,17 +321,17 @@
 .ts-nav-dd-badge {
   font-family: var(--ts-mono);
   font-size: 10px;
-  font-weight: 600;
+  font-weight: 700;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: 100px;
   background: var(--ts-success-bg);
   color: var(--ts-success);
   white-space: nowrap;
 }
 
 .ts-nav-dd-meta {
-  font-size: 11.5px;
-  color: var(--ts-text-2);
+  font-size: 11px;
+  color: var(--ts-text-3);
   line-height: 1.3;
   white-space: nowrap;
   overflow: hidden;
@@ -308,19 +339,18 @@
 }
 
 .ts-nav-dd-arrow {
-  color: var(--ts-text-3);
+  color: var(--ts-label);
   flex-shrink: 0;
   opacity: 0;
   transform: translateX(-4px);
-  transition: opacity 0.16s var(--ts-ease),
-    transform 0.18s var(--ts-ease-expo);
+  transition: opacity 0.14s var(--ts-ease),
+    transform 0.16s var(--ts-ease-expo);
 
   .ts-nav-dd-link:hover &,
   .ts-nav-dd-link:focus-visible &,
   .ts-nav-dd-link.is-current & {
     opacity: 1;
     transform: translateX(0);
-    color: var(--ts-label);
   }
 }
 
@@ -335,46 +365,53 @@
 .ts-icon-btn,
 .ts-menu-btn,
 .ts-lang-btn {
-  height: 44px;
-  border-radius: 10px;
-  border: 1px solid var(--ts-hair);
-  background: var(--ts-surface);
+  height: 36px;
+  border-radius: 4px;
+  border: 1px solid var(--ts-border-strong);
+  background: var(--ts-elevated);
   color: var(--ts-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: 13px;
   cursor: pointer;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  transition: background-color 0.15s var(--ts-ease),
-    border-color 0.15s var(--ts-ease),
-    transform 0.15s var(--ts-ease);
+  transition: background-color 0.14s var(--ts-ease),
+    border-color 0.14s var(--ts-ease),
+    color 0.14s var(--ts-ease);
 
   &:hover {
     background: var(--ts-surface-hover);
-    border-color: var(--ts-border-strong);
+    border-color: var(--ts-border-accent);
   }
 
   &:active {
     transform: scale(0.96);
   }
+
+  @media (max-width: 960px) {
+    height: 40px;
+  }
 }
 
 .ts-icon-btn,
 .ts-menu-btn {
-  width: 44px;
+  width: 36px;
+
+  @media (max-width: 960px) {
+    width: 40px;
+  }
 }
 
 .ts-lang-btn {
   padding: 0 10px;
   gap: 6px;
   font-family: var(--ts-mono);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
   letter-spacing: 0.04em;
 
   &.is-open {
-    border-color: var(--ts-border-strong);
+    border-color: var(--ts-accent);
     background: var(--ts-surface-hover);
   }
 }
@@ -383,7 +420,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.24s var(--ts-ease-expo);
+  transition: transform 0.2s var(--ts-ease-expo);
 
   .ts-theme-toggle:hover & {
     transform: rotate(-16deg) scale(1.06);
@@ -392,42 +429,41 @@
 
 .ts-xray-nav-btn.is-active {
   background: var(--ts-accent);
-  color: #ffffff;
-  border-color: transparent;
-  box-shadow: var(--ts-shadow-btn);
+  color: var(--ts-on-accent);
+  border-color: var(--ts-accent);
 }
 
 .ts-palette-btn.is-active-soft {
-  border-color: var(--ts-border-strong);
+  border-color: var(--ts-accent);
   background: var(--ts-surface-hover);
 }
 
+// Primary Header CTA — matches LoL Esports cyan pill LOGIN button
 .ts-header-ai-btn {
-  height: 44px;
-  padding: 0 15px;
-  border-radius: 12px;
-  border: 1px solid transparent;
-  background: var(--ts-accent-gradient);
-  color: #ffffff;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 100px;
+  border: 0;
+  background: var(--ts-accent);
+  color: var(--ts-on-accent);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-family: var(--ts-mono);
+  gap: 6px;
+  font-family: var(--ts-sans);
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   cursor: pointer;
-  box-shadow: var(--ts-shadow-btn);
-  transition: filter 0.16s var(--ts-ease),
-    transform 0.15s var(--ts-ease);
+  transition: background-color 0.14s var(--ts-ease),
+    transform 0.12s var(--ts-ease);
 
   &:hover {
-    filter: brightness(1.07);
-    transform: translateY(-1px);
+    background: var(--ts-accent-hover);
   }
 
   &:active {
-    transform: translateY(1px) scale(0.97);
+    transform: scale(0.97);
   }
 }
 
@@ -444,11 +480,11 @@
 .ts-hamburger-line {
   width: 100%;
   height: 2px;
-  border-radius: 2px;
+  border-radius: 1px;
   background: currentColor;
   transform-origin: center;
-  transition: transform 0.22s var(--ts-ease-expo),
-    opacity 0.16s var(--ts-ease);
+  transition: transform 0.2s var(--ts-ease-expo),
+    opacity 0.14s var(--ts-ease);
 
   .ts-menu-btn.is-open &:nth-child(1) {
     transform: translateY(6px) rotate(45deg);
@@ -471,29 +507,27 @@
 }
 
 .ts-palette-orb {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45),
-    0 0 0 2px var(--ts-surface),
-    0 0 0 3px var(--ts-border-strong);
+  box-shadow: 0 0 0 1.5px var(--ts-border-accent);
 }
 
 .ts-palette-popover,
 .ts-lang-popover {
   position: absolute;
-  top: calc(100% + 10px);
+  top: calc(100% + 8px);
   right: 0;
   z-index: 88;
   width: 248px;
   padding: 8px;
-  border-radius: 14px;
-  background: var(--ts-surface);
+  border-radius: 6px;
+  background: var(--ts-elevated);
   color: var(--ts-text);
   border: 1px solid var(--ts-border-strong);
   box-shadow: var(--ts-depth-2);
   transform-origin: top right;
-  animation: tsPopoverIn 0.18s var(--ts-ease-expo) both;
+  animation: tsPopoverIn 0.15s var(--ts-ease-expo) both;
 }
 
 .ts-lang-popover {
@@ -503,7 +537,7 @@
 
   &.is-placement-up {
     top: auto;
-    bottom: calc(100% + 10px);
+    bottom: calc(100% + 8px);
     transform-origin: bottom right;
   }
 }
@@ -512,8 +546,8 @@
   margin: 2px 0 6px;
   padding: 0 8px;
   font-family: var(--ts-mono);
-  font-size: 10.5px;
-  font-weight: 600;
+  font-size: 10px;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--ts-text-3);
@@ -525,54 +559,53 @@
   align-items: center;
   gap: 10px;
   padding: 8px 9px;
-  border: 0;
-  border-radius: 9px;
+  border: 1px solid transparent;
+  border-radius: 4px;
   background: transparent;
   color: var(--ts-text);
   font-family: var(--ts-sans);
-  font-size: 13.5px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
   text-align: left;
-  transition: background-color 0.14s var(--ts-ease);
+  transition: background-color 0.12s var(--ts-ease);
 
   &:hover {
-    background: var(--ts-sunk);
+    background: var(--ts-surface-hover);
   }
 
   &.is-active {
     background: var(--ts-accent-soft);
+    border-color: var(--ts-accent);
     color: var(--ts-label);
-    font-weight: 600;
   }
 }
 
 .ts-lang-code {
   min-width: 26px;
   padding: 2px 5px;
-  border-radius: 5px;
+  border-radius: 3px;
   background: var(--ts-sunk);
-  border: 1px solid var(--ts-hair);
+  border: 1px solid var(--ts-border-strong);
   font-family: var(--ts-mono);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   text-align: center;
   color: var(--ts-text-2);
 }
 
 .ts-lang-option.is-active .ts-lang-code {
-  background: var(--ts-surface);
-  color: var(--ts-label);
+  background: var(--ts-accent);
+  color: var(--ts-on-accent);
   border-color: transparent;
 }
 
 .ts-palette-dot {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
   flex-shrink: 0;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35),
-    0 0 0 1px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
 }
 
 .ts-palette-name {
@@ -580,13 +613,13 @@
 }
 
 .ts-palette-check {
-  color: var(--ts-accent);
+  color: var(--ts-label);
   flex-shrink: 0;
 }
 
 .ts-popover-sep {
   height: 1px;
-  background: var(--ts-hair);
+  background: var(--ts-border-strong);
   margin: 8px 4px;
 }
 
@@ -594,16 +627,16 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: 4px;
+  gap: 3px;
   padding: 3px;
-  border-radius: 9px;
+  border-radius: 4px;
   background: var(--ts-sunk);
-  border: 1px solid var(--ts-hair);
+  border: 1px solid var(--ts-border-strong);
 
   button {
     min-height: 28px;
-    border: 0;
-    border-radius: 6px;
+    border: 1px solid transparent;
+    border-radius: 3px;
     background: transparent;
     color: var(--ts-text-2);
     font-family: var(--ts-mono);
@@ -612,9 +645,9 @@
     cursor: pointer;
 
     &.is-active {
-      background: var(--ts-surface);
+      background: var(--ts-surface-hover);
       color: var(--ts-label);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+      border-color: var(--ts-accent);
     }
   }
 }
@@ -622,74 +655,75 @@
 // Mobile Navigation Drawer & Dimmed Overlay
 .ts-drawer-backdrop {
   position: fixed;
-  inset: 60px 0 0;
+  inset: 58px 0 0;
   z-index: 104;
-  background: rgba(15, 23, 42, 0.54);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  animation: tsBackdropIn 0.18s var(--ts-ease) both;
+  background: rgba(0, 0, 0, 0.72);
+  animation: tsBackdropIn 0.16s var(--ts-ease) both;
 
   @media (max-height: 500px) and (max-width: 960px) {
-    inset: 52px 0 0;
+    inset: 50px 0 0;
   }
 }
 
 .ts-mobile-drawer {
   position: fixed;
-  top: 68px;
-  left: max(12px, env(safe-area-inset-left));
-  right: max(12px, env(safe-area-inset-right));
+  top: 64px;
+  left: max(10px, env(safe-area-inset-left));
+  right: max(10px, env(safe-area-inset-right));
   z-index: 106;
-  padding: 14px;
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
-  border-radius: var(--ts-r-card);
+  padding: 12px;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+  border-radius: 6px;
   background: var(--ts-surface);
   color: var(--ts-text);
   border: 1px solid var(--ts-border-strong);
   box-shadow: var(--ts-depth-3);
-  max-height: calc(100dvh - 80px - env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 76px - env(safe-area-inset-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
   outline: none;
-  animation: tsDrawerIn 0.2s var(--ts-ease-expo) both;
+  animation: tsDrawerIn 0.18s var(--ts-ease-expo) both;
 
   @media (max-height: 500px) and (max-width: 960px) {
-    top: 58px;
-    max-height: calc(100dvh - 66px - env(safe-area-inset-bottom));
+    top: 56px;
+    max-height: calc(100dvh - 64px - env(safe-area-inset-bottom));
   }
 }
 
 .ts-mobile-nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .ts-mobile-link,
 .ts-mobile-acc-trigger {
   width: 100%;
-  min-height: 46px;
-  padding: 10px 13px;
-  border: 0;
-  border-radius: 11px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
   background: transparent;
   color: var(--ts-text);
   text-decoration: none;
   font-family: var(--ts-sans);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
   display: flex;
   align-items: center;
   gap: 10px;
   cursor: pointer;
   text-align: left;
-  transition: background-color 0.14s var(--ts-ease),
-    color 0.14s var(--ts-ease);
+  transition: background-color 0.12s var(--ts-ease),
+    color 0.12s var(--ts-ease);
 
   &:hover,
   &[aria-current="page"],
   &.is-current-group {
     background: var(--ts-accent-soft);
+    border-color: var(--ts-accent);
     color: var(--ts-label);
   }
 }
@@ -709,7 +743,7 @@
 
 .ts-mobile-acc-caret {
   color: var(--ts-text-3);
-  transition: transform 0.2s var(--ts-ease-expo);
+  transition: transform 0.18s var(--ts-ease-expo);
 
   .ts-mobile-accordion.is-open & {
     transform: rotate(180deg);
@@ -717,11 +751,10 @@
   }
 }
 
-// Smooth CSS Grid Accordion inside Mobile Drawer
 .ts-mobile-acc-collapse {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.22s var(--ts-ease-expo);
+  transition: grid-template-rows 0.2s var(--ts-ease-expo);
 
   .ts-mobile-accordion.is-open & {
     grid-template-rows: 1fr;
@@ -742,10 +775,10 @@
 
 .ts-mobile-sublink {
   width: 100%;
-  min-height: 48px;
+  min-height: 46px;
   padding: 8px 10px;
-  border: 0;
-  border-radius: 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
   background: transparent;
   color: var(--ts-text);
   text-decoration: none;
@@ -755,12 +788,13 @@
   gap: 10px;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.14s var(--ts-ease);
+  transition: background-color 0.12s var(--ts-ease);
 
   &:hover,
   &[aria-current="page"],
   &.is-active {
-    background: var(--ts-sunk);
+    background: var(--ts-elevated);
+    border-color: var(--ts-border-strong);
   }
 
   &[aria-current="page"] strong,
@@ -776,14 +810,14 @@
   gap: 1px;
 
   strong {
-    font-size: 14px;
-    font-weight: 600;
+    font-size: 13.5px;
+    font-weight: 700;
     line-height: 1.25;
   }
 
   span {
-    font-size: 11.5px;
-    color: var(--ts-text-2);
+    font-size: 11px;
+    color: var(--ts-text-3);
     line-height: 1.25;
     white-space: nowrap;
     overflow: hidden;
@@ -793,169 +827,24 @@
 
 .ts-mobile-ai-cta {
   width: 100%;
-  min-height: 46px;
-  margin-top: 10px;
-  font-size: 14px;
-}
-
-.ts-mobile-group {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--ts-sunk);
-  border: 1px solid var(--ts-hair);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ts-mobile-group-label {
-  font-family: var(--ts-mono);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ts-text-2);
-}
-
-.ts-mobile-seg {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-
-  button {
-    min-height: 44px;
-    border-radius: 9px;
-    border: 1px solid var(--ts-hair);
-    background: var(--ts-surface);
-    color: var(--ts-text-2);
-    font-family: var(--ts-sans);
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-
-    &.is-active {
-      background: var(--ts-accent);
-      border-color: transparent;
-      color: #ffffff;
-    }
-  }
-}
-
-.ts-mobile-lang-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.ts-mobile-lang-chip {
   min-height: 44px;
-  border-radius: 8px;
-  border: 1px solid var(--ts-hair);
-  background: var(--ts-surface);
-  color: var(--ts-text-2);
-  font-family: var(--ts-mono);
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.14s var(--ts-ease),
-    color 0.14s var(--ts-ease),
-    border-color 0.14s var(--ts-ease);
-
-  &.is-active {
-    background: var(--ts-accent);
-    border-color: transparent;
-    color: #ffffff;
-  }
-}
-
-.ts-mobile-palettes {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-}
-
-.ts-mobile-swatches {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.ts-mobile-swatch {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.ts-mobile-swatch-dot {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  transition: transform 0.15s var(--ts-ease);
-
-  .ts-mobile-swatch.is-active & {
-    border-color: var(--ts-surface);
-    transform: scale(1.12);
-    box-shadow: 0 0 0 2px var(--ts-accent);
-  }
-}
-
-// Adaptive Performance LITE override
-html[data-perf="lite"] {
-  .ts-header,
-  .ts-drawer-backdrop {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-
-  // Keep solid surface contrast when blur is disabled in LITE mode
-  .ts-header.is-scrolled {
-    background: var(--ts-surface);
-  }
-
-  .ts-nav-dd-panel,
-  .ts-palette-popover,
-  .ts-lang-popover,
-  .ts-mobile-drawer,
-  .ts-drawer-backdrop {
-    animation: none !important;
-  }
+  margin-top: 10px;
+  border-radius: 100px;
+  font-size: 13px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ts-header,
   .ts-header-inner,
-  .ts-brand-mark,
-  .ts-nav-item,
   .ts-nav-item::after,
-  .ts-nav-dd-caret,
-  .ts-nav-dd-arrow,
-  .ts-icon-btn,
-  .ts-menu-btn,
-  .ts-lang-btn,
-  .ts-theme-icon,
-  .ts-header-ai-btn,
-  .ts-hamburger-line,
-  .ts-mobile-acc-collapse,
-  .ts-mobile-acc-caret,
-  .ts-mobile-swatch-dot {
-    transition: none !important;
-  }
-
   .ts-nav-dd-panel,
   .ts-palette-popover,
   .ts-lang-popover,
+  .ts-mobile-drawer,
   .ts-drawer-backdrop,
-  .ts-mobile-drawer {
+  .ts-mobile-acc-collapse,
+  .ts-hamburger-line {
     animation: none !important;
+    transition: none !important;
   }
 }
