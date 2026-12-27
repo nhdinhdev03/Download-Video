@@ -32,9 +32,6 @@ export default function FloatingSupportDock() {
   const dockRef = useRef(null);
   const contactBtnRef = useRef(null);
 
-  const isAdminRoute =
-    pathname === "/admin" || pathname.startsWith("/admin/");
-
   // Close contact popover on route change or when AI drawer opens
   useEffect(() => {
     setContactOpen(false);
@@ -68,7 +65,7 @@ export default function FloatingSupportDock() {
     };
   }, [contactOpen]);
 
-  if (isAdminRoute || aiOpen || xrayOpen) {
+  if (aiOpen || xrayOpen) {
     return null;
   }
 

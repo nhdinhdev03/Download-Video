@@ -3,7 +3,6 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import App from "../App";
 import { COPYRIGHT_ACK_KEY } from "../components/CopyrightNotice/CopyrightNoticeModal";
-import { resetAnalyticsSessionForTests } from "../utils/analytics";
 
 describe("NHDinh Platform — Performance Optimization Panel, AI Actions & Guided Tour", () => {
   beforeEach(() => {
@@ -12,7 +11,6 @@ describe("NHDinh Platform — Performance Optimization Panel, AI Actions & Guide
     window.sessionStorage.setItem(COPYRIGHT_ACK_KEY, "1");
     document.documentElement.dataset.perf = "";
     document.documentElement.dataset.fontScale = "";
-    resetAnalyticsSessionForTests();
   });
 
   afterEach(() => {

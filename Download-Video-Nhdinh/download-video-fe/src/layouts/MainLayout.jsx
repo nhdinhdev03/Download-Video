@@ -31,7 +31,6 @@ import {
 } from "../features/performance/PlatformSettingsContext";
 import { useI18n } from "../i18n/I18nContext";
 import ToastHost from "../shared/components/ToastHost";
-import { trackPageView } from "../utils/analytics";
 import "./MainLayout.scss";
 
 export { PALETTES };
@@ -55,8 +54,6 @@ const ROUTE_TITLE_KEYS = {
   "/download/capcut": "meta.routeTitles.capcut",
   "/download/youtube": "meta.routeTitles.youtube",
   "/guide": "meta.routeTitles.guide",
-  "/admin": "meta.routeTitles.adminAnalytics",
-  "/admin/analytics": "meta.routeTitles.adminAnalytics",
 };
 
 function MainLayoutInner({ children }) {
@@ -160,10 +157,6 @@ function MainLayoutInner({ children }) {
   }, [location.pathname, location.hash]);
 
   useEffect(() => {
-    trackPageView(location.pathname);
-  }, [location.pathname]);
-
-  useEffect(() => {
     const titleKey =
       ROUTE_TITLE_KEYS[location.pathname] || "meta.routeTitles.notFound";
     document.title = t(titleKey);
@@ -211,7 +204,7 @@ function MainLayoutInner({ children }) {
       />
 
       <CopyrightNoticeModal
-        open={copyrightOpen && !location.pathname.startsWith("/admin")}
+        open={copyrightOpen}
         onClose={handleCloseCopyright}
       />
 

@@ -1,6 +1,6 @@
 /**
  * Lightweight external telemetry store for Developer X-Ray Performance Inspector.
- * - Captures ONLY public-safe API timing (strips query params, strictly excludes /admin/*).
+ * - Captures ONLY public-safe API timing (strips query params).
  * - Observes real Core Web Vitals (LCP, CLS, TTFB, INP) using feature-detected PerformanceObserver.
  * - Pauses subscriber notifications when panel has zero listeners or tab is hidden.
  * - Strictly distinguishes real measurements ("real") from sandbox simulations ("simulated").
@@ -44,8 +44,6 @@ function sanitizeApiPath(rawUrl) {
       typeof window !== "undefined" ? window.location.origin : "http://localhost"
     );
     const p = parsed.pathname || "/";
-    // Security rule: never log admin endpoints or sensitive paths in public X-Ray telemetry
-    if (p.includes("/admin")) return null;
     if (!p.includes("/api/")) return null;
     return p;
   } catch {

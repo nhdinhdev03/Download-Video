@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useI18n } from "../i18n/I18nContext";
-import { createClickId, trackDownloadClick } from "../utils/analytics";
 import { API_BASE, API_ORIGIN } from "../utils/api";
 import { addRecentItem, normalizeRecentUrl } from "../utils/recentHistory";
 import {
@@ -762,18 +761,13 @@ export function useDownloader(platform, options = {}) {
       }
 
       try {
-        const clickId = createClickId();
-        trackDownloadClick({ platform, pathname, clickId });
-
         const compatQuery =
           platform === "youtube" && targetQuality !== "mp3"
             ? `&compat=${encodeURIComponent(compatMode)}`
             : "";
         const streamUrl = `${API_BASE}/${platform}/download/stream?url=${encodeURIComponent(
           validUrl
-        )}&quality=${encodeURIComponent(targetQuality)}${compatQuery}&clickId=${encodeURIComponent(
-          clickId
-        )}`;
+        )}&quality=${encodeURIComponent(targetQuality)}${compatQuery}`;
         source = new EventSource(streamUrl);
         streamRef.current = source;
         armWatchdog();

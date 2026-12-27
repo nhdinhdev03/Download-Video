@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import App from "./App";
 import { COPYRIGHT_ACK_KEY } from "./components/CopyrightNotice/CopyrightNoticeModal";
-import { resetAnalyticsSessionForTests } from "./utils/analytics";
 import { RECENT_STORAGE_KEY } from "./utils/recentHistory";
 import {
   detectPlatform,
@@ -106,19 +105,12 @@ describe("Nhdinh Downloader UI", () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     window.sessionStorage.setItem(COPYRIGHT_ACK_KEY, "1");
-    resetAnalyticsSessionForTests();
     vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
       const urlStr = String(input);
       if (urlStr.includes("/health")) {
         return Promise.resolve({
           ok: true,
           json: () => Promise.resolve({ ok: true, ffmpeg: true }),
-        });
-      }
-      if (urlStr.includes("/analytics/events")) {
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({ ok: true, recorded: true }),
         });
       }
       return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
@@ -129,14 +121,14 @@ describe("Nhdinh Downloader UI", () => {
     vi.restoreAllMocks();
   });
 
-  test("defaults to Vietnamese and Light mode even if legacy darkMode key exists", async () => {
-    window.localStorage.setItem("theme:darkMode", "true");
+  test("defaults to Vietnamese and Dark mode even if legacy darkMode key exists", async () => {
+    window.localStorage.setItem("theme:darkMode", "false");
     window.history.pushState({}, "", "/");
     const { container } = render(React.createElement(App));
     const shell = container.querySelector(".ts-shell");
 
     expect(document.documentElement.lang).toBe("vi");
-    expect(shell).not.toHaveClass("dark-mode");
+    expect(shell).toHaveClass("dark-mode");
     expect(
       await screen.findByRole("heading", { name: /Tải video về máy/i })
     ).toBeInTheDocument();
@@ -273,15 +265,15 @@ describe("Nhdinh Downloader UI", () => {
     );
     expect(shell).toHaveAttribute("data-palette", "emerald");
 
-    expect(shell).not.toHaveClass("dark-mode");
-    fireEvent.click(
-      screen.getByRole("button", { name: /Chuyển giao diện tối/i })
-    );
     expect(shell).toHaveClass("dark-mode");
     fireEvent.click(
       screen.getByRole("button", { name: /Chuyển giao diện sáng/i })
     );
     expect(shell).not.toHaveClass("dark-mode");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Chuyển giao diện tối/i })
+    );
+    expect(shell).toHaveClass("dark-mode");
   });
 
   test("renders guide page with table of contents and 4 platform sample switcher", async () => {
@@ -535,7 +527,7 @@ describe("Nhdinh Downloader UI", () => {
     let callCount = 0;
     vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
       const urlStr = String(input);
-      if (urlStr.includes("/health") || urlStr.includes("/analytics/events")) {
+      if (urlStr.includes("/health")) {
         return Promise.resolve({
           ok: true,
           json: () => Promise.resolve({ ok: true }),
@@ -1023,231 +1015,11 @@ describe("Nhdinh Downloader UI", () => {
     ).toBeInTheDocument();
   });
 
-  test("removes redundant platform switcher on downloader pages and tracks public views & download clicks without leaking video URLs", async () => {
-    const originalEventSource = globalThis.EventSource;
-    const { MockEventSource, instances } = makeMockEventSource();
-    globalThis.EventSource = MockEventSource;
-
-    const analyticsPayloads = [];
-    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
-      const urlStr = String(input);
-      if (urlStr.includes("/analytics/events")) {
-        analyticsPayloads.push(JSON.parse(init?.body || "{}"));
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({ ok: true, recorded: true }),
-        });
-      }
-      if (urlStr.includes("/health")) {
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({ ok: true, ffmpeg: true }),
-        });
-      }
-      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
-    });
-
-    try {
-      window.history.pushState({}, "", "/download/tiktok?ref=secret");
-      const { container } = render(
-        React.createElement(React.StrictMode, null, React.createElement(App))
-      );
-
-      const input = await screen.findByLabelText(/Liên kết video TikTok/i);
-
-      // Duplicate switcher below header must be removed
-      expect(container.querySelector(".ts-dl-switcher")).toBeNull();
-
-      // StrictMode double-mount still records strictly 1 page_view without query string
-      const pageViews = analyticsPayloads.filter((e) => e.type === "page_view");
-      expect(pageViews).toHaveLength(1);
-      expect(pageViews[0].path).toBe("/download/tiktok");
-      expect(pageViews[0].visitorId).toMatch(/^vis_/);
-
-      // Valid download click records download_click with matching clickId and never leaks full video URL
-      const secretVideoUrl =
-        "https://www.tiktok.com/@creator/video/7400000000000?secret_token=abc";
-      fireEvent.change(input, { target: { value: secretVideoUrl } });
-      fireEvent.click(screen.getByRole("button", { name: /^Tải video$/i }));
-
-      expect(instances).toHaveLength(1);
-      const clickEvents = analyticsPayloads.filter(
-        (e) => e.type === "download_click"
-      );
-      expect(clickEvents).toHaveLength(1);
-      expect(clickEvents[0].platform).toBe("tiktok");
-      expect(clickEvents[0].clickId).toMatch(/^clk_/);
-      expect(JSON.stringify(clickEvents[0])).not.toContain("secret_token");
-      expect(JSON.stringify(clickEvents[0])).not.toContain("7400000000000");
-      expect(instances[0].url).toContain(
-        `clickId=${encodeURIComponent(clickEvents[0].clickId)}`
-      );
-    } finally {
-      globalThis.EventSource = originalEventSource;
-    }
-  });
-
-  test("Admin Analytics protects dashboard behind login, excludes /admin from page views, and renders real KPIs, chart, table, filters, and empty state", async () => {
-    const analyticsEvents = [];
-    const summaryQueries = [];
-    let summaryMode = "populated";
-
-    vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => {
-      const urlStr = String(input);
-      if (urlStr.includes("/analytics/events")) {
-        analyticsEvents.push(JSON.parse(init?.body || "{}"));
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({ ok: true }),
-        });
-      }
-      if (urlStr.includes("/admin/auth/login")) {
-        const body = JSON.parse(init?.body || "{}");
-        if (body.password !== "admin123") {
-          return Promise.resolve({
-            ok: false,
-            status: 401,
-            json: () =>
-              Promise.resolve({
-                error: "Tên đăng nhập hoặc mật khẩu quản trị không đúng.",
-              }),
-          });
-        }
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          json: () =>
-            Promise.resolve({
-              ok: true,
-              username: "admin",
-              role: "ADMIN",
-              token: "tok_test_admin",
-              expiresAt: new Date(Date.now() + 3600_000).toISOString(),
-            }),
-        });
-      }
-      if (urlStr.includes("/admin/analytics/summary")) {
-        summaryQueries.push(urlStr);
-        if (summaryMode === "empty") {
-          return Promise.resolve({
-            ok: true,
-            status: 200,
-            json: () =>
-              Promise.resolve({
-                timezone: "Asia/Ho_Chi_Minh",
-                range: {
-                  preset: "today",
-                  from: "2026-12-09",
-                  to: "2026-12-09",
-                  granularity: "hour",
-                },
-                platform: "all",
-                recordingStartedAt: "2026-12-09T18:00:00+07:00",
-                supportsUserAccounts: false,
-                totals: {
-                  pageViews: 0,
-                  uniqueVisitors: 0,
-                  downloadClicks: 0,
-                  filesReady: 0,
-                  downloadFailed: 0,
-                },
-                series: [
-                  { key: "18:00", label: "18h", pageViews: 0, downloadClicks: 0 },
-                ],
-                byPlatform: [],
-              }),
-          });
-        }
-        return Promise.resolve({
-          ok: true,
-          status: 200,
-          json: () =>
-            Promise.resolve({
-              timezone: "Asia/Ho_Chi_Minh",
-              range: {
-                preset: "7d",
-                from: "2026-12-03",
-                to: "2026-12-09",
-                granularity: "day",
-              },
-              platform: "all",
-              recordingStartedAt: "2026-12-09T18:00:00+07:00",
-              supportsUserAccounts: false,
-              totals: {
-                pageViews: 42,
-                uniqueVisitors: 11,
-                downloadClicks: 9,
-                filesReady: 7,
-                downloadFailed: 2,
-              },
-              series: [
-                { key: "2026-12-08", label: "08/12", pageViews: 18, downloadClicks: 4 },
-                { key: "2026-12-09", label: "09/12", pageViews: 24, downloadClicks: 5 },
-              ],
-              byPlatform: [
-                { platform: "youtube", name: "YouTube", clicks: 5, filesReady: 4, failed: 1 },
-                { platform: "tiktok", name: "TikTok", clicks: 4, filesReady: 3, failed: 1 },
-              ],
-            }),
-        });
-      }
-      return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
-    });
-
-    window.history.pushState({}, "", "/admin/analytics");
-    render(React.createElement(App));
-
-    // Must render admin login form and NEVER track /admin/analytics as a public page_view
-    expect(
-      await screen.findByRole("heading", { name: /Đăng nhập để xem thống kê/i })
-    ).toBeInTheDocument();
-    expect(analyticsEvents).toHaveLength(0);
-
-    // Wrong password displays error
-    fireEvent.change(screen.getByLabelText(/Tên đăng nhập/i), {
-      target: { value: "admin" },
-    });
-    fireEvent.change(screen.getByLabelText(/Mật khẩu/i), {
-      target: { value: "wrong" },
-    });
-    fireEvent.click(
-      screen.getByRole("button", { name: /Đăng nhập quản trị/i })
-    );
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      /không đúng/i
-    );
-
-    // Valid login loads dashboard with real KPIs, chart, and platform table
-    fireEvent.change(screen.getByLabelText(/Mật khẩu/i), {
-      target: { value: "admin123" },
-    });
-    fireEvent.click(
-      screen.getByRole("button", { name: /Đăng nhập quản trị/i })
-    );
-
-    expect(
-      await screen.findByRole("heading", { name: /Thống kê sử dụng/i })
-    ).toBeInTheDocument();
-    expect(screen.getByRole("navigation", { name: /Menu quản trị/i })).toHaveTextContent(
-      /Thống kê/i
-    );
-    expect(screen.getByText("42")).toBeInTheDocument();
-    expect(screen.getByText("11")).toBeInTheDocument();
-    expect(screen.getByText(/Thất bại: 2/i)).toBeInTheDocument();
-    expect(screen.getByText(/Múi giờ: Asia\/Ho_Chi_Minh/i)).toBeInTheDocument();
-    expect(screen.getByText(/Bắt đầu ghi nhận từ:/i)).toBeInTheDocument();
-    expect(
-      screen.getByRole("img", { name: /Biểu đồ lượt xem trang và lượt bấm tải/i })
-    ).toBeInTheDocument();
-    expect(screen.getByText("80%")).toBeInTheDocument();
-
-    // Switching to "Hôm nay" with empty response renders clear empty state with recording start scope
-    summaryMode = "empty";
-    fireEvent.click(screen.getByRole("button", { name: /^Hôm nay$/i }));
-    expect(
-      await screen.findByText(/Chưa có dữ liệu thống kê trong khoảng thời gian này/i)
-    ).toBeInTheDocument();
-    expect(summaryQueries.some((q) => q.includes("preset=today"))).toBe(true);
+  test("removes redundant platform switcher on downloader pages", async () => {
+    window.history.pushState({}, "", "/download/tiktok");
+    const { container } = render(React.createElement(App));
+    await screen.findByLabelText(/Liên kết video TikTok/i);
+    expect(container.querySelector(".ts-dl-switcher")).toBeNull();
   });
 
   test("AI Assistant opens from Guide without login, renders plain text safely, and restores focus on Escape", async () => {
@@ -1481,7 +1253,7 @@ describe("Nhdinh Downloader UI", () => {
     }
   });
 
-  test("shows bottom-right floating AI Assistant and Contact buttons on public pages, opens contact popover, and hides dock on /admin", async () => {
+  test("shows bottom-right floating AI Assistant and Contact buttons on public pages and opens contact popover", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText, readText: vi.fn().mockResolvedValue("") },

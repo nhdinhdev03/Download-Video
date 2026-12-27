@@ -3,7 +3,6 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import App from "../../App";
 import { COPYRIGHT_ACK_KEY } from "../CopyrightNotice/CopyrightNoticeModal";
-import { resetAnalyticsSessionForTests } from "../../utils/analytics";
 import { resetHealthCacheForTests } from "../../utils/api";
 
 function mockMatchMedia(matchingQueries = []) {
@@ -25,7 +24,6 @@ describe("Premium Header, Mobile Navigation & SaaS Footer", () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     window.sessionStorage.setItem(COPYRIGHT_ACK_KEY, "1");
-    resetAnalyticsSessionForTests();
     resetHealthCacheForTests();
     vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
       const urlStr = String(input);
