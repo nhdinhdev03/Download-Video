@@ -9,8 +9,6 @@
   color: var(--ts-text);
   font-family: var(--ts-sans);
   overflow-x: clip;
-  transition: background-color 0.25s var(--ts-ease),
-    color 0.25s var(--ts-ease);
 
   *,
   *::before,
@@ -25,7 +23,7 @@
 
   // Prevent sticky header from obscuring anchor jump targets (#faq, #recent-downloads, #luu-y)
   [id] {
-    scroll-margin-top: 84px;
+    scroll-margin-top: 76px;
   }
 }
 
@@ -45,11 +43,11 @@
   top: 12px;
   z-index: 120;
   padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--ts-ink);
-  color: var(--ts-bg);
-  font-size: 14px;
-  font-weight: 600;
+  border-radius: var(--ts-r-btn);
+  background: var(--ts-accent);
+  color: var(--ts-on-accent);
+  font-size: 13px;
+  font-weight: 700;
   text-decoration: none;
   transform: translateY(-220%);
   transition: transform 0.16s var(--ts-ease);

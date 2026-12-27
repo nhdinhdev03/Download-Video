@@ -1,28 +1,33 @@
-// UI/UX Pro Max Design System — Aurora Bento Spatial Studio
-// Cohesive tokens for Light & OLED Dark mode, 5 curated gradient palettes,
-// WCAG AA contrast (>= 4.5:1), 4/8dp spacing rhythm, and adaptive performance.
+// Esports Broadcast Design System — Inspired by LoL Esports
+// Flat luminance layering (#050505 -> #0e0e0e -> #1c1c1c -> #262626 -> #303030),
+// sharp 1px structural borders, Esports Cyan (#00c8c8 / #10e4f9) with dark AAA text,
+// clean Inter + Be Vietnam Pro typography, and full Light/Dark + 5-palette support.
 
 html {
   scroll-behavior: smooth;
-  background: #f5f7fc;
+  background: #050505;
+
+  &[data-theme-mode="light"] {
+    background: #f4f6f8;
+  }
 }
 
 body {
   margin: 0;
-  font-family: "Plus Jakarta Sans", "Be Vietnam Pro", ui-sans-serif, system-ui,
+  font-family: "Inter", "Be Vietnam Pro", ui-sans-serif, system-ui,
     -apple-system, "Segoe UI", sans-serif;
   font-size: 16px;
-  line-height: 1.55;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  background: #f5f7fc;
-  color: #0b1120;
+  background: #f4f6f8;
+  color: #0f1519;
 }
 
 body.dark-mode {
-  background: #060913;
-  color: #f1f5f9;
+  background: #050505;
+  color: #fafafa;
 }
 
 code,
@@ -40,107 +45,103 @@ kbd {
 
 :root,
 .ts-shell[data-palette="cobalt"] {
-  // Canonical UI/UX Pro Max Semantic Tokens
-  --color-primary: #4f46e5;
-  --color-on-primary: #ffffff;
-  --color-secondary: #06b6d4;
+  // Canonical Semantic Tokens (Light Mode fallback)
+  --color-primary: #0098a6;
+  --color-on-primary: #050505;
+  --color-secondary: #00c8c8;
   --color-accent: #059669;
-  --color-background: #f5f7fc;
-  --color-foreground: #0b1120;
+  --color-background: #f4f6f8;
+  --color-foreground: #0f1519;
   --color-card: #ffffff;
-  --color-card-foreground: #0b1120;
-  --color-muted: #edf1f9;
+  --color-card-foreground: #0f1519;
+  --color-muted: #e8edf2;
   --color-muted-foreground: #475569;
-  --color-border: rgba(15, 23, 42, 0.09);
-  --color-destructive: #dc2626;
+  --color-border: #d8dee6;
+  --color-destructive: #de2b2b;
   --color-on-destructive: #ffffff;
-  --color-ring: #4f46e5;
+  --color-ring: #00c8c8;
 
-  --font-heading: "Space Grotesk", "Be Vietnam Pro", ui-sans-serif, system-ui,
+  --font-heading: "Inter", "Be Vietnam Pro", ui-sans-serif, system-ui,
     sans-serif;
-  --font-body: "Plus Jakarta Sans", "Be Vietnam Pro", ui-sans-serif, system-ui,
+  --font-body: "Inter", "Be Vietnam Pro", ui-sans-serif, system-ui,
     -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas,
     monospace;
 
-  // Component Surface & Text Tokens (Light Mode — Luminous Alabaster)
-  --ts-bg: #f5f7fc;
-  --ts-bg-alt: #edf1f9;
+  // Component Surface & Text Tokens (Light Mode — Clean Broadcast Light)
+  --ts-bg: #f4f6f8;
+  --ts-bg-alt: #eaedf2;
   --ts-surface: #ffffff;
-  --ts-surface-glass: rgba(255, 255, 255, 0.78);
-  --ts-surface-hover: #f8faff;
+  --ts-surface-glass: #ffffff;
+  --ts-surface-hover: #f1f4f8;
   --ts-elevated: #ffffff;
-  --ts-sunk: #eef2fa;
-  --ts-deep: #0b1120;
-  --ts-ink: #0b1120;
+  --ts-sunk: #eef1f5;
+  --ts-deep: #0f1519;
+  --ts-ink: #0f1519;
   --ts-ink-hover: #1e293b;
-  --ts-text: #0b1120;
+  --ts-text: #0f1519;
   --ts-text-2: #475569;
   --ts-text-3: #64748b;
-  --ts-hair: rgba(15, 23, 42, 0.09);
-  --ts-border-strong: rgba(15, 23, 42, 0.16);
-  --ts-grid-line: rgba(79, 70, 229, 0.06);
+  --ts-hair: #d8dee6;
+  --ts-border-strong: #bcc6d3;
+  --ts-border-accent: #8fa3b0;
 
   // Media Stage & Footer Surfaces
-  --ts-viewport-bg: #eef2fa;
-  --ts-viewport-card: #ffffff;
-  --ts-viewport-ink: #0b1120;
-  --ts-viewport-muted: #475569;
-  --ts-viewport-border: rgba(15, 23, 42, 0.1);
-  --ts-footer-bg: #eef2fa;
-  --ts-footer-ink: #0b1120;
-  --ts-footer-muted: #475569;
-  --ts-footer-border: rgba(15, 23, 42, 0.09);
+  --ts-viewport-bg: #0a0e13;
+  --ts-viewport-card: #1c1c1c;
+  --ts-viewport-ink: #fafafa;
+  --ts-viewport-muted: #a3a3a3;
+  --ts-viewport-border: #303030;
+  --ts-footer-bg: #0a0e13;
+  --ts-footer-ink: #fafafa;
+  --ts-footer-muted: #8fa3b0;
+  --ts-footer-border: #252c32;
 
-  // Electric Cobalt-Cyan Signature Accent
-  --ts-accent: #4f46e5;
-  --ts-accent-2: #06b6d4;
-  --ts-accent-hover: #4338ca;
-  --ts-accent-gradient: linear-gradient(135deg, #4f46e5 0%, #2563eb 52%, #06b6d4 100%);
-  --ts-accent-soft: rgba(79, 70, 229, 0.1);
-  --ts-accent-glow: rgba(79, 70, 229, 0.28);
-  --ts-label: #4338ca;
-  --ts-focus: #4f46e5;
-  --ts-selection-bg: rgba(79, 70, 229, 0.18);
-  --ts-aurora-1: rgba(79, 70, 229, 0.16);
-  --ts-aurora-2: rgba(6, 182, 212, 0.15);
-  --ts-aurora-3: rgba(236, 72, 153, 0.08);
+  // Esports Cyan Signature Accent (darkened slightly in light mode for readability)
+  --ts-accent: #00c8c8;
+  --ts-accent-2: #10e4f9;
+  --ts-accent-hover: #10e4f9;
+  --ts-accent-gradient: linear-gradient(135deg, #00c8c8 0%, #10e4f9 100%);
+  --ts-accent-soft: rgba(0, 200, 200, 0.12);
+  --ts-accent-glow: rgba(0, 200, 200, 0.25);
+  --ts-on-accent: #050505;
+  --ts-label: #0e7490;
+  --ts-focus: #00a8b5;
+  --ts-selection-bg: rgba(0, 200, 200, 0.24);
+  --ts-gold: #c8aa6e;
+  --ts-gold-soft: rgba(200, 170, 110, 0.16);
 
   // Semantic Feedback (WCAG AA >= 4.5:1)
-  --ts-error: #dc2626;
-  --ts-error-bg: rgba(220, 38, 38, 0.09);
+  --ts-error: #c81e1e;
+  --ts-error-bg: rgba(222, 43, 43, 0.1);
   --ts-success: #047857;
-  --ts-success-bg: rgba(5, 150, 105, 0.11);
-  --ts-warn: #b45309;
-  --ts-warn-bg: rgba(217, 119, 6, 0.12);
+  --ts-success-bg: rgba(16, 185, 129, 0.12);
+  --ts-warn: #9a6700;
+  --ts-warn-bg: rgba(200, 170, 110, 0.2);
 
-  // Spatial Bento Layered Elevations
-  --ts-glare: rgba(255, 255, 255, 0.72);
-  --ts-depth-1: 0 1px 2px rgba(15, 23, 42, 0.04),
-    0 8px 24px -10px rgba(15, 23, 42, 0.08);
-  --ts-depth-2: 0 4px 14px -3px rgba(15, 23, 42, 0.07),
-    0 22px 44px -16px rgba(15, 23, 42, 0.14);
-  --ts-depth-3: 0 14px 32px -8px rgba(15, 23, 42, 0.12),
-    0 36px 72px -22px rgba(15, 23, 42, 0.22);
+  // Flat Broadcast Elevation (border-driven, minimal shadow)
+  --ts-glare: rgba(255, 255, 255, 0.08);
+  --ts-depth-1: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --ts-depth-2: 0 6px 18px rgba(0, 0, 0, 0.12);
+  --ts-depth-3: 0 14px 36px rgba(0, 0, 0, 0.22);
 
   --ts-ring: 0 0 0 1px var(--ts-hair);
-  --ts-shadow-card: var(--ts-depth-1);
+  --ts-shadow-card: none;
   --ts-shadow-lift: var(--ts-depth-2);
-  --ts-shadow-btn: 0 2px 6px rgba(15, 23, 42, 0.1),
-    0 10px 24px -8px var(--ts-accent-glow);
+  --ts-shadow-btn: none;
 
-  // Motion & Context-Aware Timing (UUPM §7)
+  // Motion & Crisp Timing
   --ts-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ts-ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ts-ease-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
-  --ts-t-in: 0.14s;
-  --ts-t-out: 0.22s;
-  --ts-dur-press: 100ms;
-  --ts-dur-hover: 180ms;
-  --ts-dur-dropdown: 200ms;
-  --ts-dur-modal: 240ms;
-  --ts-dur-page: 260ms;
-  --ts-dur-hero: 580ms;
+  --ts-t-in: 0.12s;
+  --ts-t-out: 0.18s;
+  --ts-dur-press: 90ms;
+  --ts-dur-hover: 150ms;
+  --ts-dur-dropdown: 180ms;
+  --ts-dur-modal: 200ms;
+  --ts-dur-page: 220ms;
+  --ts-dur-hero: 420ms;
 
   // 4pt/8dp Incremental Spacing System
   --ts-space-1: 4px;
@@ -163,13 +164,13 @@ kbd {
   --ts-z-modal: 120;
   --ts-z-toast: 130;
 
-  // Modern Bento & Spatial Radii
-  --ts-r-card: 22px;
-  --ts-r-inner: 14px;
-  --ts-r-tabs: 14px;
-  --ts-r-btn: 12px;
-  --ts-r-tab: 10px;
-  --ts-r-chip: 999px;
+  // Crisp Broadcast Geometry (LoL Esports Radii)
+  --ts-r-card: 8px;
+  --ts-r-inner: 4px;
+  --ts-r-tabs: 6px;
+  --ts-r-btn: 4px;
+  --ts-r-tab: 4px;
+  --ts-r-chip: 100px;
 
   // Typography Aliases
   --ts-display: var(--font-heading);
@@ -177,68 +178,63 @@ kbd {
   --ts-mono: var(--font-mono);
 }
 
-// Dark Mode — Deep Midnight Obsidian OLED
+// Dark Mode — LoL Esports Broadcast Obsidian (#050505 -> #0e0e0e -> #1c1c1c -> #262626 -> #303030)
 .ts-shell.dark-mode {
-  --color-background: #060913;
-  --color-foreground: #f1f5f9;
-  --color-card: #0e1526;
-  --color-card-foreground: #f1f5f9;
-  --color-muted: #131c31;
-  --color-muted-foreground: #94a3b8;
-  --color-border: rgba(148, 163, 184, 0.14);
+  --color-background: #050505;
+  --color-foreground: #fafafa;
+  --color-card: #0e0e0e;
+  --color-card-foreground: #fafafa;
+  --color-muted: #1c1c1c;
+  --color-muted-foreground: #a3a3a3;
+  --color-border: #303030;
 
-  --ts-bg: #060913;
-  --ts-bg-alt: #0b1121;
-  --ts-surface: #0e1526;
-  --ts-surface-glass: rgba(14, 21, 38, 0.78);
-  --ts-surface-hover: #152038;
-  --ts-elevated: #17233d;
-  --ts-sunk: #0a101f;
-  --ts-deep: #04070f;
-  --ts-ink: #f8fafc;
-  --ts-ink-hover: #e2e8f0;
-  --ts-text: #f1f5f9;
-  --ts-text-2: #a5b4cb;
-  --ts-text-3: #7c8da6;
-  --ts-hair: rgba(148, 163, 184, 0.14);
-  --ts-border-strong: rgba(148, 163, 184, 0.26);
-  --ts-grid-line: rgba(129, 140, 248, 0.07);
+  --ts-bg: #050505;
+  --ts-bg-alt: #0a0e13;
+  --ts-surface: #0e0e0e;
+  --ts-surface-glass: #111111;
+  --ts-surface-hover: #262626;
+  --ts-elevated: #1c1c1c;
+  --ts-sunk: #141414;
+  --ts-deep: #000000;
+  --ts-ink: #fafafa;
+  --ts-ink-hover: #ffffff;
+  --ts-text: #fafafa;
+  --ts-text-2: #a3a3a3;
+  --ts-text-3: #8c8c8c;
+  --ts-hair: #252c32;
+  --ts-border-strong: #303030;
+  --ts-border-accent: #525252;
 
-  --ts-viewport-bg: #0a101f;
-  --ts-viewport-card: #131c31;
-  --ts-viewport-ink: #f1f5f9;
-  --ts-viewport-muted: #a5b4cb;
-  --ts-viewport-border: rgba(148, 163, 184, 0.16);
-  --ts-footer-bg: #050811;
-  --ts-footer-ink: #f1f5f9;
-  --ts-footer-muted: #94a3b8;
-  --ts-footer-border: rgba(148, 163, 184, 0.12);
+  --ts-viewport-bg: #0a0e13;
+  --ts-viewport-card: #1c1c1c;
+  --ts-viewport-ink: #fafafa;
+  --ts-viewport-muted: #a3a3a3;
+  --ts-viewport-border: #303030;
+  --ts-footer-bg: #000000;
+  --ts-footer-ink: #fafafa;
+  --ts-footer-muted: #8fa3b0;
+  --ts-footer-border: #252c32;
 
-  --ts-accent-soft: rgba(99, 102, 241, 0.22);
-  --ts-accent-glow: rgba(99, 102, 241, 0.44);
-  --ts-label: #a5b4fc;
-  --ts-focus: #818cf8;
-  --ts-selection-bg: rgba(99, 102, 241, 0.34);
-  --ts-aurora-1: rgba(99, 102, 241, 0.24);
-  --ts-aurora-2: rgba(6, 182, 212, 0.18);
-  --ts-aurora-3: rgba(236, 72, 153, 0.12);
+  --ts-accent-soft: rgba(0, 200, 200, 0.14);
+  --ts-accent-glow: rgba(16, 228, 249, 0.3);
+  --ts-on-accent: #050505;
+  --ts-label: #10e4f9;
+  --ts-focus: #10e4f9;
+  --ts-selection-bg: rgba(0, 200, 200, 0.32);
 
-  --ts-error: #fca5a5;
-  --ts-error-bg: rgba(239, 68, 68, 0.18);
-  --ts-success: #6ee7b7;
-  --ts-success-bg: rgba(16, 185, 129, 0.18);
-  --ts-warn: #fcd34d;
-  --ts-warn-bg: rgba(245, 158, 11, 0.18);
+  --ts-error: #ff4655;
+  --ts-error-bg: rgba(222, 43, 43, 0.14);
+  --ts-success: #10b981;
+  --ts-success-bg: rgba(16, 185, 129, 0.14);
+  --ts-warn: #fdd691;
+  --ts-warn-bg: rgba(200, 170, 110, 0.16);
 
-  --ts-glare: rgba(255, 255, 255, 0.08);
-  --ts-depth-1: 0 1px 3px rgba(0, 0, 0, 0.4),
-    0 12px 28px -14px rgba(0, 0, 0, 0.72);
-  --ts-depth-2: 0 8px 20px -4px rgba(0, 0, 0, 0.52),
-    0 26px 52px -18px rgba(0, 0, 0, 0.85);
-  --ts-depth-3: 0 16px 34px -6px rgba(0, 0, 0, 0.65),
-    0 40px 76px -22px rgba(0, 0, 0, 0.92);
+  --ts-glare: rgba(255, 255, 255, 0.05);
+  --ts-depth-1: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --ts-depth-2: 0 8px 24px rgba(0, 0, 0, 0.65);
+  --ts-depth-3: 0 16px 40px rgba(0, 0, 0, 0.8);
 
-  --ts-shadow-card: var(--ts-depth-1);
+  --ts-shadow-card: none;
   --ts-shadow-lift: var(--ts-depth-2);
   color-scheme: dark;
 }
@@ -248,24 +244,23 @@ kbd {
   --ts-accent: #059669;
   --ts-accent-2: #14b8a6;
   --ts-accent-hover: #047857;
-  --ts-accent-gradient: linear-gradient(135deg, #059669 0%, #0d9488 55%, #14b8a6 100%);
-  --ts-accent-soft: rgba(5, 150, 105, 0.11);
-  --ts-accent-glow: rgba(5, 150, 105, 0.3);
+  --ts-accent-gradient: linear-gradient(135deg, #059669 0%, #14b8a6 100%);
+  --ts-accent-soft: rgba(5, 150, 105, 0.14);
+  --ts-accent-glow: rgba(5, 150, 105, 0.28);
+  --ts-on-accent: #ffffff;
   --ts-label: #047857;
-  --ts-focus: #059669;
-  --ts-selection-bg: rgba(5, 150, 105, 0.2);
-  --ts-aurora-1: rgba(5, 150, 105, 0.16);
-  --ts-aurora-2: rgba(20, 184, 166, 0.14);
-  --ts-aurora-3: rgba(56, 189, 248, 0.1);
+  --ts-focus: #10b981;
+  --ts-selection-bg: rgba(5, 150, 105, 0.22);
 }
 
 .ts-shell.dark-mode[data-palette="emerald"] {
-  --ts-accent-soft: rgba(16, 185, 129, 0.22);
-  --ts-accent-glow: rgba(16, 185, 129, 0.42);
+  --ts-accent: #10b981;
+  --ts-accent-hover: #34d399;
+  --ts-accent-soft: rgba(16, 185, 129, 0.16);
+  --ts-accent-glow: rgba(16, 185, 129, 0.34);
+  --ts-on-accent: #050505;
   --ts-label: #34d399;
   --ts-focus: #34d399;
-  --ts-aurora-1: rgba(16, 185, 129, 0.22);
-  --ts-aurora-2: rgba(20, 184, 166, 0.18);
 }
 
 // Palette 3: Sunset Coral / Vermilion
@@ -273,72 +268,67 @@ kbd {
   --ts-accent: #ea580c;
   --ts-accent-2: #ec4899;
   --ts-accent-hover: #c2410c;
-  --ts-accent-gradient: linear-gradient(135deg, #f97316 0%, #ea580c 48%, #ec4899 100%);
-  --ts-accent-soft: rgba(234, 88, 12, 0.11);
-  --ts-accent-glow: rgba(234, 88, 12, 0.3);
+  --ts-accent-gradient: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  --ts-accent-soft: rgba(234, 88, 12, 0.14);
+  --ts-accent-glow: rgba(234, 88, 12, 0.28);
+  --ts-on-accent: #ffffff;
   --ts-label: #c2410c;
-  --ts-focus: #ea580c;
-  --ts-selection-bg: rgba(234, 88, 12, 0.2);
-  --ts-aurora-1: rgba(249, 115, 22, 0.16);
-  --ts-aurora-2: rgba(236, 72, 153, 0.13);
-  --ts-aurora-3: rgba(251, 191, 36, 0.1);
+  --ts-focus: #f97316;
+  --ts-selection-bg: rgba(234, 88, 12, 0.22);
 }
 
 .ts-shell.dark-mode[data-palette="vermilion"] {
-  --ts-accent-soft: rgba(249, 115, 22, 0.22);
-  --ts-accent-glow: rgba(249, 115, 22, 0.42);
+  --ts-accent: #f97316;
+  --ts-accent-hover: #fb923c;
+  --ts-accent-soft: rgba(249, 115, 22, 0.16);
+  --ts-accent-glow: rgba(249, 115, 22, 0.34);
+  --ts-on-accent: #050505;
   --ts-label: #fb923c;
   --ts-focus: #fb923c;
-  --ts-aurora-1: rgba(249, 115, 22, 0.22);
-  --ts-aurora-2: rgba(236, 72, 153, 0.18);
 }
 
-// Palette 4: Solar Amber
+// Palette 4: Broadcast Gold / Amber
 .ts-shell[data-palette="amber"] {
-  --ts-accent: #b45309;
-  --ts-accent-2: #f43f5e;
-  --ts-accent-hover: #92400e;
-  --ts-accent-gradient: linear-gradient(135deg, #d97706 0%, #ea580c 55%, #f43f5e 100%);
-  --ts-accent-soft: rgba(217, 119, 6, 0.12);
-  --ts-accent-glow: rgba(217, 119, 6, 0.3);
-  --ts-label: #b45309;
-  --ts-focus: #d97706;
-  --ts-selection-bg: rgba(217, 119, 6, 0.22);
-  --ts-aurora-1: rgba(217, 119, 6, 0.16);
-  --ts-aurora-2: rgba(244, 63, 94, 0.12);
+  --ts-accent: #c8aa6e;
+  --ts-accent-2: #fdd691;
+  --ts-accent-hover: #d8bc82;
+  --ts-accent-gradient: linear-gradient(135deg, #c79e57 0%, #fdd691 100%);
+  --ts-accent-soft: rgba(200, 170, 110, 0.16);
+  --ts-accent-glow: rgba(200, 170, 110, 0.3);
+  --ts-on-accent: #050505;
+  --ts-label: #8a6421;
+  --ts-focus: #c8aa6e;
+  --ts-selection-bg: rgba(200, 170, 110, 0.24);
 }
 
 .ts-shell.dark-mode[data-palette="amber"] {
-  --ts-accent-soft: rgba(245, 158, 11, 0.22);
-  --ts-accent-glow: rgba(245, 158, 11, 0.42);
-  --ts-label: #fbbf24;
-  --ts-focus: #fbbf24;
-  --ts-aurora-1: rgba(245, 158, 11, 0.22);
-  --ts-aurora-2: rgba(244, 63, 94, 0.16);
+  --ts-accent-soft: rgba(200, 170, 110, 0.18);
+  --ts-accent-glow: rgba(253, 214, 145, 0.32);
+  --ts-on-accent: #050505;
+  --ts-label: #fdd691;
+  --ts-focus: #fdd691;
 }
 
-// Palette 5: Vivid Crimson-Violet
+// Palette 5: Valorant / Live Red-Crimson
 .ts-shell[data-palette="crimson"] {
-  --ts-accent: #e11d48;
-  --ts-accent-2: #8b5cf6;
-  --ts-accent-hover: #be123c;
-  --ts-accent-gradient: linear-gradient(135deg, #e11d48 0%, #db2777 50%, #8b5cf6 100%);
-  --ts-accent-soft: rgba(225, 29, 72, 0.11);
-  --ts-accent-glow: rgba(225, 29, 72, 0.3);
+  --ts-accent: #de2b2b;
+  --ts-accent-2: #ff4655;
+  --ts-accent-hover: #ff4655;
+  --ts-accent-gradient: linear-gradient(135deg, #de2b2b 0%, #ff4655 100%);
+  --ts-accent-soft: rgba(222, 43, 43, 0.14);
+  --ts-accent-glow: rgba(255, 70, 85, 0.3);
+  --ts-on-accent: #ffffff;
   --ts-label: #be123c;
-  --ts-focus: #e11d48;
-  --ts-selection-bg: rgba(225, 29, 72, 0.2);
-  --ts-aurora-1: rgba(225, 29, 72, 0.15);
-  --ts-aurora-2: rgba(139, 92, 246, 0.15);
+  --ts-focus: #ff4655;
+  --ts-selection-bg: rgba(222, 43, 43, 0.22);
 }
 
 .ts-shell.dark-mode[data-palette="crimson"] {
-  --ts-accent-soft: rgba(244, 63, 94, 0.22);
-  --ts-accent-glow: rgba(244, 63, 94, 0.42);
-  --ts-label: #fb7185;
-  --ts-focus: #fb7185;
-  --ts-aurora-1: rgba(244, 63, 94, 0.22);
-  --ts-aurora-2: rgba(139, 92, 246, 0.2);
+  --ts-accent-soft: rgba(255, 70, 85, 0.18);
+  --ts-accent-glow: rgba(255, 70, 85, 0.36);
+  --ts-on-accent: #ffffff;
+  --ts-label: #ff707c;
+  --ts-focus: #ff4655;
 }
 
 .ts-shell ::selection {
@@ -346,17 +336,17 @@ kbd {
   background: var(--ts-selection-bg);
 }
 
-// Responsive Structural Containers
+// Responsive Structural Containers (expands cleanly for 3-column Broadcast Hub)
 .ts-wrap {
-  width: min(1220px, calc(100% - 24px));
+  width: min(1380px, calc(100% - 24px));
   margin-inline: auto;
 
   @media (min-width: 480px) {
-    width: min(1220px, calc(100% - 36px));
+    width: min(1380px, calc(100% - 32px));
   }
 
   @media (min-width: 768px) {
-    width: min(1220px, calc(100% - 56px));
+    width: min(1380px, calc(100% - 48px));
   }
 }
 
@@ -365,11 +355,11 @@ kbd {
   margin-inline: auto;
 
   @media (min-width: 480px) {
-    width: min(1060px, calc(100% - 36px));
+    width: min(1060px, calc(100% - 32px));
   }
 
   @media (min-width: 768px) {
-    width: min(1060px, calc(100% - 56px));
+    width: min(1060px, calc(100% - 48px));
   }
 }
 
@@ -393,13 +383,14 @@ kbd {
 .ts-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 12px;
-  padding: 5px 12px;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding: 3px 10px;
   border-radius: var(--ts-r-chip);
   background: var(--ts-accent-soft);
+  border: 1px solid rgba(0, 200, 200, 0.24);
   font-family: var(--ts-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -409,48 +400,46 @@ kbd {
 .ts-h2 {
   margin: 0;
   font-family: var(--ts-display);
-  font-size: clamp(26px, 3.4vw, 40px);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1.12;
+  font-size: clamp(20px, 2.4vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   color: var(--ts-text);
   text-wrap: balance;
 }
 
 .ts-lede {
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   max-width: 60ch;
-  font-size: 16px;
-  line-height: 1.64;
+  font-size: 15px;
+  line-height: 1.6;
   color: var(--ts-text-2);
 }
 
-// Spatial Bento Card Surface
+// Flat Broadcast Surface Card
 .ts-surface {
   background: var(--ts-surface);
   border: 1px solid var(--ts-hair);
   border-radius: var(--ts-r-card);
-  box-shadow: var(--ts-depth-1);
-  transition: border-color var(--ts-t-out) var(--ts-ease),
-    box-shadow var(--ts-t-out) var(--ts-ease),
-    background-color var(--ts-t-out) var(--ts-ease);
+  box-shadow: var(--ts-shadow-card);
+  transition: border-color var(--ts-t-out) var(--ts-ease);
 }
 
-// Modern Spatial Buttons (Stable press states — zero layout shift)
+// Crisp Broadcast Buttons (high-contrast cyan CTA uses --ts-on-accent)
 .ts-btn {
-  min-height: 44px;
+  min-height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 44px;
-  padding: 0 18px;
+  height: 40px;
+  padding: 0 16px;
   border-radius: var(--ts-r-btn);
   border: 1px solid transparent;
   font-family: var(--ts-sans);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
@@ -459,23 +448,22 @@ kbd {
   transition: transform var(--ts-dur-press) var(--ts-ease),
     background-color var(--ts-t-in) var(--ts-ease),
     border-color var(--ts-t-in) var(--ts-ease),
-    box-shadow var(--ts-t-in) var(--ts-ease),
     color var(--ts-t-in) var(--ts-ease),
     filter var(--ts-t-in) var(--ts-ease);
 
   &:active:not(:disabled) {
     transform: scale(0.98);
-    transition-duration: 80ms;
+    transition-duration: 70ms;
   }
 
   &:disabled {
-    opacity: 0.46;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 
   &.is-copied {
     background: var(--ts-success-bg);
-    border-color: transparent;
+    border-color: var(--ts-success);
     color: var(--ts-success);
   }
 
@@ -485,101 +473,86 @@ kbd {
 }
 
 .ts-btn-lg {
-  height: 48px;
-  padding: 0 24px;
-  font-size: 15px;
+  height: 44px;
+  padding: 0 22px;
+  font-size: 14px;
 }
 
 .ts-btn-accent {
-  background: var(--ts-accent-gradient);
-  color: #ffffff;
-  box-shadow: var(--ts-shadow-btn);
+  background: var(--ts-accent);
+  color: var(--ts-on-accent);
+  border-color: transparent;
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      filter: brightness(1.06);
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14),
-        0 14px 28px -8px var(--ts-accent-glow);
+      background: var(--ts-accent-hover);
+      filter: brightness(1.04);
     }
   }
 }
 
 .ts-btn-success {
-  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
-  color: #ffffff;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12),
-    0 10px 22px -6px rgba(5, 150, 105, 0.42);
+  background: #10b981;
+  color: #050505;
+  border-color: transparent;
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
-      filter: brightness(1.05);
+      background: #34d399;
     }
   }
 }
 
 .ts-shell.dark-mode .ts-btn-success {
-  background: linear-gradient(135deg, #047857 0%, #059669 100%);
-  color: #ffffff;
+  background: #10b981;
+  color: #050505;
 }
 
 .ts-btn-dark {
   background: var(--ts-ink);
-  color: #f8fafc;
-  box-shadow: var(--ts-depth-1);
+  color: var(--ts-bg);
+  border-color: transparent;
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
       background: var(--ts-ink-hover);
-      box-shadow: var(--ts-depth-2);
-    }
-  }
-}
-
-.ts-shell.dark-mode .ts-btn-dark {
-  background: #f8fafc;
-  color: #0b1120;
-
-  @media (hover: hover) {
-    &:hover:not(:disabled) {
-      background: #ffffff;
     }
   }
 }
 
 .ts-btn-light {
-  background: var(--ts-surface);
+  background: var(--ts-elevated);
   color: var(--ts-text);
   border-color: var(--ts-border-strong);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
       background: var(--ts-surface-hover);
-      border-color: var(--ts-accent);
-      box-shadow: var(--ts-depth-1);
+      border-color: var(--ts-border-accent);
     }
   }
 }
 
 .ts-btn-ghost {
-  background: var(--ts-sunk);
-  color: var(--ts-text);
-  border-color: var(--ts-hair);
+  background: var(--ts-elevated);
+  color: var(--ts-text-2);
+  border-color: var(--ts-border-strong);
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
       background: var(--ts-surface-hover);
-      border-color: var(--ts-border-strong);
+      color: var(--ts-text);
+      border-color: var(--ts-border-accent);
     }
   }
 }
 
 // Standardized Input Field Controls
 .ts-field-clear {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--ts-r-btn);
   background: transparent;
   color: var(--ts-text-3);
   display: grid;
@@ -588,16 +561,11 @@ kbd {
   flex-shrink: 0;
   touch-action: manipulation;
   transition: background-color var(--ts-t-in) var(--ts-ease),
-    color var(--ts-t-in) var(--ts-ease),
-    transform var(--ts-dur-press) var(--ts-ease);
+    color var(--ts-t-in) var(--ts-ease);
 
   &:hover:not(:disabled) {
-    background: var(--ts-sunk);
+    background: var(--ts-surface-hover);
     color: var(--ts-text);
-  }
-
-  &:active:not(:disabled) {
-    transform: scale(0.94);
   }
 
   &:disabled {
@@ -607,15 +575,15 @@ kbd {
 }
 
 .ts-field-btn {
-  min-height: 44px;
+  min-height: 40px;
   padding: 0 14px;
-  border-radius: 11px;
+  border-radius: var(--ts-r-btn);
   border: 1px solid var(--ts-border-strong);
-  background: var(--ts-surface);
+  background: var(--ts-elevated);
   color: var(--ts-text);
   font-family: var(--ts-sans);
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -624,11 +592,9 @@ kbd {
   flex-shrink: 0;
   white-space: nowrap;
   touch-action: manipulation;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   transition: background-color var(--ts-t-in) var(--ts-ease),
     border-color var(--ts-t-in) var(--ts-ease),
-    color var(--ts-t-in) var(--ts-ease),
-    transform var(--ts-dur-press) var(--ts-ease);
+    color var(--ts-t-in) var(--ts-ease);
 
   &:hover:not(:disabled) {
     background: var(--ts-surface-hover);
@@ -636,20 +602,15 @@ kbd {
     color: var(--ts-label);
   }
 
-  &:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-
   &:disabled {
-    opacity: 0.46;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 
   &.is-copied {
     background: var(--ts-success-bg);
-    border-color: transparent;
+    border-color: var(--ts-success);
     color: var(--ts-success);
-    box-shadow: none;
   }
 }
 
@@ -657,11 +618,11 @@ kbd {
 .ts-tabs {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
+  gap: 3px;
+  padding: 3px;
   border-radius: var(--ts-r-tabs);
   background: var(--ts-sunk);
-  border: 1px solid var(--ts-hair);
+  border: 1px solid var(--ts-border-strong);
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
@@ -672,18 +633,18 @@ kbd {
 }
 
 .ts-tab {
-  min-height: 42px;
+  min-height: 38px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 6px 14px;
-  border: 0;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
   border-radius: var(--ts-r-tab);
   background: transparent;
   color: var(--ts-text-2);
   font-family: var(--ts-sans);
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -691,14 +652,15 @@ kbd {
   touch-action: manipulation;
   transition: background-color var(--ts-t-in) var(--ts-ease),
     color var(--ts-t-in) var(--ts-ease),
-    box-shadow var(--ts-t-in) var(--ts-ease);
+    border-color var(--ts-t-in) var(--ts-ease);
 
   &:hover:not(:disabled) {
     color: var(--ts-text);
+    background: rgba(255, 255, 255, 0.04);
   }
 
   &:disabled {
-    opacity: 0.46;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 
@@ -715,10 +677,9 @@ kbd {
   &[aria-selected="true"],
   &[aria-current="page"],
   &.is-active {
-    background: var(--ts-elevated);
-    color: var(--ts-text);
-    box-shadow: 0 0 0 1px var(--ts-hair),
-      0 3px 10px -3px rgba(15, 23, 42, 0.14);
+    background: var(--ts-surface-hover);
+    color: var(--ts-label);
+    border-color: var(--ts-accent);
   }
 }
 
@@ -726,10 +687,9 @@ kbd {
   &[aria-selected="true"],
   &[aria-current="page"],
   &.is-active {
-    background: var(--ts-elevated);
-    color: var(--ts-text);
-    box-shadow: 0 0 0 1px var(--ts-border-strong),
-      0 4px 12px -3px rgba(0, 0, 0, 0.6);
+    background: #262626;
+    color: var(--ts-label);
+    border-color: var(--ts-accent);
   }
 }
 
@@ -738,66 +698,66 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 11px;
+  height: 26px;
+  padding: 0 10px;
   border-radius: var(--ts-r-chip);
-  background: var(--ts-sunk);
-  border: 1px solid var(--ts-hair);
+  background: var(--ts-elevated);
+  border: 1px solid var(--ts-border-strong);
   color: var(--ts-text-2);
   font-family: var(--ts-sans);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .ts-chip-accent {
   background: var(--ts-accent-soft);
-  border-color: transparent;
+  border-color: var(--ts-accent);
   color: var(--ts-label);
 }
 
 .ts-chip-success {
   background: var(--ts-success-bg);
-  border-color: transparent;
+  border-color: rgba(16, 185, 129, 0.4);
   color: var(--ts-success);
 }
 
 .ts-chip-warn {
   background: var(--ts-warn-bg);
-  border-color: transparent;
+  border-color: rgba(200, 170, 110, 0.45);
   color: var(--ts-warn);
 }
 
 .ts-chip-error {
   background: var(--ts-error-bg);
-  border-color: transparent;
+  border-color: rgba(222, 43, 43, 0.45);
   color: var(--ts-error);
 }
 
-// Official Brand Platform Emblems
+// Official Brand Platform Emblems (crisp broadcast square badges)
 .ts-dl-badge {
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
   display: grid;
   place-items: center;
-  font-size: 19px;
+  font-size: 18px;
   color: #ffffff;
-  background: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.35);
+  background: #1c1c1c;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   flex-shrink: 0;
-  transition: transform 0.22s var(--ts-ease-expo),
-    box-shadow 0.22s var(--ts-ease);
+  transition: transform 0.18s var(--ts-ease-expo),
+    border-color 0.18s var(--ts-ease);
 }
 
 .ts-dl-badge-tiktok {
-  background: linear-gradient(145deg, #18181b 0%, #09090b 100%);
+  background: #18181b;
+  border-color: rgba(0, 242, 234, 0.35);
 }
 
 .ts-dl-badge-facebook {
-  background: linear-gradient(145deg, #1877f2 0%, #0d5bd9 100%);
+  background: #1877f2;
 }
 
 .ts-dl-badge-instagram {
@@ -805,18 +765,18 @@ kbd {
 }
 
 .ts-dl-badge-capcut {
-  background: linear-gradient(145deg, #059669 0%, #0d9488 100%);
+  background: #0d8a5f;
 }
 
 .ts-dl-badge-youtube {
-  background: linear-gradient(145deg, #ff1f1f 0%, #dc2626 100%);
+  background: #cc0000;
 }
 
 // Motion Keyframes (GPU opacity + transform only)
 @keyframes tsFadeUp {
   from {
     opacity: 0.01;
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;
@@ -827,7 +787,7 @@ kbd {
 @keyframes tsPanelSwap {
   from {
     opacity: 0.01;
-    transform: translate3d(0, 6px, 0);
+    transform: translate3d(0, 5px, 0);
   }
   to {
     opacity: 1;
@@ -838,7 +798,7 @@ kbd {
 @keyframes tsRouteEnter {
   from {
     opacity: 0.01;
-    transform: translate3d(0, 6px, 0);
+    transform: translate3d(0, 5px, 0);
   }
   to {
     opacity: 1;
@@ -849,7 +809,7 @@ kbd {
 @keyframes tsPopoverIn {
   from {
     opacity: 0.01;
-    transform: translate3d(0, -6px, 0) scale(0.97);
+    transform: translate3d(0, -4px, 0) scale(0.98);
   }
   to {
     opacity: 1;
@@ -860,7 +820,7 @@ kbd {
 @keyframes tsDrawerIn {
   from {
     opacity: 0.01;
-    transform: translate3d(0, -10px, 0);
+    transform: translate3d(0, -8px, 0);
   }
   to {
     opacity: 1;
@@ -880,7 +840,7 @@ kbd {
 @keyframes tsAccordionIn {
   from {
     opacity: 0.01;
-    transform: translate3d(0, -4px, 0);
+    transform: translate3d(0, -3px, 0);
   }
   to {
     opacity: 1;
@@ -897,18 +857,8 @@ kbd {
   }
 }
 
-@keyframes tsAuroraDrift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(2%, -2%, 0) scale(1.04);
-  }
-}
-
 .ts-fade-up {
-  animation: tsFadeUp 0.36s var(--ts-ease-expo) both;
+  animation: tsFadeUp 0.28s var(--ts-ease-expo) both;
 }
 
 @keyframes tsSpin {
@@ -939,22 +889,9 @@ kbd {
 
 // Adaptive Performance Modes (LITE / BALANCED)
 html[data-perf="lite"] {
-  --ts-depth-1: 0 1px 2px rgba(15, 23, 42, 0.06);
-  --ts-depth-2: 0 2px 6px rgba(15, 23, 42, 0.1);
-  --ts-depth-3: 0 4px 12px rgba(15, 23, 42, 0.14);
-
-  .ts-header,
-  .ts-ai-backdrop,
-  .ts-xray-backdrop,
-  .nx-hero-dock,
-  .ts-fab-dock {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-
-  .nx-hero-aurora {
-    display: none !important;
-  }
+  --ts-depth-1: none;
+  --ts-depth-2: none;
+  --ts-depth-3: 0 4px 12px rgba(0, 0, 0, 0.35);
 
   .ts-fade-up,
   .ts-route-stage {
@@ -967,11 +904,11 @@ html[data-perf="lite"] {
 }
 
 html[data-perf="balanced"] {
-  --ts-depth-2: 0 3px 10px -2px rgba(15, 23, 42, 0.08);
-  --ts-depth-3: 0 8px 20px -6px rgba(15, 23, 42, 0.14);
+  --ts-depth-2: 0 4px 12px rgba(0, 0, 0, 0.25);
+  --ts-depth-3: 0 8px 20px rgba(0, 0, 0, 0.45);
 }
 
-// Accessible Dynamic Text Scaling (UUPM §1 dynamic-type)
+// Accessible Dynamic Text Scaling
 html[data-font-scale="large"] {
   font-size: 112%;
 
@@ -984,10 +921,10 @@ html[data-font-scale="large"] {
 @keyframes tsSpotlightPulse {
   0%,
   100% {
-    box-shadow: 0 0 0 3px var(--ts-accent), 0 0 0 7px var(--ts-accent-soft);
+    box-shadow: 0 0 0 2px var(--ts-accent), 0 0 0 6px var(--ts-accent-soft);
   }
   50% {
-    box-shadow: 0 0 0 4px var(--ts-accent), 0 0 0 12px var(--ts-accent-soft);
+    box-shadow: 0 0 0 3px var(--ts-accent), 0 0 0 10px var(--ts-accent-soft);
   }
 }
 
@@ -1001,7 +938,7 @@ html[data-font-scale="large"] {
 @media (prefers-reduced-motion: reduce) {
   .ts-spotlight-pulse {
     animation: none;
-    outline: 3px solid var(--ts-accent);
-    outline-offset: 4px;
+    outline: 2px solid var(--ts-accent);
+    outline-offset: 3px;
   }
 }

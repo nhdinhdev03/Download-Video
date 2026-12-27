@@ -23,8 +23,8 @@ export default defineConfig({
         short_name: "Nhdinh",
         description:
           "Tải video nhanh, miễn phí, chất lượng cao từ YouTube, TikTok, Facebook, Instagram và CapCut không logo.",
-        theme_color: "#f8fafc",
-        background_color: "#f8fafc",
+        theme_color: "#111111",
+        background_color: "#050505",
         display: "standalone",
         icons: [
           {
