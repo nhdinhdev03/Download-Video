@@ -44,7 +44,6 @@ import video.example.com.model.ErrorCode;
 import video.example.com.model.Platform;
 import video.example.com.model.Quality;
 import video.example.com.model.VideoInfo;
-import video.example.com.service.AnalyticsService;
 import video.example.com.service.CapCutService;
 import video.example.com.service.DownloadJobService;
 import video.example.com.service.DownloadListener;
@@ -72,7 +71,6 @@ public class VideoController {
     private final CapCutService capCut;
     private final DownloadJobService jobs;
     private final DownloaderProperties props;
-    private final AnalyticsService analytics;
     private final ScheduledExecutorService sseHeartbeat = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "sse-heartbeat");
         t.setDaemon(true);
@@ -80,12 +78,11 @@ public class VideoController {
     });
 
     public VideoController(YtDlpService ytDlp, CapCutService capCut, DownloadJobService jobs,
-            DownloaderProperties props, AnalyticsService analytics) {
+            DownloaderProperties props) {
         this.ytDlp = ytDlp;
         this.capCut = capCut;
         this.jobs = jobs;
         this.props = props;
-        this.analytics = analytics;
     }
 
     @PreDestroy
@@ -105,8 +102,7 @@ public class VideoController {
             Platform platform,
             String cleanUrl,
             Quality quality,
-            boolean originalCodec,
-            String clickId) {
+            boolean originalCodec) {
     }
 
     @FunctionalInterface
@@ -117,18 +113,16 @@ public class VideoController {
     @GetMapping(value = "/{platform}/download/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(@PathVariable String platform, @RequestParam(required = false) String url,
             @RequestParam(required = false, defaultValue = "best") String quality,
-            @RequestParam(required = false) String clickId, HttpServletResponse response) {
-        Platform fallbackPlatform = Platform.fromId(platform).orElse(null);
+            HttpServletResponse response) {
         return openDownloadStream(() -> {
             String clean = cleanUrl(url);
             Platform p = resolve(platform, clean);
             Quality q = Quality.parse(quality);
-            return new DownloadTarget(p, clean, q, false, clickId);
-        }, fallbackPlatform, clickId, response);
+            return new DownloadTarget(p, clean, q, false);
+        }, response);
     }
 
-    SseEmitter openDownloadStream(TargetResolver targetResolver, Platform fallbackPlatform, String fallbackClickId,
-            HttpServletResponse response) {
+    SseEmitter openDownloadStream(TargetResolver targetResolver, HttpServletResponse response) {
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-cache, no-transform");
         response.setHeader("X-Accel-Buffering", "no");
 
@@ -213,7 +207,6 @@ public class VideoController {
 
             @Override
             public void onDone(String jobId, Path file, long size) {
-                recordOutcome(true);
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("type", "done");
                 m.put("id", jobId);
@@ -234,7 +227,6 @@ public class VideoController {
 
             @Override
             public void onError(String code, String message) {
-                recordOutcome(false);
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("type", "error");
                 m.put("message", message);
@@ -243,15 +235,6 @@ public class VideoController {
                 }
                 send(m);
                 finish();
-            }
-
-            private void recordOutcome(boolean fileReady) {
-                DownloadTarget target = resolvedTarget.get();
-                if (target != null) {
-                    analytics.recordDownloadOutcome(target.clickId(), target.platform(), fileReady);
-                } else if (fallbackPlatform != null) {
-                    analytics.recordDownloadOutcome(fallbackClickId, fallbackPlatform, fileReady);
-                }
             }
 
             private void send(Map<String, ?> data) {

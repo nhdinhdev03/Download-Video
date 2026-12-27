@@ -47,17 +47,14 @@ public class YouTubeController {
             @RequestParam(required = false) String url,
             @RequestParam(required = false, defaultValue = "best") String quality,
             @RequestParam(required = false, defaultValue = "compatible") String compat,
-            @RequestParam(required = false) String clickId,
             HttpServletResponse response) {
         return videoController.openDownloadStream(
                 () -> {
                     String clean = validateYouTubeUrl(url);
                     Quality q = Quality.parse(quality);
                     boolean originalCodec = "original".equalsIgnoreCase(compat == null ? "" : compat.trim());
-                    return new VideoController.DownloadTarget(Platform.YOUTUBE, clean, q, originalCodec, clickId);
+                    return new VideoController.DownloadTarget(Platform.YOUTUBE, clean, q, originalCodec);
                 },
-                Platform.YOUTUBE,
-                clickId,
                 response);
     }
 

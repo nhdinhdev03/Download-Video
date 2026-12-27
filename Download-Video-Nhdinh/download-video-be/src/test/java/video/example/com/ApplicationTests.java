@@ -23,17 +23,14 @@ import org.springframework.web.context.request.async.AsyncRequestNotUsableExcept
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import video.example.com.config.AiAssistantProperties;
-import video.example.com.config.AnalyticsProperties;
 import video.example.com.controller.ApiExceptionHandler;
 import video.example.com.controller.VideoController;
 import video.example.com.model.ApiException;
 import video.example.com.model.ErrorCode;
 import video.example.com.model.Platform;
 import video.example.com.model.Quality;
-import video.example.com.service.AdminAuthService;
 import video.example.com.service.AiAssistantService;
 import video.example.com.service.AiProviderClient;
-import video.example.com.service.AnalyticsService;
 import video.example.com.service.CapCutService;
 import video.example.com.service.CapCutWatermarkCleaner;
 import video.example.com.service.ErrorTranslator;
@@ -352,116 +349,6 @@ class ApplicationTests {
         assertEquals(90, videoDone.orElseThrow());
         var audioHalf = (java.util.OptionalInt) update.invoke(tracker, "140", "50.0%");
         assertEquals(95, audioHalf.orElseThrow());
-    }
-
-    @Test
-    void analyticsDeduplicatesConcurrentlyPersistsAcrossRestartsAndProtectsAdmin(@TempDir Path tempDir)
-            throws Exception {
-        AnalyticsProperties props = new AnalyticsProperties(tempDir.toString(), "admin", "secret-pass", 24, 120);
-        ObjectMapper mapper = new ObjectMapper();
-
-        AnalyticsService service = new AnalyticsService(props, mapper);
-        var initMethod = AnalyticsService.class.getDeclaredMethod("init");
-        initMethod.setAccessible(true);
-        initMethod.invoke(service);
-
-        // Path sanitization: strips query strings and rejects admin/api paths
-        assertEquals("/download/tiktok", AnalyticsService.sanitizePublicPath("/download/tiktok?url=secret&ref=1"));
-        assertEquals("/", AnalyticsService.sanitizePublicPath("/?utm_source=test"));
-        assertEquals(null, AnalyticsService.sanitizePublicPath("/admin"));
-        assertEquals(null, AnalyticsService.sanitizePublicPath("/admin/analytics"));
-        assertEquals(null, AnalyticsService.sanitizePublicPath("/api/analytics/events"));
-
-        // Public API allow-list rejects client-forged terminal outcomes and admin paths
-        assertThrows(ApiException.class, () -> service.recordPublicEvent(
-                "evt-forged-1", "file_ready", "vis_1", "clk_1", "/download/tiktok", "tiktok"));
-        assertThrows(ApiException.class, () -> service.recordPublicEvent(
-                "evt-forged-2", "download_failed", "vis_1", "clk_1", "/download/tiktok", "tiktok"));
-        assertThrows(ApiException.class, () -> service.recordPublicEvent(
-                "evt-admin-1", "page_view", "vis_1", null, "/admin/analytics", null));
-
-        // Same visitor opening two pages -> 2 page views, 1 unique visitor
-        assertTrue(service.recordPublicEvent("pv-1", "page_view", "vis_same", null, "/?fbclid=1", null));
-        assertFalse(service.recordPublicEvent("pv-1", "page_view", "vis_same", null, "/", null));
-        assertTrue(service.recordPublicEvent("pv-2", "page_view", "vis_same", null, "/download/tiktok", null));
-
-        // Concurrent duplicate download_click with identical clickId -> counted strictly once
-        ExecutorService pool = Executors.newFixedThreadPool(2);
-        CountDownLatch ready = new CountDownLatch(2);
-        CountDownLatch go = new CountDownLatch(1);
-        Future<Boolean> f1 = pool.submit(() -> {
-            ready.countDown();
-            go.await();
-            return service.recordPublicEvent("click:clk_dup", "download_click", "vis_same", "clk_dup",
-                    "/download/youtube", "youtube");
-        });
-        Future<Boolean> f2 = pool.submit(() -> {
-            ready.countDown();
-            go.await();
-            return service.recordPublicEvent("click:clk_dup", "download_click", "vis_same", "clk_dup",
-                    "/download/youtube", "youtube");
-        });
-        ready.await();
-        go.countDown();
-        int recordedCount = (f1.get() ? 1 : 0) + (f2.get() ? 1 : 0);
-        pool.shutdownNow();
-        assertEquals(1, recordedCount, "Concurrent duplicate clickId must count exactly once");
-
-        // Second explicit click creates a new clickId
-        assertTrue(service.recordPublicEvent("click:clk_second", "download_click", "vis_other", "clk_second",
-                "/download/tiktok", "tiktok"));
-
-        // Backend-verified outcomes linked by clickId (deduplicated per clickId)
-        assertTrue(service.recordDownloadOutcome("clk_dup", Platform.YOUTUBE, true));
-        assertFalse(service.recordDownloadOutcome("clk_dup", Platform.YOUTUBE, true));
-        assertFalse(service.recordDownloadOutcome("clk_dup", Platform.YOUTUBE, false));
-        assertTrue(service.recordDownloadOutcome("clk_second", Platform.TIKTOK, false));
-
-        @SuppressWarnings("unchecked")
-        Map<String, Object> beforeRestart = (Map<String, Object>) service.summarize("today", null, null, "all")
-                .get("totals");
-        assertEquals(2L, beforeRestart.get("pageViews"));
-        assertEquals(2, beforeRestart.get("uniqueVisitors"));
-        assertEquals(2L, beforeRestart.get("downloadClicks"));
-        assertEquals(1L, beforeRestart.get("filesReady"));
-        assertEquals(1L, beforeRestart.get("downloadFailed"));
-
-        // Simulate backend restart with a fresh AnalyticsService pointing at the same dataDir
-        AnalyticsService restarted = new AnalyticsService(props, mapper);
-        initMethod.invoke(restarted);
-        Map<String, Object> summaryAfterRestart = restarted.summarize("today", null, null, "all");
-        assertEquals("Asia/Ho_Chi_Minh", summaryAfterRestart.get("timezone"));
-        assertEquals(false, summaryAfterRestart.get("supportsUserAccounts"));
-        @SuppressWarnings("unchecked")
-        Map<String, Object> afterTotals = (Map<String, Object>) summaryAfterRestart.get("totals");
-        assertEquals(beforeRestart, afterTotals, "Analytics totals must persist across backend restarts");
-
-        // Platform filter applies only to download metrics, not pageViews
-        @SuppressWarnings("unchecked")
-        Map<String, Object> ytTotals = (Map<String, Object>) restarted.summarize("today", null, null, "youtube")
-                .get("totals");
-        assertEquals(2L, ytTotals.get("pageViews"));
-        assertEquals(1L, ytTotals.get("downloadClicks"));
-        assertEquals(1L, ytTotals.get("filesReady"));
-        assertEquals(0L, ytTotals.get("downloadFailed"));
-
-        // Admin auth enforces 401 for missing/wrong credentials and 403 for non-admin roles
-        AdminAuthService auth = new AdminAuthService(props);
-        ApiException missingAuth = assertThrows(ApiException.class, () -> auth.requireAdmin(null));
-        assertEquals(401, missingAuth.status());
-        ApiException wrongPass = assertThrows(ApiException.class, () -> auth.login("admin", "wrong", "127.0.0.1"));
-        assertEquals(401, wrongPass.status());
-
-        AdminAuthService.AdminSession userSession = auth.createSessionForRole("viewer", "USER");
-        ApiException nonAdmin = assertThrows(ApiException.class,
-                () -> auth.requireAdmin("Bearer " + userSession.token()));
-        assertEquals(403, nonAdmin.status());
-
-        AdminAuthService.AdminSession adminSession = auth.login("admin", "secret-pass", "127.0.0.1");
-        assertEquals("ADMIN", auth.requireAdmin("Bearer " + adminSession.token()).role());
-        auth.logout("Bearer " + adminSession.token());
-        assertEquals(401, assertThrows(ApiException.class,
-                () -> auth.requireAdmin("Bearer " + adminSession.token())).status());
     }
 
     @Test
