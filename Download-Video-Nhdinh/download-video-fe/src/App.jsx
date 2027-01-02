@@ -3,8 +3,8 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import ErrorBoundary from "./components/ErrorBoundary/ErrorBoundary";
 import { I18nProvider } from "./i18n/I18nContext";
 import MainLayout from "./layouts/MainLayout";
+import Home from "./pages/Home/Home";
 
-const Home = lazy(() => import("./pages/Home/Home"));
 const PlatformDownloader = lazy(() =>
   import("./components/DownloaderShell/PlatformDownloader")
 );

@@ -212,7 +212,7 @@ const en = {
     "heroTitleLine2": "keep original sharpness.",
     "heroSub": "Paste any YouTube, TikTok, Facebook, Instagram, or CapCut no-logo link — auto-detect the channel, preview stream specs, and save MP4/MP3 smoothly.",
     "quickLabel": "Paste video link",
-    "quickPlaceholder": "Paste YouTube, TikTok, Facebook, Instagram, or CapCut link...",
+    "quickPlaceholder": "Paste or drop a video link here…",
     "clearUrl": "Clear link",
     "pasteTitle": "Paste from clipboard",
     "pasteAria": "Paste link from clipboard",

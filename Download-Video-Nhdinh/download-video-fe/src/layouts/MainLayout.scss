@@ -23,7 +23,7 @@
 
   // Prevent sticky header from obscuring anchor jump targets (#faq, #recent-downloads, #luu-y)
   [id] {
-    scroll-margin-top: 76px;
+    scroll-margin-top: 88px;
   }
 }
 
@@ -32,9 +32,7 @@
   min-width: 0;
 }
 
-.ts-route-stage {
-  animation: tsRouteEnter 0.18s var(--ts-ease-expo) both;
-}
+
 
 // Accessible Skip Link
 .ts-skip {
@@ -54,11 +52,5 @@
 
   &:focus {
     transform: translateY(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ts-route-stage {
-    animation: none !important;
   }
 }

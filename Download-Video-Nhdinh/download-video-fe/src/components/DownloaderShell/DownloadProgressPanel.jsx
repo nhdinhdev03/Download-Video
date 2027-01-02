@@ -132,7 +132,7 @@ function DownloadProgressPanel({ progressStore, platformId, platformName }) {
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={roundedProgress ?? 0}
+        aria-valuenow={roundedProgress ?? undefined}
         aria-valuetext={
           roundedProgress !== null && roundedProgress > 0
             ? `${roundedProgress}%`
@@ -148,7 +148,7 @@ function DownloadProgressPanel({ progressStore, platformId, platformName }) {
           }
           style={
             roundedProgress !== null && roundedProgress > 0
-              ? { width: `${roundedProgress}%` }
+              ? { transform: `scaleX(${roundedProgress / 100})` }
               : undefined
           }
         />

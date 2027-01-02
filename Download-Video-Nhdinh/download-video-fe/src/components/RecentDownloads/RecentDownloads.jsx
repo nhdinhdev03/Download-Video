@@ -1,8 +1,6 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import {
   FaCheck,
-  FaClock,
-  FaHistory,
   FaRedo,
   FaRegCopy,
   FaSearch,
@@ -10,6 +8,7 @@ import {
   FaTrashAlt,
   FaUndo,
 } from "react-icons/fa";
+import { LuHistory, LuListVideo } from "react-icons/lu";
 import { useNavigate } from "react-router-dom";
 import { PLATFORM_NAV_ITEMS, PLATFORM_NAV_MAP } from "../../config/navigation";
 import { useClipboardCopy } from "../../hooks/useClipboardCopy";
@@ -33,7 +32,7 @@ const GROUP_LABEL_KEYS = {
 
 function resolveThumbnailSrc(rawThumb) {
   if (!rawThumb) return "";
-  if (rawThumb.startsWith("/api/thumbnail?url=")) return rawThumb;
+  if (rawThumb.startsWith("/api/thumbnail?url=")) return API_BASE + rawThumb.slice(4);
   if (/^https?:\/\//i.test(rawThumb)) {
     return `${API_BASE}/thumbnail?url=${encodeURIComponent(rawThumb)}`;
   }
@@ -199,7 +198,7 @@ function RecentDownloads({ onRedownload, className = "" }) {
         <div className="ts-recent-title-group">
           <div className="ts-recent-title-row">
             <span className="ts-recent-icon" aria-hidden="true">
-              <FaHistory size={13} />
+              <LuHistory size={22} />
             </span>
             <h2 id="ts-recent-heading">{t("recent.title")}</h2>
             {items.length > 0 && (
@@ -366,7 +365,7 @@ function RecentDownloads({ onRedownload, className = "" }) {
       {items.length === 0 ? (
         <div className="ts-recent-empty">
           <div className="ts-recent-empty-row">
-            <FaClock size={14} aria-hidden="true" />
+            <span className="history-empty-icon" aria-hidden="true"><LuListVideo size={32} /></span>
             <strong>{t("recent.empty")}</strong>
           </div>
           <p className="ts-recent-empty-hint">{t("recent.emptyHint")}</p>

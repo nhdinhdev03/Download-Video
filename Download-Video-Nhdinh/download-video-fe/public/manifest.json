@@ -4,23 +4,23 @@
   "description": "Tải video nhanh, miễn phí, chất lượng cao từ YouTube, TikTok, Facebook, Instagram và CapCut không logo.",
   "icons": [
     {
-      "src": "favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
+      "src": "mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
     },
     {
-      "src": "logo192.jpg",
-      "type": "image/jpeg",
+      "src": "mark-192.png",
+      "type": "image/png",
       "sizes": "192x192"
     },
     {
-      "src": "logo512.png",
+      "src": "mark-512.png",
       "type": "image/png",
       "sizes": "512x512"
     }
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#f8fafc",
-  "background_color": "#f8fafc"
+  "theme_color": "#0a0e1a",
+  "background_color": "#0a0e1a"
 }

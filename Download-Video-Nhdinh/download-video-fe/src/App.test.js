@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import App from "./App";
 import { COPYRIGHT_ACK_KEY } from "./components/CopyrightNotice/CopyrightNoticeModal";
+import { resetHealthCacheForTests } from "./utils/api";
 import { RECENT_STORAGE_KEY } from "./utils/recentHistory";
 import {
   detectPlatform,
@@ -102,9 +103,12 @@ describe("validateUrl helpers", () => {
 
 describe("Nhdinh Downloader UI", () => {
   beforeEach(() => {
+    resetHealthCacheForTests();
     window.localStorage.clear();
     window.sessionStorage.clear();
     window.sessionStorage.setItem(COPYRIGHT_ACK_KEY, "1");
+    // jsdom does not implement file downloads. Assert the generated link instead.
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
     vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
       const urlStr = String(input);
       if (urlStr.includes("/health")) {
@@ -134,7 +138,7 @@ describe("Nhdinh Downloader UI", () => {
     ).toBeInTheDocument();
   });
 
-  test("renders homepage hero, live detection badge, and 4 platform tabs", async () => {
+  test("renders homepage hero, live detection badge, and 5 platform tabs", async () => {
     window.history.pushState({}, "", "/");
     render(React.createElement(App));
     expect(
@@ -276,7 +280,7 @@ describe("Nhdinh Downloader UI", () => {
     expect(shell).toHaveClass("dark-mode");
   });
 
-  test("renders guide page with table of contents and 4 platform sample switcher", async () => {
+  test("renders guide page with table of contents and 5 platform sample switcher", async () => {
     window.history.pushState({}, "", "/guide");
     render(React.createElement(App));
     expect(
@@ -968,6 +972,8 @@ describe("Nhdinh Downloader UI", () => {
           }),
         });
       });
+      expect(HTMLAnchorElement.prototype.click).toHaveBeenCalledTimes(1);
+      expect(HTMLAnchorElement.prototype.click.mock.instances[0].href).toMatch(/\/api\/files\/yt4k01$/);
       expect(
         screen.getByText(/Đã tối ưu để phát mượt trên điện thoại và máy tính/i)
       ).toBeInTheDocument();

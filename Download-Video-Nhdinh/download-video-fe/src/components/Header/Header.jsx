@@ -1,14 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import {
-  FaCheck,
-  FaDownload,
-  FaRobot,
-  FaTachometerAlt,
-} from "react-icons/fa";
+import { memo, lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { LuCheck, LuGauge, LuSparkles } from "react-icons/lu";
 import { Link, useLocation } from "react-router-dom";
 import { PALETTES } from "../../config/navigation";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { useScrollDirection } from "../../hooks/useScrollDirection";
+import { useScrollProgress } from "../../hooks/useScrollProgress";
 import { useI18n } from "../../i18n/I18nContext";
 import LanguageSelector from "../Shared/LanguageSelector";
 import ThemeToggle from "../Shared/ThemeToggle";
@@ -18,14 +13,7 @@ import "./Header.scss";
 // Mobile drawer is code-split and loaded only when the user actually taps the mobile menu
 const MobileNavigation = lazy(() => import("./MobileNavigation"));
 
-/**
- * Production-Ready Premium SaaS Header:
- * - Smart sticky transparent-to-glass transition + compact scroll shrink
- * - Zero-rerender rAF scroll-progress bar
- * - Conditional Desktop vs Mobile navigation mount (zero duplicate nav trees)
- * - Accessible dropdowns, Palette/Theme/Performance popover, Language switcher & AI shortcut
- */
-export default function Header({
+function Header({
   palette,
   setPalette,
   dark,
@@ -51,8 +39,8 @@ export default function Header({
   const paletteBtnRef = useRef(null);
   const menuBtnRef = useRef(null);
 
-  const { scrolled, compact } = useScrollDirection(progressBarRef);
-  const [openMenu, setOpenMenu] = useState(null); // null | "platforms" | "tools" | "lang" | "palette"
+  useScrollProgress(progressBarRef);
+  const [openMenu, setOpenMenu] = useState(null);
 
   const activePalette =
     PALETTES.find((p) => p.id === palette) || PALETTES[0];
@@ -115,18 +103,11 @@ export default function Header({
   return (
     <header
       data-xray="app-header"
-      className={
-        "ts-header" +
-        (scrolled ? " is-scrolled" : " is-top") +
-        (compact && !menuOpen ? " is-compact" : "") +
-        (menuOpen ? " is-open" : "")
-      }
+      className={"ts-header" + (menuOpen ? " is-open" : "")}
     >
       <div className="ts-wrap ts-header-inner">
         <Link className="ts-brand" to="/" aria-label="Nhdinh Downloader">
-          <span className="ts-brand-mark" aria-hidden="true">
-            <FaDownload />
-          </span>
+          <img className="ts-brand-mark" src="/mark.svg" width="38" height="38" alt="" />
           <span className="ts-brand-text">
             <span className="ts-brand-name">Nhdinh</span>
           </span>
@@ -207,7 +188,7 @@ export default function Header({
                         />
                         <span className="ts-palette-name">{name}</span>
                         {active && (
-                          <FaCheck
+                          <LuCheck
                             size={11}
                             className="ts-palette-check"
                             aria-hidden="true"
@@ -269,7 +250,7 @@ export default function Header({
             aria-pressed={xrayEnabled}
             title={`${t("xray.tabPerformance")} (Alt+Shift+X)`}
           >
-            <FaTachometerAlt size={14} aria-hidden="true" />
+            <LuGauge size={20} aria-hidden="true" />
           </button>
 
           <ThemeToggle dark={dark} onToggle={toggleDark} />
@@ -283,8 +264,8 @@ export default function Header({
               aria-label={t("nav.aiAssistant")}
               title={t("nav.aiAssistant")}
             >
-              <FaRobot size={13} aria-hidden="true" />
-              <span>AI</span>
+              <LuSparkles size={17} aria-hidden="true" />
+              <span>{t("nav.aiAssistant")}</span>
             </button>
           )}
 
@@ -336,3 +317,5 @@ export default function Header({
     </header>
   );
 }
+
+export default memo(Header);

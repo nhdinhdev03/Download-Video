@@ -53,7 +53,7 @@ export default function DesktopNavigation({
       <NavigationDropdown
         label={t("nav.platforms")}
         isOpen={openMenu === "platforms"}
-        onOpenChange={(next) => setOpenMenu(next ? "platforms" : null)}
+        onOpenChange={(next) => setOpenMenu((prev) => next ? "platforms" : prev === "platforms" ? null : prev)}
         isActive={isPlatformRoute}
         widthClass="is-wide"
       >
@@ -101,7 +101,7 @@ export default function DesktopNavigation({
       <NavigationDropdown
         label={t("nav.tools")}
         isOpen={openMenu === "tools"}
-        onOpenChange={(next) => setOpenMenu(next ? "tools" : null)}
+        onOpenChange={(next) => setOpenMenu((prev) => next ? "tools" : prev === "tools" ? null : prev)}
         widthClass="is-medium"
       >
         <p className="ts-nav-dd-heading">{t("nav.toolsMenuTitle")}</p>

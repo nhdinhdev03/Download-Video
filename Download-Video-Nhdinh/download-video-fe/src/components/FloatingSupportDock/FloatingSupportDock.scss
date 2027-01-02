@@ -18,7 +18,7 @@
     pointer-events: auto;
   }
 
-  @media (max-width: 640px) {
+  @media (max-width: 960px) {
     position: relative;
     inset: auto;
     align-self: flex-end;
@@ -64,7 +64,7 @@
     transform: translateY(0) scale(0.97);
   }
 
-  @media (max-width: 640px) {
+  @media (max-width: 960px) {
     padding-inline: 16px;
     span { font-size: 12.5px; }
   }
@@ -88,24 +88,43 @@
   }
 }
 
-.ts-shell.dark-mode .ts-fab-contact {
-  background: #1c1c1c;
-  color: #fafafa;
-  border-color: #303030;
-
-  &:hover,
-  &.is-open {
-    background: #262626;
-    border-color: #525252;
+@media (min-width: 961px) {
+  .ts-fab-dock {
+    flex-direction: column;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
   }
+  .ts-fab-btn {
+    height: 48px;
+    width: 48px;
+    padding: 0;
+    box-shadow: var(--ts-depth-2);
+    span { display: none; }
+  }
+  .ts-fab-contact { order: -1; }
 }
 
 // Floating Contact Popover anchored directly above the bottom-right buttons
 .ts-contact-popover {
   position: absolute;
-  bottom: calc(100% + 8px);
-  right: 0;
+  max-height: calc(100dvh - 100px);
+  @media (max-width: 960px) {
+    position: fixed;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    right: 12px;
+
+  }
+  @media (min-width: 961px) {
+    right: 0;
+    bottom: calc(100% + 8px);
+    max-height: calc(100dvh - 170px);
+  }
+
   width: min(326px, calc(100vw - 24px));
+  overflow-y: auto;
   padding: 16px;
   border-radius: var(--ts-r-card);
   background: var(--ts-surface);

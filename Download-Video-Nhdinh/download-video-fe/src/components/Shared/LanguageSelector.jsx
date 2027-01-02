@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { FaCheck, FaChevronDown, FaGlobe } from "react-icons/fa";
+import { LuCheck, LuChevronDown, LuGlobe } from "react-icons/lu";
 import { useI18n } from "../../i18n/I18nContext";
 
 /**
@@ -76,6 +76,7 @@ export default function LanguageSelector({
   };
 
   const isFooter = variant === "footer";
+  const label = isFooter ? language.nativeName : language.short;
   const ariaLabel = isFooter ? t("footer.languageLabel") : t("nav.changeLanguage");
 
   return (
@@ -92,16 +93,16 @@ export default function LanguageSelector({
           open ? " is-open" : ""
         }`}
         onClick={() => setOpen((prev) => !prev)}
-        aria-label={ariaLabel}
+        aria-label={`${label} — ${ariaLabel}`}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
         title={`${t("nav.languageHeading")}: ${language.nativeName}`}
       >
-        <FaGlobe size={13} aria-hidden="true" />
-        <span>{isFooter ? language.nativeName : language.short}</span>
+        <LuGlobe size={17} aria-hidden="true" />
+        <span>{label}</span>
         {isFooter && (
-          <FaChevronDown
+          <LuChevronDown
             size={10}
             className={`ts-lang-caret${open ? " is-open" : ""}`}
             aria-hidden="true"
@@ -143,7 +144,7 @@ export default function LanguageSelector({
                 <span className="ts-lang-code">{item.short}</span>
                 <span className="ts-palette-name">{item.nativeName}</span>
                 {active && (
-                  <FaCheck
+                  <LuCheck
                     size={11}
                     className="ts-palette-check"
                     aria-hidden="true"

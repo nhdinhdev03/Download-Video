@@ -183,7 +183,7 @@ export default function Guide() {
                   (copied ? " is-copied" : "")
                 }
                 onClick={() => copy(currentSample.sampleUrl, "sample")}
-                aria-label={t("guide.copySampleAria")}
+                title={t("guide.copySampleAria")}
               >
                 {copied ? <FaCheck size={12} /> : <FaRegCopy size={12} />}
                 <span>

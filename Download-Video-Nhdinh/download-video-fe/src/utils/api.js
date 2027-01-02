@@ -23,54 +23,38 @@ export const API_ORIGIN = API_BASE.replace(/\/api$/, "");
 let healthCache = { data: null, expiresAt: 0 };
 let healthInFlight = null;
 
-/**
- * Fetches backend health with a bounded 5-second timeout.
- */
-export async function fetchServerHealth(externalSignal) {
+async function fetchServerHealth() {
   const controller = new AbortController();
-  const onAbort = () => controller.abort();
-  if (externalSignal) {
-    if (externalSignal.aborted) {
-      controller.abort();
-    } else {
-      externalSignal.addEventListener("abort", onAbort, { once: true });
-    }
-  }
   const timer = setTimeout(() => controller.abort(), 5000);
   try {
-    const res = await fetch(`${API_BASE}/health`, {
-      method: "GET",
-      signal: controller.signal,
-    });
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
-    }
-    const json = await res.json();
-    healthCache = { data: json, expiresAt: Date.now() + 60_000 };
-    return json;
+    const res = await fetch(`${API_BASE}/health`, { signal: controller.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
   } finally {
     clearTimeout(timer);
-    if (externalSignal) {
-      externalSignal.removeEventListener("abort", onAbort);
-    }
   }
 }
 
-/**
- * Shared 60-second cached health check with in-flight deduplication.
- * Prevents duplicate /api/health requests from Footer status indicator
- * when downloader pages already checked health.
- */
-export function getCachedServerHealth(externalSignal) {
-  if (healthCache.data && Date.now() < healthCache.expiresAt) {
+// The shared request owns its timeout. Unmounting one consumer must not abort
+// another consumer's request (including on a StrictMode remount).
+export function getCachedServerHealth({ refresh = false } = {}) {
+  if (healthInFlight) return healthInFlight;
+  if (!refresh && healthCache.data && Date.now() < healthCache.expiresAt) {
     return Promise.resolve(healthCache.data);
   }
-  if (!healthInFlight) {
-    healthInFlight = fetchServerHealth(externalSignal).finally(() => {
-      healthInFlight = null;
+  healthCache.data = null;
+  const request = fetchServerHealth()
+    .then((data) => {
+      if (healthInFlight === request) {
+        healthCache = { data, expiresAt: Date.now() + 60_000 };
+      }
+      return data;
+    })
+    .finally(() => {
+      if (healthInFlight === request) healthInFlight = null;
     });
-  }
-  return healthInFlight;
+  healthInFlight = request;
+  return request;
 }
 
 export function resetHealthCacheForTests() {

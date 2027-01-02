@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
+import Signal from "../Shared/Signal";
 import "./CoverStage.scss";
 
 const MAX_TILT_DEG = 2.5;
@@ -75,6 +76,7 @@ function CoverStage({
   }, []);
 
   useEffect(() => {
+    if (!showThumb || !canUseFinePointerDepth()) return;
     const stage = stageRef.current;
     let observer = null;
 
@@ -115,7 +117,7 @@ function CoverStage({
       window.removeEventListener("resize", invalidateRect);
       resetPlane();
     };
-  }, [resetPlane]);
+  }, [resetPlane, showThumb]);
 
   const flushFrame = useCallback(() => {
     rafRef.current = null;
@@ -149,6 +151,7 @@ function CoverStage({
 
   const handlePointerEnter = useCallback((e) => {
     if (
+      showThumb &&
       stageRef.current &&
       planeRef.current &&
       visibleRef.current &&
@@ -160,7 +163,7 @@ function CoverStage({
       rectRef.current = stageRef.current.getBoundingClientRect();
       planeRef.current.classList.add("is-interacting");
     }
-  }, []);
+  }, [showThumb]);
 
   const handlePointerMove = useCallback(
     (e) => {
@@ -213,8 +216,8 @@ function CoverStage({
         }
       >
         {stageState === "loading" && (
-          <div className="ts-cover-skeleton" aria-hidden="true">
-            <span className="ts-cover-skel-shimmer" />
+          <div className="ts-cover-skeleton is-processing" aria-hidden="true">
+            <Signal />
             <div className="ts-cover-skel-badge">
               <span className={`ts-dl-badge ts-dl-badge-${platformId}`}>
                 <Icon />
@@ -225,6 +228,7 @@ function CoverStage({
 
         {stageState === "standby" && (
           <div className="ts-cover-standby" aria-hidden="true">
+            <Signal />
             <div className="ts-cover-standby-core">
               <span className={`ts-dl-badge ts-dl-badge-${platformId}`}>
                 <Icon />
@@ -283,10 +287,10 @@ function CoverStage({
 
       {/* Stationary HUD badges — strictly outside the tilting plane so text never wobbles */}
       <div className="ts-cover-hud" aria-hidden="true">
-        <span className="ts-cover-pill ts-cover-pill-platform">
+        {preview && <span className="ts-cover-pill ts-cover-pill-platform">
           <Icon size={11} />
           <span>{platformName}</span>
-        </span>
+        </span>}
 
         <div className="ts-cover-hud-bottom">
           {isPortrait && preview && (

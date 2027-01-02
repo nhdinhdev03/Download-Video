@@ -1,6 +1,5 @@
 import {
   FaCommentDots,
-  FaDownload,
   FaEnvelope,
   FaFacebookMessenger,
   FaGithub,
@@ -24,9 +23,7 @@ export default function FooterBrand() {
   return (
     <div className="ts-foot-brand-col">
       <Link className="ts-brand" to="/" aria-label="Nhdinh Downloader">
-        <span className="ts-brand-mark" aria-hidden="true">
-          <FaDownload />
-        </span>
+        <img className="ts-brand-mark" src="/mark.svg" width="38" height="38" alt="" />
         <span className="ts-brand-text">
           <span className="ts-brand-name">Nhdinh</span>
         </span>

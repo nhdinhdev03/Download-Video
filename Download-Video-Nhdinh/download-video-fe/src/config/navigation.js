@@ -19,33 +19,33 @@ export const AUTHOR_INFO = {
 export const PALETTES = [
   {
     id: "cobalt",
-    swatch: "linear-gradient(135deg, #00c8c8, #10e4f9)",
-    themeColor: "#f4f6f8",
-    darkThemeColor: "#050505",
+    swatch: "linear-gradient(135deg, #5077ff, #925bf7)",
+    themeColor: "#f4f6fc",
+    darkThemeColor: "#0a0e1a",
   },
   {
     id: "emerald",
     swatch: "linear-gradient(135deg, #059669, #14b8a6)",
-    themeColor: "#f4f6f8",
-    darkThemeColor: "#050505",
+    themeColor: "#f4f6fc",
+    darkThemeColor: "#0a0e1a",
   },
   {
     id: "vermilion",
     swatch: "linear-gradient(135deg, #f97316, #ec4899)",
-    themeColor: "#f4f6f8",
-    darkThemeColor: "#050505",
+    themeColor: "#f4f6fc",
+    darkThemeColor: "#0a0e1a",
   },
   {
     id: "amber",
     swatch: "linear-gradient(135deg, #d97706, #f43f5e)",
-    themeColor: "#f4f6f8",
-    darkThemeColor: "#050505",
+    themeColor: "#f4f6fc",
+    darkThemeColor: "#0a0e1a",
   },
   {
     id: "crimson",
     swatch: "linear-gradient(135deg, #e11d48, #8b5cf6)",
-    themeColor: "#f4f6f8",
-    darkThemeColor: "#050505",
+    themeColor: "#f4f6fc",
+    darkThemeColor: "#0a0e1a",
   },
 ];
 

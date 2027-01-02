@@ -1,5 +1,3 @@
-// LoL Esports Broadcast Footer — Solid #000000 with crisp 1px #252c32 top rule
-
 .ts-footer {
   position: relative;
   margin-top: clamp(48px, 6vw, 72px);
@@ -103,7 +101,7 @@
 .ts-foot-author {
   margin: 0;
   font-size: 12px;
-  color: #737373;
+  color: var(--ts-footer-muted);
 
   a,
   strong {
@@ -113,7 +111,7 @@
     transition: color 0.14s var(--ts-ease);
 
     &:hover {
-      color: #10e4f9;
+      color: #b0afff;
       text-decoration: underline;
     }
   }
@@ -130,9 +128,9 @@
 .ts-foot-social-btn {
   width: 36px;
   height: 36px;
-  border-radius: 4px;
-  border: 1px solid #303030;
-  background: #141414;
+  border-radius: 10px;
+  border: 1px solid var(--ts-footer-border);
+  background: #131a2b;
   color: #d4d4d4;
   display: grid;
   place-items: center;
@@ -143,8 +141,8 @@
 
   &:hover {
     color: #050505;
-    border-color: #00c8c8;
-    background: #00c8c8;
+    border-color: #b0afff;
+    background: #b0afff;
   }
 
   @media (max-width: 680px) {
@@ -168,7 +166,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.09em;
-  color: #737373;
+  color: var(--ts-footer-muted);
 }
 
 .ts-foot-heading-wrap {
@@ -195,13 +193,13 @@
 }
 
 .ts-foot-acc-caret {
-  color: #8c8c8c;
+  color: var(--ts-footer-muted);
   transition: transform 0.18s var(--ts-ease-expo),
     color 0.14s var(--ts-ease);
 
   .ts-foot-col.is-open & {
     transform: rotate(180deg);
-    color: #10e4f9;
+    color: #b0afff;
   }
 }
 
@@ -306,9 +304,9 @@
   font-size: 10.5px;
   font-weight: 700;
   padding: 2px 7px;
-  border-radius: 4px;
-  background: #141414;
-  border: 1px solid #303030;
+  border-radius: 10px;
+  background: #131a2b;
+  border: 1px solid var(--ts-footer-border);
   color: #a3a3a3;
 }
 
@@ -318,8 +316,8 @@
   gap: 7px;
   padding: 3px 10px;
   border-radius: 100px;
-  border: 1px solid #303030;
-  background: #141414;
+  border: 1px solid var(--ts-footer-border);
+  background: #131a2b;
   font-family: var(--ts-mono);
   font-size: 10.5px;
   font-weight: 700;
@@ -336,7 +334,7 @@
   }
 
   &.is-offline {
-    color: #ff4655;
+    color: #ff8b9b;
     border-color: rgba(222, 43, 43, 0.5);
   }
 }
@@ -376,8 +374,8 @@
   height: 34px;
   padding: 0 11px;
   border-radius: 100px;
-  border-color: #303030;
-  background: #141414;
+  border-color: var(--ts-footer-border);
+  background: #131a2b;
   color: #fafafa;
   font-family: var(--ts-sans);
   font-size: 12px;
@@ -385,7 +383,7 @@
   letter-spacing: 0;
 
   &:hover {
-    background: #262626;
+    background: #1c253c;
     border-color: #525252;
   }
 
@@ -407,8 +405,8 @@
   height: 34px;
   padding: 0 14px;
   border-radius: 100px;
-  border: 1px solid #303030;
-  background: #141414;
+  border: 1px solid var(--ts-footer-border);
+  background: #131a2b;
   color: #fafafa;
   font-family: var(--ts-sans);
   font-size: 12px;
@@ -423,8 +421,8 @@
 
   &:hover {
     color: #050505;
-    border-color: #00c8c8;
-    background: #00c8c8;
+    border-color: #b0afff;
+    background: #b0afff;
   }
 
   @media (max-width: 680px) {
@@ -440,7 +438,7 @@
   margin-top: 14px;
   font-size: 11.5px;
   line-height: 1.5;
-  color: #737373;
+  color: var(--ts-footer-muted);
 }
 
 @media (max-width: 680px) {

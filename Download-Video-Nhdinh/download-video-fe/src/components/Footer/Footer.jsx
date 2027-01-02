@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { APP_VERSION } from "../../config/navigation";
 import { useI18n } from "../../i18n/I18nContext";
 import { emitPlatformEvent } from "../../shared/services/platformBus";
@@ -15,7 +15,7 @@ import "./Footer.scss";
  * - One-shot IntersectionObserver reveal + lazy real System Status via `/api/health`
  * - Bottom bar with dynamic year, package version, real System Status, Language Selector & Back To Top
  */
-export default function Footer({
+function Footer({
   onOpenAi,
   onTogglePerformance,
   onOpenCopyright,
@@ -52,9 +52,8 @@ export default function Footer({
   useEffect(() => {
     if (!revealed) return undefined;
     let active = true;
-    const controller = new AbortController();
 
-    getCachedServerHealth(controller.signal)
+    getCachedServerHealth()
       .then((data) => {
         if (!active) return;
         if (data && data.ok !== false) {
@@ -70,7 +69,6 @@ export default function Footer({
 
     return () => {
       active = false;
-      controller.abort();
     };
   }, [revealed]);
 
@@ -141,3 +139,5 @@ export default function Footer({
     </footer>
   );
 }
+
+export default memo(Footer);

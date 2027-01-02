@@ -10,30 +10,29 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       workbox: {
-        globPatterns: ["**/*.{js,css,html,ico,png,jpg,jpeg,webp,svg}"],
+        globPatterns: ["**/*.{js,css,html,svg,woff2}", "mark-*.png"],
         maximumFileSizeToCacheInBytes: 3000000,
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
         navigateFallbackDenylist: [/^\/api\//],
       },
-      includeAssets: ["favicon.ico", "logo192.jpg", "logo512.png"],
       manifest: {
         name: "Nhdinh Downloader",
         short_name: "Nhdinh",
         description:
           "Tải video nhanh, miễn phí, chất lượng cao từ YouTube, TikTok, Facebook, Instagram và CapCut không logo.",
-        theme_color: "#111111",
-        background_color: "#050505",
+        theme_color: "#0a0e1a",
+        background_color: "#0a0e1a",
         display: "standalone",
         icons: [
           {
-            src: "logo192.jpg",
+            src: "mark-192.png",
             sizes: "192x192",
-            type: "image/jpeg",
+            type: "image/png",
           },
           {
-            src: "logo512.png",
+            src: "mark-512.png",
             sizes: "512x512",
             type: "image/png",
           },

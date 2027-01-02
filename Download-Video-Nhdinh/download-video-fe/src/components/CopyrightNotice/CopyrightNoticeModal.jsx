@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
+import { LuShieldCheck } from "react-icons/lu";
 import { FaCheckCircle, FaShieldAlt, FaTimes } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import { useFocusTrap } from "../../hooks/useFocusTrap";
@@ -23,6 +24,30 @@ export function persistCopyrightAcknowledged() {
   }
 }
 
+export const UsageNoticeContext = createContext(null);
+
+export function UsageNotice() {
+  const notice = useContext(UsageNoticeContext);
+  const { t, dict } = useI18n();
+  if (!notice) return null;
+  const { onClose, onDetails } = notice;
+  return (
+    <div className="usage-notice" role="dialog" aria-labelledby="notice-title" aria-describedby="notice-summary">
+      <LuShieldCheck size={23} aria-hidden="true" />
+      <div>
+        <strong id="notice-title">{t("copyrightModal.title")}</strong>
+        <p id="notice-summary">
+          {dict.copyrightModal.points[0]}{" "}
+          <button type="button" onClick={onDetails}>{t("copyrightModal.moreLink")}</button>
+        </p>
+      </div>
+      <button type="button" className="ts-btn ts-btn-light" onClick={onClose}>
+        {t("copyrightModal.acceptBtn")}
+      </button>
+    </div>
+  );
+}
+
 export default function CopyrightNoticeModal({ open, onClose }) {
   const { dict, t } = useI18n();
   const modalRef = useRef(null);
@@ -32,6 +57,7 @@ export default function CopyrightNoticeModal({ open, onClose }) {
 
   useEffect(() => {
     if (!open) return undefined;
+    const previousFocus = document.activeElement;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     acceptBtnRef.current?.focus();
@@ -45,6 +71,9 @@ export default function CopyrightNoticeModal({ open, onClose }) {
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", handleKeyDown);
+      if (previousFocus?.isConnected && previousFocus !== document.body) {
+        previousFocus.focus({ preventScroll: true });
+      }
     };
   }, [open, onClose]);
 

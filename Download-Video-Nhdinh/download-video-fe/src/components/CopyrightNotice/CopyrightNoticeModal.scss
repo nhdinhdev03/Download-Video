@@ -3,36 +3,22 @@
   inset: 0;
   z-index: 110;
   display: grid;
-  place-items: end center;
+  place-items: center;
   padding: max(16px, env(safe-area-inset-top))
     max(14px, env(safe-area-inset-right))
     max(16px, env(safe-area-inset-bottom))
     max(14px, env(safe-area-inset-left));
   background: rgba(0, 0, 0, 0.72);
-  animation: tsBackdropIn 0.16s var(--ts-ease) both;
 }
 
 .ts-copyright-modal {
-  width: min(1080px, 100%);
-  background: var(--ts-surface);
-  border: 1px solid var(--ts-border-strong);
-  border-top: 3px solid var(--ts-accent);
-  border-radius: var(--ts-r-card);
-  @media (min-width: 850px) {
-    display: grid;
-    grid-template-columns: minmax(0,.85fr) minmax(0,1.3fr);
-    align-items: start;
-    gap: 10px 30px;
-    .ts-copyright-head { grid-column: 1/-1; }
-    .ts-copyright-list { grid-column: 2; grid-row: 2 / 4; margin: 0; }
-    .ts-copyright-actions { grid-column: 1; align-self: end; }
-  }
+  width: min(570px, 100%);
   max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow-y: auto;
   padding: clamp(18px, 3vw, 24px);
   border: 1px solid var(--ts-border-strong);
   box-shadow: var(--ts-depth-3);
-  animation: tsDrawerIn 0.2s var(--ts-ease-expo) both;
+  animation: tsDrawerIn 0.14s var(--ts-ease-expo) both;
 }
 
 .ts-copyright-head {
@@ -74,7 +60,7 @@
   height: 38px;
   border-radius: 10px;
   background: var(--ts-accent-soft);
-  color: var(--ts-accent);
+  color: var(--ts-label);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -115,9 +101,7 @@
   margin: 14px 0 0;
   padding: 12px 13px;
   border-radius: var(--ts-r-inner);
-  background: transparent;
-  border-inline-start: 2px solid var(--ts-hair);
-  border-radius: 0;
+  background: var(--ts-sunk);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -132,7 +116,7 @@
 
     svg {
       margin-top: 3px;
-      color: var(--ts-accent);
+      color: var(--ts-label);
       flex-shrink: 0;
     }
   }
@@ -189,8 +173,45 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ts-modal-backdrop,
   .ts-copyright-modal {
     animation: none !important;
+  }
+}
+
+.usage-notice {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 22px;
+  border-radius: var(--ts-r-inner);
+  border: 1px solid var(--ts-hair);
+  background: var(--ts-surface);
+  font-size: 14px;
+
+  > svg { color: var(--ts-label); flex: none; }
+  > div { flex: 1; }
+  p {
+    color: var(--ts-text-2);
+    margin: 3px 0 0;
+    font-size: 13px;
+
+    button {
+      font: inherit;
+      color: var(--ts-label);
+      background: transparent;
+      border: none;
+      padding: 2px;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+  .ts-btn { white-space: normal; }
+  @media (max-width: 700px) {
+    padding: 14px;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    .ts-btn { width: 100%; }
   }
 }

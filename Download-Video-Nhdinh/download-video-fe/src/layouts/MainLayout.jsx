@@ -5,6 +5,7 @@ import {
   useAiAssistant,
 } from "../components/AiAssistant/AiAssistantContext";
 import CopyrightNoticeModal, {
+  UsageNoticeContext,
   isCopyrightAcknowledged,
   persistCopyrightAcknowledged,
 } from "../components/CopyrightNotice/CopyrightNoticeModal";
@@ -83,20 +84,21 @@ function MainLayoutInner({ children }) {
   });
 
   const [menuOpen, setMenuOpen] = useState(false);
-  const [copyrightOpen, setCopyrightOpen] = useState(
-    () => !isCopyrightAcknowledged()
-  );
+  const [notice, setNotice] = useState(() => {
+    if (isCopyrightAcknowledged()) return null;
+    return location.pathname === "/" ? "inline" : "modal";
+  });
 
   const activePalette =
     PALETTES.find((p) => p.id === palette) || PALETTES[0];
 
   const handleCloseCopyright = useCallback(() => {
     persistCopyrightAcknowledged();
-    setCopyrightOpen(false);
+    setNotice(null);
   }, []);
 
   const handleOpenCopyright = useCallback(() => {
-    setCopyrightOpen(true);
+    setNotice("modal");
   }, []);
 
   const handleOpenAi = useCallback(
@@ -134,27 +136,30 @@ function MainLayoutInner({ children }) {
     }
   }, [palette, activePalette, dark]);
 
-  // Smooth hash navigation or scroll-to-top on route change
+  // Lazy route content may arrive after navigation. Wait only for that commit.
   useEffect(() => {
-    if (location.hash) {
-      const targetId = location.hash.slice(1);
-      const timer = setTimeout(() => {
-        const el = document.getElementById(targetId);
-        if (el) {
-          const reduced =
-            window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ||
-            document.documentElement.dataset.perf === "lite";
-          el.scrollIntoView?.({
-            behavior: reduced ? "auto" : "smooth",
-            block: "start",
-          });
-        }
-      }, 60);
-      return () => clearTimeout(timer);
+    if (!location.hash) {
+      window.scrollTo?.({ top: 0, behavior: "instant" });
+      return;
     }
-    window.scrollTo?.({ top: 0, behavior: "auto" });
-    return undefined;
-  }, [location.pathname, location.hash]);
+    const targetId = location.hash.slice(1);
+    const scrollToTarget = () => {
+      const target = document.getElementById(targetId);
+      if (!target) return false;
+      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ||
+        document.documentElement.dataset.perf === "lite";
+      target.scrollIntoView?.({ behavior: reduced ? "instant" : "smooth", block: "start" });
+      return true;
+    };
+
+    const main = document.getElementById("vd-content");
+    if (scrollToTarget() || !main?.querySelector(".ts-route-fallback")) return;
+    const observer = new MutationObserver(() => {
+      if (scrollToTarget() || !main.querySelector(".ts-route-fallback")) observer.disconnect();
+    });
+    observer.observe(main, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [location.pathname, location.hash, location.key]);
 
   useEffect(() => {
     const titleKey =
@@ -191,7 +196,14 @@ function MainLayoutInner({ children }) {
 
       <main id="vd-content" tabIndex={-1} className="ts-main">
         <div key={location.pathname} className="ts-route-stage">
-          {children}
+          <UsageNoticeContext.Provider
+            value={notice === "inline" ? {
+              onClose: handleCloseCopyright,
+              onDetails: handleOpenCopyright,
+            } : null}
+          >
+            {children}
+          </UsageNoticeContext.Provider>
         </div>
       </main>
 
@@ -204,7 +216,7 @@ function MainLayoutInner({ children }) {
       />
 
       <CopyrightNoticeModal
-        open={copyrightOpen}
+        open={notice === "modal"}
         onClose={handleCloseCopyright}
       />
 

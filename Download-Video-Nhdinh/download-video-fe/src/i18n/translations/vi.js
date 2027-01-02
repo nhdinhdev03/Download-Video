@@ -25,7 +25,7 @@ const vi = {
     "mainNav": "Điều hướng chính",
     "mobileNav": "Điều hướng di động",
     "changePalette": "Đổi bảng màu",
-    "paletteHeading": "Tông tín hiệu",
+    "paletteHeading": "Màu chủ đạo",
     "selectPalette": "Chọn bảng màu {name}",
     "changeLanguage": "Đổi ngôn ngữ",
     "languageHeading": "Ngôn ngữ",
@@ -58,7 +58,7 @@ const vi = {
     "vermilion": "Đỏ ống kính",
     "emerald": "Xanh màn hình",
     "amber": "Hổ phách",
-    "cobalt": "Xanh kỹ thuật",
+    "cobalt": "Xanh tím",
     "crimson": "Đỏ rạp phim"
   },
   "footer": {
@@ -210,14 +210,14 @@ const vi = {
     "heroEyebrow": "5 NỀN TẢNG · HỖ TRỢ TỚI 8K · MIỄN PHÍ",
     "heroTitleLine1": "Tải video về máy,",
     "heroTitleLine2": "giữ trọn độ nét gốc.",
-    "heroSub": "Dán liên kết để xem trước video, chọn chất lượng và lưu bản MP4 hoặc MP3.",
+    "heroSub": "Dán liên kết để xem trước, chọn chất lượng và tải video MP4 hoặc âm thanh MP3.",
     "quickLabel": "Dán liên kết video",
-    "quickPlaceholder": "Dán link YouTube, TikTok, Facebook, Instagram, CapCut...",
+    "quickPlaceholder": "Dán hoặc thả liên kết video vào đây…",
     "clearUrl": "Xóa liên kết",
     "pasteTitle": "Dán từ bộ nhớ tạm",
     "pasteAria": "Dán liên kết từ bộ nhớ tạm",
     "paste": "Dán",
-    "go": "Tải",
+    "go": "Tải xuống",
     "hintEmpty": "Hãy dán liên kết YouTube, TikTok, Facebook, Instagram hoặc CapCut.",
     "hintUnsupported": "Chưa nhận diện được nền tảng. Hiện hỗ trợ YouTube, TikTok, Facebook, Instagram và CapCut.",
     "hintClipboardEmpty": "Bộ nhớ tạm đang trống.",
@@ -242,24 +242,24 @@ const vi = {
     "archTitle": "Ba bước rõ ràng, không pop-up rác.",
     "archLede": "Tập trung vào tốc độ thao tác và chất lượng tệp đầu ra — nổi bật với bộ lọc xóa logo góc CapCut hoạt động trực tiếp trên máy chủ.",
     "pipelineEyebrow": "Signal Pipeline",
-    "pipelineTitle": "Từ liên kết đến tệp tải về",
+    "pipelineTitle": "Cách tải video",
     "pipelineStages": [
       {
         "eyebrow": "Nhận diện tức thì",
-        "title": "Dán một liên kết, tự chọn đúng kênh tải",
-        "desc": "Tự động lọc URL ngay cả khi bạn dán cả đoạn mô tả chia sẻ từ ứng dụng TikTok, Facebook, Instagram hoặc CapCut.",
+        "title": "Dán liên kết",
+        "desc": "Sao chép liên kết video công khai và dán vào ô trên.",
         "chip": "Auto-detect URL"
       },
       {
         "eyebrow": "Xem trước luồng gốc",
-        "title": "Kiểm tra ảnh thu nhỏ, độ phân giải & FPS",
-        "desc": "Xác nhận đúng video, xem trước thông số 4K/120fps hoặc 1080p60 và chọn MP4 hay MP3 trước khi lưu tệp.",
+        "title": "Chọn định dạng",
+        "desc": "Xem trước video và chọn chất lượng MP4 hoặc MP3.",
         "chip": "Live Preview"
       },
       {
         "eyebrow": "Tải trực tiếp",
-        "title": "Tiến trình rõ ràng, phát mượt mọi thiết bị",
-        "desc": "Theo dõi tiến trình tải từng bước rõ ràng, tự tối ưu để phát mượt trên điện thoại và máy tính, không hiện pop-up rác.",
+        "title": "Tải về máy",
+        "desc": "Nhấn nút tải và theo dõi tiến trình lưu tệp.",
         "chip": "Tiến trình trực tiếp"
       }
     ],
@@ -438,7 +438,7 @@ const vi = {
     "title": "Lưu ý sử dụng & bản quyền",
     "lead": "Vui lòng đọc nhanh trước khi tải video bằng Nhdinh Downloader:",
     "points": [
-      "Chỉ sử dụng để lưu trữ cá nhân, học tập hoặc sao lưu nội dung của chính bạn.",
+      "Chỉ tải video bạn có quyền sử dụng để lưu trữ cá nhân hoặc học tập.",
       "Tôn trọng bản quyền tác giả và điều khoản nền tảng; không tải hoặc phát tán lại nội dung có bản quyền khi chưa được phép.",
       "Chỉ hỗ trợ video công khai; không hỗ trợ nội dung riêng tư, trả phí hoặc bảo vệ bản quyền."
     ],
@@ -449,7 +449,7 @@ const vi = {
   "guide": {
     "eyebrow": "Sổ tay kỹ thuật · Hướng dẫn sử dụng",
     "title": "Cách tải video về máy trong 3 bước",
-    "lede": "Quy trình gọn nhẹ dùng chung cho TikTok, Facebook, Instagram Reels và CapCut không logo — không cần cài đặt ứng dụng hay đăng nhập tài khoản.",
+    "lede": "Dùng chung cho YouTube, TikTok, Facebook, Instagram và CapCut. Bạn có thể tải ngay trong trình duyệt, không cần đăng nhập.",
     "tocAria": "Mục lục trên trang",
     "tocTitle": "Trên trang này",
     "toc": {
@@ -537,7 +537,7 @@ const vi = {
     "minutesAgo": "{count} phút trước",
     "hoursAgo": "{count} giờ trước",
     "countLabel": "{count}/{max} mục",
-    "emptyHint": "Các video bạn tải thành công sẽ tự động lưu tại đây để tìm và tải lại nhanh.",
+    "emptyHint": "Video đã tải sẽ xuất hiện ở đây để bạn có thể tìm và tải lại.",
     "searchPlaceholder": "Tìm theo tiêu đề hoặc liên kết...",
     "filterAll": "Tất cả",
     "groupToday": "Hôm nay",

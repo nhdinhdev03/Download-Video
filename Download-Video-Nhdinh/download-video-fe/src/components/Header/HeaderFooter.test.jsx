@@ -160,13 +160,16 @@ describe("Premium Header, Mobile Navigation & SaaS Footer", () => {
     );
 
     // Legal -> Lưu ý bản quyền opens CopyrightNoticeModal
-    fireEvent.click(screen.getByRole("button", { name: /Lưu ý bản quyền/i }));
+    const legalButton = screen.getByRole("button", { name: /Lưu ý bản quyền/i });
+    legalButton.focus();
+    fireEvent.click(legalButton);
     expect(
       await screen.findByRole("dialog", { name: /Lưu ý sử dụng & bản quyền/i })
     ).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole("button", { name: /Tôi đã hiểu & tiếp tục/i })
     );
+    expect(legalButton).toHaveFocus();
 
     // Footer Language Selector switches language without colliding with Header trigger
     fireEvent.click(screen.getByRole("button", { name: /Ngôn ngữ trang/i }));

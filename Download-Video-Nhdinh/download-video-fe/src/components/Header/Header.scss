@@ -1,70 +1,37 @@
-// LoL Esports RiotBar-Inspired Smart Sticky Header & Mobile Drawer Navigation
-
 .ts-header {
   position: sticky;
   top: 0;
   z-index: var(--ts-z-header);
   background: var(--ts-surface-glass);
-  border-bottom: 2px solid var(--ts-hair);
-  transition: border-color 0.18s var(--ts-ease);
+  border-bottom: 1px solid var(--ts-hair);
 
-  &.is-scrolled {
-    border-bottom-color: var(--ts-border-strong);
-  }
-
-  &.is-open {
-    z-index: 105;
-    background: var(--ts-surface);
-    border-bottom-color: var(--ts-border-strong);
-  }
+  &.is-open { z-index: 105; }
 }
 
 .ts-header-inner {
-  height: 64px;
+  min-height: 72px;
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  align-items: center;
+  gap: 12px;
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
-  transition: height 0.18s var(--ts-ease-expo);
 
-  @media (min-width: 961px) {
+  @media (min-width: 1170px) {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
-
-    .ts-brand {
-      justify-self: start;
-    }
-
-    .ts-nav-right {
-      justify-self: end;
-    }
+    .ts-brand { justify-self: start; }
+    .ts-nav-right { justify-self: end; }
   }
-
-  .ts-header.is-compact & {
-    height: 56px;
-  }
-
-  @media (max-width: 960px) {
-    height: 58px;
-    gap: 8px;
-
-    .ts-header.is-compact & {
-      height: 54px;
-    }
-  }
-
-  @media (max-height: 500px) and (max-width: 960px) {
-    height: 50px;
-  }
+  @media (max-width: 960px) { min-height: 60px; }
+  @media (max-height: 500px) and (max-width: 960px) { min-height: 50px; }
 }
 
-// GPU-only crisp cyan scroll progress hairline along bottom edge of Header
+// GPU-only scroll progress hairline along bottom edge of Header
 .ts-header-progress {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -2px;
+  bottom: -1px;
   height: 2px;
   z-index: 2;
   background: var(--ts-accent);
@@ -84,42 +51,18 @@
   color: var(--ts-text);
   text-decoration: none;
   flex-shrink: 0;
-  border-radius: 4px;
+  border-radius: 9px;
 }
 
 .ts-brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 4px;
-  display: grid;
-  place-items: center;
-  font-size: 15px;
-  color: var(--ts-on-accent);
-  background: var(--ts-accent);
-  transition: background-color 0.15s var(--ts-ease),
-    transform 0.18s var(--ts-ease-expo);
+  transition: transform .15s var(--ts-ease);
 }
-
-.ts-brand:hover .ts-brand-mark {
-  background: var(--ts-accent-hover);
-  transform: scale(1.04);
-}
-
-.ts-brand-text {
-  display: inline-flex;
-  align-items: center;
-}
-
+.ts-brand:hover .ts-brand-mark { transform: translateY(-2px); }
 .ts-brand-name {
-  font-family: var(--ts-display);
-  font-weight: 800;
-  font-size: 17px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  line-height: 1;
+  font: 770 1.4rem/1 var(--ts-display);
+  letter-spacing: -.045em;
 }
 
-// Primary navigation (Centered Uppercase RiotBar Links with crisp cyan underline indicator)
 .ts-nav-desktop {
   display: flex;
   align-items: stretch;
@@ -140,9 +83,9 @@
   border-radius: 0;
   background: transparent;
   color: var(--ts-text-2);
-  font: 700 12.5px var(--ts-sans);
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
+  font: 570 .92rem var(--ts-sans);
+  letter-spacing: -.012em;
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
   transition: color 0.14s var(--ts-ease),
@@ -154,8 +97,9 @@
     left: 10px;
     right: 10px;
     bottom: 0;
-    height: 2.5px;
-    background: var(--ts-accent);
+    height: 3px;
+    border-radius: 6px 6px 0 0;
+    background: var(--ts-label);
     transform: scaleX(0);
     transition: transform 0.16s var(--ts-ease-expo);
   }
@@ -202,7 +146,7 @@
   left: 0;
   z-index: 88;
   padding: 8px;
-  border-radius: 6px;
+  border-radius: 14px;
   background: var(--ts-elevated);
   color: var(--ts-text);
   border: 1px solid var(--ts-border-strong);
@@ -249,7 +193,7 @@
   gap: 10px;
   padding: 8px 10px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 9px;
   background: transparent;
   color: var(--ts-text);
   text-decoration: none;
@@ -278,7 +222,7 @@
 .ts-nav-dd-emblem {
   width: 32px;
   height: 32px;
-  border-radius: 4px;
+  border-radius: 9px;
   display: grid;
   place-items: center;
   color: #ffffff;
@@ -288,7 +232,7 @@
 .ts-nav-dd-tool-icon {
   width: 32px;
   height: 32px;
-  border-radius: 4px;
+  border-radius: 9px;
   display: grid;
   place-items: center;
   background: var(--ts-sunk);
@@ -358,17 +302,17 @@
 .ts-nav-right {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
   flex-shrink: 0;
 }
 
 .ts-icon-btn,
 .ts-menu-btn,
 .ts-lang-btn {
-  height: 36px;
-  border-radius: 4px;
-  border: 1px solid var(--ts-border-strong);
-  background: var(--ts-elevated);
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--ts-text);
   display: inline-flex;
   align-items: center;
@@ -387,26 +331,18 @@
   &:active {
     transform: scale(0.96);
   }
-
-  @media (max-width: 960px) {
-    height: 40px;
-  }
 }
 
 .ts-icon-btn,
 .ts-menu-btn {
-  width: 36px;
-
-  @media (max-width: 960px) {
-    width: 40px;
-  }
+  width: 44px;
 }
 
 .ts-lang-btn {
   padding: 0 10px;
   gap: 6px;
-  font-family: var(--ts-mono);
-  font-size: 11.5px;
+  font-family: var(--ts-sans);
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
 
@@ -438,33 +374,29 @@
   background: var(--ts-surface-hover);
 }
 
-// Primary Header CTA — matches LoL Esports cyan pill LOGIN button
 .ts-header-ai-btn {
-  height: 34px;
-  padding: 0 16px;
-  border-radius: 100px;
-  border: 0;
-  background: var(--ts-accent);
-  color: var(--ts-on-accent);
+  min-height: 42px;
+  margin-left: 8px;
+  padding: 0 15px;
+  border-radius: 12px;
+  border: 1px solid var(--ts-accent-soft);
+  background: var(--ts-accent-soft);
+  color: var(--ts-label);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-family: var(--ts-sans);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background-color 0.14s var(--ts-ease),
-    transform 0.12s var(--ts-ease);
+  gap: 8px;
+  font: 650 .875rem var(--ts-sans);
+  white-space: nowrap;
+  transition: border-color .15s, transform .12s;
 
-  &:hover {
-    background: var(--ts-accent-hover);
-  }
+  &:hover { border-color: var(--ts-label); }
+  &:active { transform: scale(.97); }
+}
 
-  &:active {
-    transform: scale(0.97);
-  }
+@media (min-width: 961px) and (max-width: 1169px) {
+  .ts-nav-item { padding: 0 8px; font-size: .85rem; }
+  .ts-header-ai-btn { padding-inline: 11px; }
+  .ts-header-ai-btn span { display: none; }
 }
 
 // Animated 3-bar Hamburger-to-X Icon
@@ -507,8 +439,8 @@
 }
 
 .ts-palette-orb {
-  width: 14px;
-  height: 14px;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
   box-shadow: 0 0 0 1.5px var(--ts-border-accent);
 }
@@ -519,9 +451,11 @@
   top: calc(100% + 8px);
   right: 0;
   z-index: 88;
-  width: 248px;
+  width: 296px;
+  max-height: calc(100dvh - 94px);
+  overflow-y: auto;
   padding: 8px;
-  border-radius: 6px;
+  border-radius: 14px;
   background: var(--ts-elevated);
   color: var(--ts-text);
   border: 1px solid var(--ts-border-strong);
@@ -558,9 +492,10 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
   padding: 8px 9px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 9px;
   background: transparent;
   color: var(--ts-text);
   font-family: var(--ts-sans);
@@ -629,12 +564,12 @@
   grid-auto-columns: 1fr;
   gap: 3px;
   padding: 3px;
-  border-radius: 4px;
+  border-radius: 9px;
   background: var(--ts-sunk);
   border: 1px solid var(--ts-border-strong);
 
   button {
-    min-height: 28px;
+    min-height: 40px;
     border: 1px solid transparent;
     border-radius: 3px;
     background: transparent;
@@ -673,7 +608,7 @@
   z-index: 106;
   padding: 12px;
   padding-bottom: max(14px, env(safe-area-inset-bottom));
-  border-radius: 6px;
+  border-radius: 14px;
   background: var(--ts-surface);
   color: var(--ts-text);
   border: 1px solid var(--ts-border-strong);
@@ -702,7 +637,7 @@
   min-height: 44px;
   padding: 10px 12px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 9px;
   background: transparent;
   color: var(--ts-text);
   text-decoration: none;
@@ -778,7 +713,7 @@
   min-height: 46px;
   padding: 8px 10px;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 9px;
   background: transparent;
   color: var(--ts-text);
   text-decoration: none;

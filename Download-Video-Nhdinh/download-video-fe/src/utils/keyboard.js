@@ -10,3 +10,16 @@ export function getNextTabIndex(key, currentIndex, count) {
   if (key === "End") return count - 1;
   return -1;
 }
+
+// Use the same selection path for mouse, touch, and arrow-key input.
+export function handleRadioKeys(event) {
+  const items = Array.from(event.currentTarget.querySelectorAll('[role="radio"]:enabled'));
+  const index = items.indexOf(event.target);
+  if (index < 0) return;
+  const key = { ArrowUp: "ArrowLeft", ArrowDown: "ArrowRight" }[event.key] || event.key;
+  const next = getNextTabIndex(key, index, items.length);
+  if (next < 0) return;
+  event.preventDefault();
+  items[next].focus();
+  items[next].click();
+}

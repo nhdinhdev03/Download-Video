@@ -1,15 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FaArrowRight,
   FaCheck,
   FaCheckCircle,
   FaClock,
-  FaDownload,
   FaExclamationCircle,
-  FaEye,
   FaFileVideo,
   FaHdd,
-  FaLink,
   FaMusic,
   FaPaste,
   FaRedo,
@@ -22,14 +19,15 @@ import {
   FaTimes,
   FaUser,
 } from "react-icons/fa";
+import { LuDownload, LuLink2, LuClipboard, LuEye } from "react-icons/lu";
 import { Link } from "react-router-dom";
+import { handleRadioKeys } from "../../utils/keyboard";
 import { useI18n } from "../../i18n/I18nContext";
 import {
   buildFormatOptions,
   formatFriendlyResolution,
 } from "../../utils/formatOptions";
 import {
-  extractUrl,
   formatDuration,
   formatElapsed,
   formatFileSize,
@@ -105,10 +103,8 @@ export default function DownloaderShell({
   const isDownloading = phase === "download";
   const isPreviewing = phase === "preview";
 
-  const cleanedUrl = extractUrl(url);
-  const liveValid = Boolean(
-    cleanedUrl && isValidPlatformUrl(platformId, cleanedUrl)
-  );
+  const liveValid = isValidPlatformUrl(platformId, url);
+  const onThumbError = useCallback(() => setThumbFailed(true), []);
 
   const { options: formatOptions, isSingleOption } = useMemo(
     () => buildFormatOptions(preview, t),
@@ -145,53 +141,41 @@ export default function DownloaderShell({
 
   return (
     <div
-      className="ts-wrap ts-dl-page ts-fade-up"
+      className="ts-wrap-narrow ts-dl-page"
       data-platform={platformId}
     >
-      <div className="studio-download-intro">
-        <header className="ts-dl-head">
-          <div className="ts-dl-title-row">
-            <span className={`ts-dl-badge ts-dl-badge-${platformId}`}>
-              <Icon aria-hidden="true" />
-            </span>
-            {healthStatus === "online" && (
-              <span className="ts-chip ts-chip-success ts-dl-status-chip">
-                <span className="ts-status-dot is-online" aria-hidden="true" />
-                {t("downloader.healthOnline")}
-              </span>
-            )}
-            {healthStatus === "checking" && (
-              <span className="ts-chip ts-dl-status-chip">
-                {t("downloader.healthChecking")}
-              </span>
-            )}
-            {healthStatus === "degraded" && (
-              <span className="ts-chip ts-chip-warn ts-dl-status-chip">
-                <span className="ts-status-dot is-warn" aria-hidden="true" />
-                {t("downloader.healthDegraded")}
-              </span>
-            )}
-            {healthStatus === "offline" && (
-              <span className="ts-chip ts-chip-error ts-dl-status-chip">
-                <span className="ts-status-dot is-offline" aria-hidden="true" />
-                {t("downloader.healthOffline")}
-              </span>
-            )}
-          </div>
+      <header className="ts-dl-head">
+        <div className="ts-dl-title-row">
+          <span className={`ts-dl-badge ts-dl-badge-${platformId}`}>
+            <Icon aria-hidden="true" />
+          </span>
           <h1>{title}</h1>
-          <p>{subtitle}</p>
-        </header>
-        {/* Helpful Tip Strip */}
-        <aside className="ts-dl-tip">
-          <p>
-            <strong>{t("downloader.quickTipLabel")}</strong> {tip}
-          </p>
-          <Link to="/guide" className="ts-dl-tip-link">
-            {t("downloader.viewDetailedGuide")}{" "}
-            <FaArrowRight size={11} aria-hidden="true" />
-          </Link>
-        </aside>
-      </div>
+          {healthStatus === "online" && (
+            <span className="ts-chip ts-chip-success ts-dl-status-chip">
+              <span className="ts-status-dot is-online" aria-hidden="true" />
+              {t("downloader.healthOnline")}
+            </span>
+          )}
+          {healthStatus === "checking" && (
+            <span className="ts-chip ts-dl-status-chip">
+              {t("downloader.healthChecking")}
+            </span>
+          )}
+          {healthStatus === "degraded" && (
+            <span className="ts-chip ts-chip-warn ts-dl-status-chip">
+              <span className="ts-status-dot is-warn" aria-hidden="true" />
+              {t("downloader.healthDegraded")}
+            </span>
+          )}
+          {healthStatus === "offline" && (
+            <span className="ts-chip ts-chip-error ts-dl-status-chip">
+              <span className="ts-status-dot is-offline" aria-hidden="true" />
+              {t("downloader.healthOffline")}
+            </span>
+          )}
+        </div>
+        <p>{subtitle}</p>
+      </header>
 
       <section className="ts-surface ts-dl-card" data-xray="downloader-card" aria-label={title}>
         {/* Dedicated polite screen-reader announcer for key state milestones ONLY (no % spam) */}
@@ -261,7 +245,7 @@ export default function DownloaderShell({
                 }
                 aria-hidden="true"
               >
-                {liveValid ? <Icon size={13} /> : <FaLink size={13} />}
+                {liveValid ? <Icon size={13} /> : <LuLink2 size={19} />}
               </span>
               <input
                 id="ts-dl-url"
@@ -302,7 +286,7 @@ export default function DownloaderShell({
                 className="ts-field-btn"
                 onClick={onPaste}
               >
-                <FaPaste size={13} aria-hidden="true" />
+                <LuClipboard size={17} aria-hidden="true" />
                 <span>{t("downloader.paste")}</span>
               </button>
             </div>
@@ -340,7 +324,7 @@ export default function DownloaderShell({
                 preview={preview}
                 isLoading={isPreviewing}
                 showThumb={showThumb}
-                onThumbError={() => setThumbFailed(true)}
+                onThumbError={onThumbError}
                 durationStr={durationStr}
                 portraitLabel={t("downloader.aspectPortrait")}
               />
@@ -461,6 +445,7 @@ export default function DownloaderShell({
                       <div
                         className="ts-tabs ts-dl-quality-tabs"
                         role="radiogroup"
+                        onKeyDown={handleRadioKeys}
                         aria-label={t("downloader.qualityAria")}
                       >
                         {formatOptions.map((opt) => (
@@ -469,6 +454,7 @@ export default function DownloaderShell({
                             type="button"
                             role="radio"
                             aria-checked={quality === opt.id}
+                            tabIndex={quality === opt.id ? 0 : -1}
                             className={
                               "ts-tab" +
                               (quality === opt.id ? " is-active" : "")
@@ -499,12 +485,14 @@ export default function DownloaderShell({
                     <div
                       className="ts-tabs ts-dl-compat-tabs"
                       role="radiogroup"
+                      onKeyDown={handleRadioKeys}
                       aria-label={t("downloader.compatAria")}
                     >
                       <button
                         type="button"
                         role="radio"
                         aria-checked={compatMode === "compatible"}
+                        tabIndex={compatMode === "compatible" ? 0 : -1}
                         className={
                           "ts-tab" +
                           (compatMode === "compatible" ? " is-active" : "")
@@ -518,6 +506,7 @@ export default function DownloaderShell({
                         type="button"
                         role="radio"
                         aria-checked={compatMode === "original"}
+                        tabIndex={compatMode === "original" ? 0 : -1}
                         className={
                           "ts-tab" +
                           (compatMode === "original" ? " is-active" : "")
@@ -553,7 +542,7 @@ export default function DownloaderShell({
                     download={result.file || undefined}
                     rel="noreferrer"
                   >
-                    <FaDownload aria-hidden="true" />
+                    <LuDownload size={18} aria-hidden="true" />
                     <span>
                       {t("downloader.saveFile")}
                       {resultSizeStr ? ` (${resultSizeStr})` : ""}
@@ -568,7 +557,7 @@ export default function DownloaderShell({
                     {isDownloading ? (
                       <FaSpinner className="ts-spin" aria-hidden="true" />
                     ) : (
-                      <FaDownload aria-hidden="true" />
+                      <LuDownload size={18} aria-hidden="true" />
                     )}
                     <span>
                       {isDownloading
@@ -584,7 +573,7 @@ export default function DownloaderShell({
                     className="ts-btn ts-btn-lg ts-btn-light ts-dl-secondary-cta"
                     onClick={onPreview}
                   >
-                    <FaEye aria-hidden="true" />
+                    <LuEye size={18} aria-hidden="true" />
                     <span>{t("downloader.previewBtn")}</span>
                   </button>
                 )}
@@ -818,7 +807,16 @@ export default function DownloaderShell({
         )}
       </section>
 
-      {/* Recent Downloads on This Device */}
+      <aside className="ts-dl-tip">
+        <p>
+          <strong>{t("downloader.quickTipLabel")}</strong> {tip}
+        </p>
+        <Link to="/guide" className="ts-dl-tip-link">
+          {t("downloader.viewDetailedGuide")}{" "}
+          <FaArrowRight size={11} aria-hidden="true" />
+        </Link>
+      </aside>
+
       <div className="studio-download-history" data-xray="recent-downloads">
         <RecentDownloads onRedownload={onRedownload} />
       </div>

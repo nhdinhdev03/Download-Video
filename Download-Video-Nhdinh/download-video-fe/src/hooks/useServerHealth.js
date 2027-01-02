@@ -1,33 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchServerHealth } from "../utils/api";
+import { getCachedServerHealth } from "../utils/api";
 
 export function useServerHealth() {
-  const [status, setStatus] = useState("checking");
-  const [info, setInfo] = useState(null);
-  const controllerRef = useRef(null);
+  const [health, setHealth] = useState({ status: "checking", info: null });
+  const sequence = useRef(0);
 
-  const check = useCallback(async () => {
-    controllerRef.current?.abort();
-    const controller = new AbortController();
-    controllerRef.current = controller;
-    setStatus("checking");
-
+  const check = useCallback(async (refresh) => {
+    const current = ++sequence.current;
+    if (refresh) setHealth({ status: "checking", info: null });
     try {
-      const data = await fetchServerHealth(controller.signal);
-      if (controller.signal.aborted) return;
-      setInfo(data);
-      setStatus(data?.ok ? "online" : "degraded");
+      const info = await getCachedServerHealth({ refresh });
+      if (sequence.current !== current) return;
+      setHealth({ status: info?.ok ? "online" : "degraded", info });
     } catch {
-      if (controller.signal.aborted) return;
-      setInfo(null);
-      setStatus("offline");
+      if (sequence.current === current) setHealth({ status: "offline", info: null });
     }
   }, []);
 
   useEffect(() => {
-    check();
-    return () => controllerRef.current?.abort();
+    check(false);
+    return () => { sequence.current++; };
   }, [check]);
 
-  return { status, info, retry: check };
+  const retry = useCallback(() => check(true), [check]);
+  return { ...health, retry };
 }

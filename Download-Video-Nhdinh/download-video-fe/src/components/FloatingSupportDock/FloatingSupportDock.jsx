@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import {
   FaBookOpen,
   FaCheck,
@@ -12,6 +12,7 @@ import {
   FaRobot,
   FaTimes,
 } from "react-icons/fa";
+import { LuMessagesSquare, LuSparkles } from "react-icons/lu";
 import { Link, useLocation } from "react-router-dom";
 import { CONTACT_CONFIG } from "../../config/contact";
 import { detectRoutePlatform } from "../../config/navigation";
@@ -22,7 +23,7 @@ import { onPlatformEvent } from "../../shared/services/platformBus";
 import { useAiAssistant } from "../AiAssistant/AiAssistantContext";
 import "./FloatingSupportDock.scss";
 
-export default function FloatingSupportDock() {
+function FloatingSupportDock() {
   const { pathname } = useLocation();
   const { t } = useI18n();
   const { open: aiOpen, openAssistant } = useAiAssistant();
@@ -269,7 +270,7 @@ export default function FloatingSupportDock() {
         aria-label={t("floatingSupport.aiFabAria")}
         title={t("floatingSupport.aiFabAria")}
       >
-        <FaRobot size={20} aria-hidden="true" />
+        <LuSparkles size={21} aria-hidden="true" />
         <span>{t("floatingSupport.aiFabLabel")}</span>
       </button>
 
@@ -287,10 +288,12 @@ export default function FloatingSupportDock() {
         {contactOpen ? (
           <FaTimes size={19} aria-hidden="true" />
         ) : (
-          <FaCommentDots size={19} aria-hidden="true" />
+          <LuMessagesSquare size={21} aria-hidden="true" />
         )}
         <span>{t("floatingSupport.contactFabLabel")}</span>
       </button>
     </div>
   );
 }
+
+export default memo(FloatingSupportDock);

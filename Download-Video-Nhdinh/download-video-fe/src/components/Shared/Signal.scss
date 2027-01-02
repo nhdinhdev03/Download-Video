@@ -1,0 +1,26 @@
+.signal {
+  display: block;
+  pointer-events: none;
+  color: var(--signal-color, var(--ts-label));
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+
+  path {
+    transform-origin: center;
+    transition: transform .22s var(--ts-ease);
+  }
+  path + path { opacity: .64; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-perf="lite"]) .is-processing .signal {
+    path { animation: signal-meter .68s ease-in-out infinite alternate; }
+    path + path { animation-delay: -.48s; }
+  }
+}
+
+@keyframes signal-meter {
+  from { transform: scaleY(.55); }
+  to { transform: scaleY(1); }
+}

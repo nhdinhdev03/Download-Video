@@ -4,8 +4,8 @@
 .ts-cover-stage {
   position: relative;
   width: 100%;
-  height: 232px;
-  border-radius: 4px;
+  height: clamp(230px, 22vw, 295px);
+  border-radius: var(--ts-r-inner);
   overflow: hidden;
   background: var(--ts-viewport-bg);
   border: 1px solid var(--ts-viewport-border);
@@ -51,7 +51,7 @@
   transition: transform 0.42s var(--ts-ease-expo);
 
   &.is-reveal {
-    animation: tsCoverReveal 0.24s var(--ts-ease-expo) both;
+    animation: tsCoverReveal .16s var(--ts-ease-expo);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -167,7 +167,7 @@
       var(--ts-accent-soft) 0%,
       transparent 72%
     ),
-    linear-gradient(145deg, var(--ts-viewport-bg) 0%, var(--ts-sunk) 100%);
+    linear-gradient(145deg, #1c2848, var(--ts-viewport-bg));
 }
 
 .ts-cover-standby-core {
@@ -202,29 +202,6 @@
   place-items: center;
   background: var(--ts-sunk);
   overflow: hidden;
-}
-
-.ts-cover-skel-shimmer {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 20%,
-    rgba(255, 255, 255, 0.34) 50%,
-    transparent 80%
-  );
-  background-size: 200% 100%;
-  animation: tsShimmer 1.25s ease-in-out infinite;
-}
-
-.ts-shell.dark-mode .ts-cover-skel-shimmer {
-  background: linear-gradient(
-    90deg,
-    transparent 20%,
-    rgba(255, 255, 255, 0.08) 50%,
-    transparent 80%
-  );
-  background-size: 200% 100%;
 }
 
 .ts-cover-skel-badge {
@@ -284,7 +261,18 @@
     transform: none !important;
   }
 
-  .ts-cover-skel-shimmer {
-    animation: none !important;
-  }
+}
+
+.ts-cover-stage .signal {
+  position: absolute;
+  width: 100%;
+  height: 55%;
+  top: 17%;
+  mask-image: linear-gradient(90deg, transparent, #000b 23%, transparent 49%, #000b 77%, transparent);
+}
+.ts-cover-standby-core .ts-dl-badge, .ts-cover-skel-badge .ts-dl-badge {
+  width: 58px;
+  height: 58px;
+  font-size: 28px;
+  border-radius: 18px;
 }

@@ -162,6 +162,7 @@ export function useDownloader(platform, options = {}) {
   const streamRef = useRef(null);
   const sseWatchdogRef = useRef(null);
   const inputRef = useRef(null);
+  const pasteSeqRef = useRef(0);
   const startedAtRef = useRef(0);
 
   // Monotonic sequence counters & synchronous download lock prevent stale overwrites and duplicate starts
@@ -189,6 +190,7 @@ export function useDownloader(platform, options = {}) {
   }, []);
 
   const cancelActive = useCallback(() => {
+    pasteSeqRef.current += 1;
     previewSeqRef.current += 1;
     downloadSeqRef.current += 1;
     downloadLockRef.current = false;
@@ -523,8 +525,8 @@ export function useDownloader(platform, options = {}) {
           const qs = nextPreview.qualities;
           const hasUltraHd = qs.some((h) => h > 1080);
           if (hasUltraHd) {
-            if (qs.includes(1080)) initialQuality = "1080";
-            else if (qs.includes(720)) initialQuality = "720";
+            if (qs.includes(1080)) initialQuality = "1080p";
+            else if (qs.includes(720)) initialQuality = "720p";
           }
         }
         setQuality(initialQuality);
@@ -696,6 +698,7 @@ export function useDownloader(platform, options = {}) {
       }
       clearSseWatchdog();
 
+      pasteSeqRef.current += 1;
       downloadLockRef.current = true;
       const dlSeq = ++downloadSeqRef.current;
       startedAtRef.current = Date.now();
@@ -1010,8 +1013,10 @@ export function useDownloader(platform, options = {}) {
   ]);
 
   const paste = useCallback(async () => {
+    const seq = ++pasteSeqRef.current;
     try {
       const text = (await navigator.clipboard.readText()).trim();
+      if (seq !== pasteSeqRef.current) return;
       if (text) {
         handlePasteText(text);
       } else {
@@ -1024,6 +1029,7 @@ export function useDownloader(platform, options = {}) {
         });
       }
     } catch {
+      if (seq !== pasteSeqRef.current) return;
       reportError({
         message: tRef.current("downloader.errors.clipboardDenied"),
         kind: "empty",

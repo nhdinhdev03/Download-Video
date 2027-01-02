@@ -1,5 +1,6 @@
 .ts-recent {
-  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
   padding: clamp(16px, 2vw, 22px);
   border: 1px solid var(--ts-hair);
   border-radius: var(--ts-r-card);
@@ -22,24 +23,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 9px;
+  gap: 11px;
 
   h2 {
     margin: 0;
     font-family: var(--ts-display);
-    font-size: clamp(17px, 2vw, 22px);
-    font-weight: 800;
-    letter-spacing: -0.015em;
+    font-size: 1.2rem;
+    font-weight: 680;
+    line-height: 1.4;
+    letter-spacing: -.03em;
     color: var(--ts-text);
   }
 }
 
 .ts-recent-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
-  background: var(--ts-elevated);
-  border: 1px solid var(--ts-border-strong);
   color: var(--ts-label);
   display: grid;
   place-items: center;
@@ -183,8 +180,8 @@
   display: flex;
   align-items: center;
   padding: 0 10px 0 12px;
-  height: 38px;
-  border-radius: 4px;
+  height: 44px;
+  border-radius: var(--ts-r-inner);
   background: var(--ts-elevated);
   border: 1px solid var(--ts-border-strong);
   transition: border-color 0.14s var(--ts-ease),
@@ -289,7 +286,7 @@
   }
 
   @media (max-width: 768px) {
-    min-height: 38px;
+    min-height: 44px;
     padding: 0 12px;
   }
 }
@@ -307,10 +304,11 @@
 // Empty & No-Matches States
 .ts-recent-empty {
   margin-top: 14px;
-  padding: 20px 16px;
+  padding: 24px 16px;
+  flex: 1;
   border-radius: var(--ts-r-inner);
   background: var(--ts-sunk);
-  border: 1px dashed var(--ts-border-strong);
+  border: 1px solid var(--ts-hair);
   color: var(--ts-text-2);
   font-size: 14px;
   display: flex;
@@ -319,6 +317,25 @@
   justify-content: center;
   text-align: center;
   gap: 6px;
+}
+
+.ts-recent-empty:not(.is-filtered) .ts-recent-empty-row {
+  flex-direction: column;
+  gap: 16px;
+  color: var(--ts-text);
+  font-size: 1rem;
+}
+
+.history-empty-icon {
+  width: 64px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  background: var(--ts-accent-soft);
+  color: var(--ts-label);
+  border: 1px solid var(--ts-accent-soft);
+  border-radius: 16px;
+  box-shadow: -5px -5px var(--ts-sunk), -6px -6px var(--ts-accent-soft);
 }
 
 .ts-recent-empty-row {
@@ -336,7 +353,7 @@
   margin: 0;
   font-size: 13px;
   color: var(--ts-text-3);
-  max-width: 48ch;
+  max-width: 38ch;
   line-height: 1.5;
 }
 
@@ -375,7 +392,7 @@
 
 .ts-recent-item {
   padding: 12px 14px;
-  border-radius: 4px;
+  border-radius: var(--ts-r-inner);
   background: var(--ts-elevated);
   border: 1px solid var(--ts-border-strong);
   display: flex;
@@ -409,7 +426,7 @@
   position: relative;
   width: 68px;
   height: 46px;
-  border-radius: 4px;
+  border-radius: var(--ts-r-inner);
   overflow: hidden;
   background: var(--ts-sunk);
   border: 1px solid var(--ts-border-strong);
@@ -522,13 +539,13 @@
   border-color: rgba(185, 28, 28, 0.28);
 }
 
-// Home placement spacing
-.ts-home-recent-section {
-  padding-top: 10px;
+#recent-downloads .ts-recent-item {
+  flex-direction: column;
+  align-items: stretch;
+  padding: 14px;
 
-  .ts-recent {
-    margin-top: 0;
-  }
+  .ts-recent-actions { justify-content: flex-end; }
+  .ts-recent-btn { flex: 1 1 auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

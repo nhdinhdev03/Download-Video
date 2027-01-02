@@ -1,4 +1,4 @@
-import { FaMoon, FaSun } from "react-icons/fa";
+import { LuMoon, LuSun } from "react-icons/lu";
 import { useI18n } from "../../i18n/I18nContext";
 
 /**
@@ -22,7 +22,7 @@ export default function ThemeToggle({ dark, onToggle, className = "" }) {
       title={title}
     >
       <span className="ts-theme-icon" aria-hidden="true">
-        {dark ? <FaSun size={14} /> : <FaMoon size={14} />}
+        {dark ? <LuSun size={20} /> : <LuMoon size={20} />}
       </span>
     </button>
   );

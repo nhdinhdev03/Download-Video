@@ -24,11 +24,10 @@ export default function BackToTop({ className = "" }) {
       type="button"
       className={`ts-back-to-top${className ? ` ${className}` : ""}`}
       onClick={handleClick}
-      aria-label={t("footer.backToTopAria")}
       title={t("footer.backToTop")}
     >
       <FaArrowUp size={11} className="ts-back-to-top-icon" aria-hidden="true" />
-      <span>{t("footer.backToTop")}</span>
+      <span>{t("footer.backToTopAria")}</span>
     </button>
   );
 }
