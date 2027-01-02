@@ -174,7 +174,6 @@ export function useDownloader(platform, options = {}) {
   phaseRef.current = phase;
   const previewRef = useRef(null);
   previewRef.current = preview;
-  const handledRecentNonceRef = useRef(null);
   const tRef = useRef(t);
   tRef.current = t;
   const onServerIssueRef = useRef(onServerIssue);
@@ -980,28 +979,28 @@ export function useDownloader(platform, options = {}) {
   const autoSwitchedFrom = state?.autoSwitchedFrom || "";
 
   useEffect(() => {
-    if (
-      recentUrlFromState &&
-      recentNonce !== null &&
-      handledRecentNonceRef.current !== recentNonce
-    ) {
-      handledRecentNonceRef.current = recentNonce;
-      loadPreview(recentUrlFromState, {
-        autoFromPaste: true,
-        autoSwitched: Boolean(autoSwitchedFrom),
-      });
+    const shared = new URLSearchParams(search).get("url");
+    const target = recentUrlFromState || shared;
+    if (!target) {
+      reset("");
       return cancelActive;
     }
-    const shared = new URLSearchParams(search).get("url");
-    if (shared) {
-      loadPreview(shared, {
-        autoFromPaste: true,
-        autoSwitched: Boolean(autoSwitchedFrom),
-      });
-    } else if (!recentUrlFromState) {
-      reset("");
-    }
-    return cancelActive;
+
+    // Skip obsolete route effects, including React StrictMode's initial replay,
+    // before their preview request can launch an extractor on the server.
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) {
+        loadPreview(target, {
+          autoFromPaste: true,
+          autoSwitched: Boolean(autoSwitchedFrom),
+        });
+      }
+    });
+    return () => {
+      cancelled = true;
+      cancelActive();
+    };
   }, [
     search,
     recentUrlFromState,

@@ -84,9 +84,12 @@
 }
 
 html {
-  background: #0a0e1a;
+  background: var(--ts-bg);
 
-  &[data-theme-mode="light"] { background: var(--ts-bg); }
+  &[data-theme-mode="dark"] { background: #0a0e1a; }
+  @media (prefers-color-scheme: dark) {
+    &[data-theme-mode="system"] { background: #0a0e1a; }
+  }
 }
 
 body {

@@ -64,6 +64,7 @@ public class YtDlpService {
 
     private final DownloaderProperties props;
     private final ObjectMapper mapper;
+    private final YouTubePreviewCache youtubePreviews;
     private final Map<String, CachedInfo> probeCache = new ConcurrentHashMap<>();
 
     private volatile String ytDlpVersion;
@@ -75,9 +76,10 @@ public class YtDlpService {
     private record CachedInfo(VideoInfo info, long at) {
     }
 
-    public YtDlpService(DownloaderProperties props, ObjectMapper mapper) {
+    public YtDlpService(DownloaderProperties props, ObjectMapper mapper, YouTubePreviewCache youtubePreviews) {
         this.props = props;
         this.mapper = mapper;
+        this.youtubePreviews = youtubePreviews;
     }
 
     @PostConstruct
@@ -213,7 +215,12 @@ public class YtDlpService {
                 ErrorTranslator.TranslatedError translated = ErrorTranslator.classify(err);
                 throw new ApiException(422, translated.code(), translated.message());
             }
-            return toVideoInfo(platform, mapper.readTree(out));
+            JsonNode root = mapper.readTree(out);
+            VideoInfo info = toVideoInfo(platform, root);
+            if (platform == Platform.YOUTUBE) {
+                youtubePreviews.put(url, root, out, System.currentTimeMillis());
+            }
+            return info;
         } catch (ApiException e) {
             throw e;
         } catch (InterruptedException e) {
@@ -506,27 +513,31 @@ public class YtDlpService {
         }
         Files.createDirectories(dir);
 
+        byte[] preview = platform == Platform.YOUTUBE ? youtubePreviews.get(url, System.currentTimeMillis()) : null;
         try {
-            return runYtDlpDownload(platform, url, quality, originalCodec, dir, listener, processSink, null, false);
+            return runYtDlpDownload(platform, url, quality, originalCodec, dir, listener, processSink, null, false, preview);
         } catch (MergeContainerException muxErr) {
             // Direct MP4 stream-copy remux failed on an unusual codec pair: retry lossless MKV remux first
             log.warn("Direct MP4 remux failed for {} ({}), retrying lossless MKV merge",
                     UrlSafety.redactForLog(url), muxErr.getMessage());
             cleanDirTempFiles(dir);
-            return runYtDlpDownload(platform, url, quality, originalCodec, dir, listener, processSink, "mkv", false);
+            return runYtDlpDownload(platform, url, quality, originalCodec, dir, listener, processSink, "mkv", false, null);
         } catch (DownloadFailedException dlErr) {
             if (platform == Platform.YOUTUBE && isRetryableYouTubeError(dlErr.code())) {
-                log.warn("YouTube primary download failed for {} ({}), retrying with fallback player clients",
+                // Expired media URLs need a fresh extraction with the normal client.
+                boolean alternateClient = preview == null;
+                if (preview != null) youtubePreviews.invalidate(url, preview);
+                log.warn("YouTube download failed for {} ({}), retrying with a fresh extraction",
                         UrlSafety.redactForLog(url), dlErr.code());
                 cleanDirTempFiles(dir);
                 listener.onStage("fetching");
                 try {
                     return runYtDlpDownload(platform, url, quality, originalCodec, dir, listener, processSink, null,
-                            true);
+                            alternateClient, null);
                 } catch (MergeContainerException muxErr2) {
                     cleanDirTempFiles(dir);
                     return runYtDlpDownload(platform, url, quality, originalCodec, dir, listener, processSink, "mkv",
-                            true);
+                            alternateClient, null);
                 }
             }
             throw dlErr;
@@ -548,7 +559,7 @@ public class YtDlpService {
 
     private Path runYtDlpDownload(Platform platform, String url, Quality quality, boolean originalCodec, Path dir,
             DownloadListener listener, Consumer<Process> processSink, String overrideMergeFormat,
-            boolean youtubeFallbackClient)
+            boolean youtubeFallbackClient, byte[] preview)
             throws IOException, InterruptedException {
         List<String> cmd = baseCommand();
         if (platform == Platform.YOUTUBE && youtubeFallbackClient) {
@@ -568,15 +579,22 @@ public class YtDlpService {
                 "--progress-template",
                 "download:" + PROG + "%(info.format_id)s|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
                 "-P", dir.toString(),
-                "-o", "%(title).80B [%(id)s].%(ext)s",
-                "--", url));
+                "-o", "%(title).80B [%(id)s].%(ext)s"));
+        // Use stdin so neither signed URLs nor metadata files persist in the job directory.
+        cmd.addAll(preview == null ? List.of("--", url) : List.of("--load-info-json", "-"));
 
         ProcessBuilder pb = new ProcessBuilder(cmd);
         pb.redirectErrorStream(true);
         applyEnv(pb);
         Process process = pb.start();
-        process.getOutputStream().close();
         processSink.accept(process);
+        try (var input = process.getOutputStream()) {
+            if (preview != null) input.write(preview);
+        } catch (IOException e) {
+            destroyTree(process);
+            if (preview == null || Thread.currentThread().isInterrupted()) throw e;
+            throw new DownloadFailedException(ErrorTranslator.GENERIC);
+        }
 
         ProgressTracker tracker = new ProgressTracker();
         Deque<String> tail = new ArrayDeque<>();

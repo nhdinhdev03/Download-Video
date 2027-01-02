@@ -125,14 +125,16 @@ describe("Nhdinh Downloader UI", () => {
     vi.restoreAllMocks();
   });
 
-  test("defaults to Vietnamese and Dark mode even if legacy darkMode key exists", async () => {
-    window.localStorage.setItem("theme:darkMode", "false");
+  test("defaults to Vietnamese, light mode and blue-violet even with a legacy dark preference", async () => {
+    window.localStorage.setItem("theme:darkMode", "true");
     window.history.pushState({}, "", "/");
     const { container } = render(React.createElement(App));
     const shell = container.querySelector(".ts-shell");
 
     expect(document.documentElement.lang).toBe("vi");
-    expect(shell).toHaveClass("dark-mode");
+    expect(shell).not.toHaveClass("dark-mode");
+    expect(document.documentElement.dataset.themeMode).toBe("light");
+    expect(shell).toHaveAttribute("data-palette", "cobalt");
     expect(
       await screen.findByRole("heading", { name: /Tải video về máy/i })
     ).toBeInTheDocument();
@@ -255,7 +257,7 @@ describe("Nhdinh Downloader UI", () => {
     ).toBeInTheDocument();
   });
 
-  test("switches color palette and darkroom mode via masthead controls", async () => {
+  test("switches color palette and light/dark mode via masthead controls", async () => {
     window.history.pushState({}, "", "/");
     const { container } = render(React.createElement(App));
     await screen.findByRole("heading", { name: /Tải video về máy/i });
@@ -269,15 +271,28 @@ describe("Nhdinh Downloader UI", () => {
     );
     expect(shell).toHaveAttribute("data-palette", "emerald");
 
-    expect(shell).toHaveClass("dark-mode");
-    fireEvent.click(
-      screen.getByRole("button", { name: /Chuyển giao diện sáng/i })
-    );
     expect(shell).not.toHaveClass("dark-mode");
     fireEvent.click(
       screen.getByRole("button", { name: /Chuyển giao diện tối/i })
     );
     expect(shell).toHaveClass("dark-mode");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Chuyển giao diện sáng/i })
+    );
+    expect(shell).not.toHaveClass("dark-mode");
+    expect(window.localStorage.getItem("theme:mode:v2")).toBe("light");
+    expect(window.localStorage.getItem("uupm:palette")).toBe("emerald");
+  });
+
+  test("keeps an explicitly saved dark theme and palette on reload", async () => {
+    window.localStorage.setItem("theme:mode:v2", "dark");
+    window.localStorage.setItem("uupm:palette", "emerald");
+    window.history.pushState({}, "", "/");
+    const { container } = render(React.createElement(App));
+    const shell = container.querySelector(".ts-shell");
+    expect(shell).toHaveClass("dark-mode");
+    expect(shell).toHaveAttribute("data-palette", "emerald");
+    await screen.findByRole("tab", { name: /TikTok/i });
   });
 
   test("renders guide page with table of contents and 5 platform sample switcher", async () => {
