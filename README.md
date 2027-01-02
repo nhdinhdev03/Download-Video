@@ -49,6 +49,7 @@
 ### 2. Quality Selection & Real-Time SSE Progress
 - Supported quality presets (`Quality` enum): `best`, `8k` (`4320p`), `4k` (`2160p`), `2k` (`1440p`), `1080p`, `720p`, `480p`, `360p`, `240p`, `144p`, and `audio` / `mp3`.
 - Never advertises resolutions higher than the source stream (portrait videos are classified by their shorter side).
+- For public YouTube videos, the server can reuse extractor data from a preview for two minutes when the download URL matches exactly. This memory cache holds up to 16 entries of 512 KiB each and is disabled when server cookies are configured.
 - Streams download progress over **SSE** (`stage`, `progress` with speed/ETA, `ping` heartbeat every 12 seconds, `done` with `downloadUrl`, or structured `error` codes).
 - Emits RFC 6266 `Content-Disposition` headers (ASCII fallback + `filename*=UTF-8''...`) for reliable downloads of non-ASCII / emoji filenames across iOS Safari, Android Chrome, and WebViews.
 
@@ -62,7 +63,7 @@
 - Provides both standard (`POST /api/assistant/ask`) and SSE streaming (`POST /api/assistant/stream`) responses, plus suggested UI actions (`START_GUIDED_TOUR`, `OPEN_DEVELOPER_XRAY`, `REDUCE_ANIMATIONS`).
 
 ### 5. PWA Frontend, 8 Languages & UX Enhancements
-- **Progressive Web App (PWA)** powered by `vite-plugin-pwa` (Workbox caching, `autoUpdate`, dark `#050505` / `#111111` manifest).
+- **Progressive Web App (PWA)** powered by `vite-plugin-pwa` (Workbox caching, `autoUpdate`, light `#f4f6fc` launch background and blue-violet accents by default).
 - **8-language i18n:** Vietnamese (`vi`, default), English (`en`), Simplified Chinese (`zh`), Japanese (`ja`), Korean (`ko`), Thai (`th`), Indonesian (`id`), and Spanish (`es`) — verified with a key-parity test (`i18nParity.test.js`).
 - Includes **Recent Downloads** (`useRecentDownloads`, `recentHistory.js`), **Guided Tour** (`features/guided-tour`), **Developer X-Ray** (`features/developer-xray`), **Performance Mode** (`features/performance`), and a dedicated **Guide** page (`/guide`).
 

@@ -65,7 +65,7 @@ function detectAutoPerfTier() {
 
 export function PlatformSettingsProvider({ children }) {
   const [themeMode, setThemeModeState] = useState(() =>
-    readStorage(THEME_STORAGE_KEY, THEME_MODES, "dark")
+    readStorage(THEME_STORAGE_KEY, THEME_MODES, "light")
   );
   const [systemDark, setSystemDark] = useState(detectSystemDark);
   const [perfPreference, setPerfPreferenceState] = useState(() =>
@@ -198,8 +198,8 @@ export function usePlatformSettings() {
   const ctx = useContext(PlatformSettingsContext);
   if (!ctx) {
     return {
-      themeMode: "dark",
-      dark: true,
+      themeMode: "light",
+      dark: false,
       setThemeMode: () => {},
       toggleDark: () => {},
       perfPreference: "auto",

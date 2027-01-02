@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import App from "../../App";
@@ -107,4 +108,13 @@ test("paste outside a field opens preview, selects the mobile 1080p option and s
   const next = screen.getByRole("radio", { name: /MP4 · 720p/ });
   expect(next).toHaveFocus();
   expect(next).toHaveAttribute("aria-checked", "true");
+});
+
+test("opens a shared link with one preview request under StrictMode", async () => {
+  window.history.replaceState({}, "", "/download/youtube?url=" + encodeURIComponent(link));
+  render(<StrictMode><App /></StrictMode>);
+  await screen.findByRole("heading", { name: "Sample clip" }, { timeout: 4000 });
+  const requests = globalThis.fetch.mock.calls.filter(([url]) => String(url).endsWith("/youtube/preview"));
+  expect(requests).toHaveLength(1);
+  expect(requests[0][1].signal.aborted).toBe(false);
 });
